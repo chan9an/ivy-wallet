@@ -64,10 +64,12 @@ import com.ivy.legacy.utils.springBounce
 import com.ivy.legacy.utils.statusBarInset
 import com.ivy.legacy.utils.toDensityPx
 import com.ivy.legacy.utils.verticalSwipeListener
+import com.ivy.navigation.AiPasteScreen
 import com.ivy.navigation.BudgetScreen
 import com.ivy.navigation.CategoriesScreen
 import com.ivy.navigation.IvyPreview
 import com.ivy.navigation.LoansScreen
+import com.ivy.navigation.PeopleScreen
 import com.ivy.navigation.PlannedPaymentsScreen
 import com.ivy.navigation.ReportScreen
 import com.ivy.navigation.SearchScreen
@@ -536,6 +538,41 @@ private fun QuickAccess(
             }
 
             Spacer(Modifier.weight(1f))
+        }
+
+        Spacer(Modifier.height(16.dp))
+
+        // Third Row
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.Start,
+            verticalAlignment = Alignment.Top
+        ) {
+            Spacer(Modifier.weight(1f))
+
+            MoreMenuButton(
+                icon = R.drawable.home_more_menu_ai_import,
+                label = stringResource(R.string.ai_import),
+            ) {
+                nav.navigateTo(AiPasteScreen)
+            }
+
+            Spacer(Modifier.weight(1f))
+
+            MoreMenuButton(
+                icon = R.drawable.home_more_menu_people,
+                label = stringResource(R.string.people),
+            ) {
+                nav.navigateTo(PeopleScreen)
+            }
+
+            Spacer(Modifier.weight(1f))
+
+            // Empty slots keep the buttons aligned with the columns above (a button is 92.dp wide at least).
+            repeat(2) {
+                Spacer(Modifier.width(92.dp))
+                Spacer(Modifier.weight(1f))
+            }
         }
     }
 }

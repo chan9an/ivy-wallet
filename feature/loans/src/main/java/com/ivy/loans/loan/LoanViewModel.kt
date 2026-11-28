@@ -8,13 +8,13 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.viewModelScope
 import com.ivy.base.legacy.SharedPrefs
-import com.ivy.base.model.processByType
 import com.ivy.base.time.TimeConverter
 import com.ivy.base.time.TimeProvider
 import com.ivy.data.db.dao.read.LoanRecordDao
 import com.ivy.data.db.dao.read.SettingsDao
 import com.ivy.data.db.dao.write.WriteLoanDao
 import com.ivy.data.model.LoanType
+import com.ivy.domain.usecase.loan.LoanBalance
 import com.ivy.frp.test.TestIdlingResource
 import com.ivy.legacy.datamodel.Account
 import com.ivy.legacy.datamodel.Loan
@@ -395,17 +395,8 @@ class LoanViewModel @Inject constructor(
      */
     private suspend fun calculateAmountPaidAndTotalAmount(loan: Loan): Pair<Double, Double> {
         val loanRecords = ioThread { loanRecordDao.findAllByLoanId(loanId = loan.id) }
-        val (amountPaid, loanTotalAmount) = loanRecords.fold(0.0 to loan.amount) { value, loanRecord ->
-            val (currentAmountPaid, currentLoanTotalAmount) = value
-            if (loanRecord.interest) return@fold value
-            val convertedAmount = loanRecord.convertedAmount ?: loanRecord.amount
-
-            loanRecord.loanRecordType.processByType(
-                decreaseAction = { currentAmountPaid + convertedAmount to currentLoanTotalAmount },
-                increaseAction = { currentAmountPaid to currentLoanTotalAmount + convertedAmount }
-            )
-        }
-        return amountPaid to loanTotalAmount
+        val balance = LoanBalance.of(loan.amount, loanRecords)
+        return balance.paid.toDouble() to balance.total.toDouble()
     }
 
     private fun updatePaidOffLoanVisibility() {

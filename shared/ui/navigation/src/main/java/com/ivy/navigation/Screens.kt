@@ -102,6 +102,12 @@ data class ImportScreen(
         get() = true
 }
 
+/** Paste an AI answer, review/edit the parsed transactions, then save them. */
+data object AiPasteScreen : Screen
+
+/** Loans grouped by person: who owes you, whom you owe, with itemized history. */
+data object PeopleScreen : Screen
+
 data object ReportScreen : Screen {
     override val isLegacy: Boolean
         get() = true
@@ -143,5 +149,3 @@ data object ContributorsScreen : Screen
 data object ReleasesScreen : Screen
 
 data object DisclaimerScreen : Screen
-
-data object PollScreen : Screen

@@ -18,6 +18,7 @@ import com.ivy.domain.usecase.aiimport.AiImportSaver
 import com.ivy.domain.usecase.aiimport.AiNameMatch
 import com.ivy.domain.usecase.aiimport.AiPlanError
 import com.ivy.domain.usecase.aiimport.AiPromptBuilder
+import com.ivy.domain.usecase.aiimport.AiPromptSettings
 import com.ivy.domain.usecase.aiimport.AiTransactionType
 import com.ivy.domain.usecase.aiimport.PersonBalanceChange
 import com.ivy.ui.ComposeViewModel
@@ -45,6 +46,7 @@ class AiPasteViewModel @Inject constructor(
     private val promptBuilder: AiPromptBuilder,
     private val parser: AiImportParser,
     private val saver: AiImportSaver,
+    private val promptSettings: AiPromptSettings,
 ) : ComposeViewModel<AiPasteState, AiPasteEvent>() {
 
     private data class DraftSplit(val id: Int, val person: String, val amount: String)
@@ -69,6 +71,7 @@ class AiPasteViewModel @Inject constructor(
     private var parsing by mutableStateOf(false)
     private var parseError by mutableStateOf<AiParseErrorUi?>(null)
     private var prompt by mutableStateOf(PromptUi())
+    private var customInstructions by mutableStateOf(promptSettings.customInstructions)
 
     private var context by mutableStateOf<AiImportContext?>(null)
     private var drafts by mutableStateOf<List<Draft>>(emptyList())
@@ -93,6 +96,7 @@ class AiPasteViewModel @Inject constructor(
             parsing = parsing,
             parseError = parseError,
             prompt = prompt,
+            customInstructions = customInstructions,
             cards = if (items.size == drafts.size) {
                 drafts.zip(items) { draft, item -> toCard(draft, item) }.toImmutableList()
             } else {
@@ -101,6 +105,8 @@ class AiPasteViewModel @Inject constructor(
             accounts = ctx?.accounts.orEmpty().map { OptionUi(it.id, it.name) }.toImmutableList(),
             categories = ctx?.categories.orEmpty().map { OptionUi(it.id, it.name) }.toImmutableList(),
             balances = currentPlan?.balanceChanges.orEmpty().map(::toBalanceUi).toImmutableList(),
+            planWarnings = currentPlan?.warnings.orEmpty()
+                .map { "Item ${it.itemIndex + 1}: ${it.message}" }.toImmutableList(),
             planError = (plan?.leftOrNull() as? AiPlanError.Unsupported)?.let { "Item ${it.index + 1}: ${it.reason}" },
             canSave = step == AiPasteStep.PREVIEW && allValid && currentPlan != null && !saving,
             saving = saving,
@@ -118,6 +124,8 @@ class AiPasteViewModel @Inject constructor(
             }
 
             AiPasteEvent.CopyPrompt -> copyPrompt()
+            is AiPasteEvent.CustomInstructionsChanged -> setCustomInstructions(event.text)
+            AiPasteEvent.ResetCustomInstructions -> setCustomInstructions("")
             AiPasteEvent.PromptCopied -> prompt = PromptUi(copied = true)
             AiPasteEvent.Parse -> parse()
             is AiPasteEvent.Edit -> edit(event)
@@ -166,7 +174,7 @@ class AiPasteViewModel @Inject constructor(
         viewModelScope.launch {
             prompt = PromptUi(loading = true)
             prompt = try {
-                PromptUi(textToCopy = promptBuilder.build(contextProvider.load()))
+                PromptUi(textToCopy = promptBuilder.build(contextProvider.load(), customInstructions))
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -174,6 +182,12 @@ class AiPasteViewModel @Inject constructor(
                 PromptUi()
             }
         }
+    }
+
+    private fun setCustomInstructions(text: String) {
+        customInstructions = text
+        promptSettings.customInstructions = text
+        prompt = prompt.copy(copied = false)
     }
 
     private fun parse() {
@@ -314,7 +328,7 @@ class AiPasteViewModel @Inject constructor(
         put("category", draft.category)
         when (draft.type) {
             AiTransactionType.TRANSFER -> put("toAccount", draft.toAccount)
-            AiTransactionType.BORROWED -> put("person", draft.person)
+            AiTransactionType.BORROWED, AiTransactionType.REPAYMENT -> put("person", draft.person)
             AiTransactionType.SPLIT -> put(
                 "splits",
                 JsonArray(
@@ -333,6 +347,8 @@ class AiPasteViewModel @Inject constructor(
 
     private fun toCard(draft: Draft, item: AiImportItem): PreviewCardUi {
         val type = item.type
+        val hasPerson = type == AiTransactionType.BORROWED || type == AiTransactionType.REPAYMENT
+        val hasCategory = type != null && type != AiTransactionType.TRANSFER && type != AiTransactionType.REPAYMENT
         return PreviewCardUi(
             key = draft.key,
             type = type,
@@ -342,12 +358,12 @@ class AiPasteViewModel @Inject constructor(
             dateTime = draft.dateTime,
             account = selection(item.account, draft.account),
             toAccount = if (type == AiTransactionType.TRANSFER) selection(item.toAccount, draft.toAccount) else null,
-            category = if (type != null && type != AiTransactionType.TRANSFER) {
+            category = if (hasCategory) {
                 selection(item.category, draft.category)
             } else {
                 null
             },
-            person = if (type == AiTransactionType.BORROWED) draft.person else null,
+            person = if (hasPerson) draft.person else null,
             splits = if (type == AiTransactionType.SPLIT) {
                 draft.splits.map { SplitUi(it.id, it.person, it.amount) }.toImmutableList()
             } else {

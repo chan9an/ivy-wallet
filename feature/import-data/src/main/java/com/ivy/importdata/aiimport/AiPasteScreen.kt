@@ -52,6 +52,16 @@ import com.ivy.domain.usecase.aiimport.AiTransactionType
 import com.ivy.navigation.AiPasteScreen
 import com.ivy.navigation.navigation
 import com.ivy.ui.R
+import com.ivy.ui.haptics.HapticKind
+import com.ivy.ui.haptics.LocalAppHaptics
+import com.ivy.ui.haptics.hapticOnClick
+import com.ivy.ui.haptics.perform
+
+private val NEUTRAL_ACCOUNT_LABEL_TYPES = setOf(
+    AiTransactionType.TRANSFER,
+    AiTransactionType.INCOME,
+    AiTransactionType.REPAYMENT,
+)
 
 @Composable
 fun AiPasteScreen(@Suppress("UNUSED_PARAMETER") screen: AiPasteScreen) {
@@ -67,6 +77,15 @@ fun AiPasteUi(
 ) {
     val nav = navigation()
     val clipboard = LocalClipboardManager.current
+    val haptics = LocalAppHaptics.current
+
+    // Every user event plays its haptic first (see [aiPasteHaptic]).
+    val dispatch: (AiPasteEvent) -> Unit = remember(onEvent, haptics) {
+        { event ->
+            haptics.perform(aiPasteHaptic(event))
+            onEvent(event)
+        }
+    }
 
     // The ViewModel hands over the finished prompt, we put it on the clipboard and confirm.
     LaunchedEffect(state.prompt.textToCopy) {
@@ -75,7 +94,11 @@ fun AiPasteUi(
             onEvent(AiPasteEvent.PromptCopied)
         }
     }
-    BackHandler(enabled = state.step == AiPasteStep.PREVIEW) { onEvent(AiPasteEvent.BackToInput) }
+    // Validation problems feel like a warning, a finished save like a success.
+    LaunchedEffect(state.parseError) { if (state.parseError != null) haptics.warning() }
+    LaunchedEffect(state.saveError) { if (state.saveError != null) haptics.warning() }
+    LaunchedEffect(state.step) { if (state.step == AiPasteStep.SAVED) haptics.success() }
+    BackHandler(enabled = state.step == AiPasteStep.PREVIEW) { dispatch(AiPasteEvent.BackToInput) }
 
     Column(
         modifier = Modifier
@@ -87,19 +110,59 @@ fun AiPasteUi(
         when (state.step) {
             AiPasteStep.INPUT -> InputStep(
                 state = state,
-                onEvent = onEvent,
-                onPasteFromClipboard = { clipboard.getText()?.text?.let { onEvent(AiPasteEvent.InputChanged(it)) } },
-                onClose = { nav.back() },
+                onEvent = dispatch,
+                onPasteFromClipboard = {
+                    haptics.click()
+                    clipboard.getText()?.text?.let { onEvent(AiPasteEvent.InputChanged(it)) }
+                },
+                onClose = {
+                    haptics.click()
+                    nav.back()
+                },
             )
 
-            AiPasteStep.PREVIEW -> PreviewStep(state = state, onEvent = onEvent)
+            AiPasteStep.PREVIEW -> PreviewStep(state = state, onEvent = dispatch)
             AiPasteStep.SAVED -> SavedStep(
                 saved = state.saved,
-                onBackHome = { nav.back() },
-                onPasteAnother = { onEvent(AiPasteEvent.PasteAnother) },
+                onBackHome = {
+                    haptics.click()
+                    nav.back()
+                },
+                onPasteAnother = { dispatch(AiPasteEvent.PasteAnother) },
             )
         }
     }
+}
+
+/**
+ * The haptic for each user event: light ticks for choosing and adding, clicks for buttons,
+ * a warning for deleting. Saving plays its success when the save actually finished.
+ */
+private fun aiPasteHaptic(event: AiPasteEvent): HapticKind? = when (event) {
+    AiPasteEvent.CopyPrompt,
+    AiPasteEvent.Parse,
+    AiPasteEvent.Save,
+    AiPasteEvent.BackToInput,
+    AiPasteEvent.PasteAnother,
+    AiPasteEvent.ResetCustomInstructions -> HapticKind.CLICK
+
+    is AiPasteEvent.AddSplit,
+    is AiPasteEvent.RemoveSplit -> HapticKind.TICK
+
+    is AiPasteEvent.Edit -> when (event.field) {
+        AiPasteEvent.Field.ACCOUNT,
+        AiPasteEvent.Field.TO_ACCOUNT,
+        AiPasteEvent.Field.CATEGORY -> HapticKind.TICK
+
+        else -> null
+    }
+
+    is AiPasteEvent.DeleteCard -> HapticKind.WARNING
+
+    is AiPasteEvent.InputChanged,
+    AiPasteEvent.PromptCopied,
+    is AiPasteEvent.CustomInstructionsChanged,
+    is AiPasteEvent.EditSplit -> null
 }
 
 // region Step 1
@@ -154,6 +217,14 @@ private fun InputStep(
         }
 
         item {
+            PromptCustomizer(
+                text = state.customInstructions,
+                onChange = { onEvent(AiPasteEvent.CustomInstructionsChanged(it)) },
+                onReset = { onEvent(AiPasteEvent.ResetCustomInstructions) },
+            )
+        }
+
+        item {
             Section(title = stringResource(R.string.ai_import_step_paste)) {
                 OutlinedTextField(
                     modifier = Modifier
@@ -192,6 +263,64 @@ private fun InputStep(
                             }
                         )
                     }
+                }
+            }
+        }
+    }
+}
+
+/** Collapsible editor for the extra instructions that are appended to the copied prompt. */
+@Composable
+private fun PromptCustomizer(
+    text: String,
+    onChange: (String) -> Unit,
+    onReset: () -> Unit,
+) {
+    var expanded by remember { mutableStateOf(false) }
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(UI.shapes.r4)
+            .background(UI.colors.medium)
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clickable(onClick = hapticOnClick(HapticKind.CLICK) { expanded = !expanded })
+                .padding(16.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                modifier = Modifier.weight(1f),
+                text = stringResource(R.string.ai_import_customize_prompt),
+                style = UI.typo.b1.style(fontWeight = FontWeight.ExtraBold)
+            )
+            Text(
+                text = if (expanded) "▴" else "▾",
+                style = UI.typo.b2.style(color = UI.colors.gray)
+            )
+        }
+        if (expanded) {
+            Column(
+                modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Text(
+                    text = stringResource(R.string.ai_import_customize_prompt_hint),
+                    style = UI.typo.c.style(color = UI.colors.gray)
+                )
+                OutlinedTextField(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 120.dp),
+                    value = text,
+                    onValueChange = onChange,
+                    placeholder = { Text(stringResource(R.string.ai_import_customize_prompt_placeholder)) },
+                    minLines = 4,
+                    maxLines = 10,
+                )
+                TextButton(enabled = text.isNotEmpty(), onClick = onReset) {
+                    Text(stringResource(R.string.ai_import_customize_prompt_reset))
                 }
             }
         }
@@ -250,6 +379,10 @@ private fun PreviewStep(
 
             if (state.balances.isNotEmpty()) {
                 item { BalancesSection(state.balances) }
+            }
+
+            items(state.planWarnings) {
+                Text(text = it, style = UI.typo.c.style(color = Orange, fontWeight = FontWeight.SemiBold))
             }
 
             (state.planError ?: state.saveError)?.let {
@@ -333,7 +466,7 @@ private fun PreviewCard(
                 onChange = { edit(AiPasteEvent.Field.DATE_TIME, it) },
             )
             SelectField(
-                label = if (card.type == AiTransactionType.TRANSFER || card.type == AiTransactionType.INCOME) {
+                label = if (card.type in NEUTRAL_ACCOUNT_LABEL_TYPES) {
                     stringResource(R.string.ai_import_field_account)
                 } else {
                     stringResource(R.string.ai_import_field_paid_from)
@@ -364,7 +497,11 @@ private fun PreviewCard(
             }
             card.person?.let {
                 Field(
-                    label = stringResource(R.string.ai_import_field_paid_by),
+                    label = if (card.type == AiTransactionType.REPAYMENT) {
+                        stringResource(R.string.ai_import_field_settle_with)
+                    } else {
+                        stringResource(R.string.ai_import_field_paid_by)
+                    },
                     value = it,
                     isError = hasError(AiImportIssue.Field.PERSON),
                     onChange = { value -> edit(AiPasteEvent.Field.PERSON, value) },
@@ -542,6 +679,7 @@ private fun TypeBadge(type: AiTransactionType?) {
         AiTransactionType.TRANSFER -> stringResource(R.string.ai_import_type_transfer) to UI.colors.primary
         AiTransactionType.SPLIT -> stringResource(R.string.ai_import_type_split) to Orange
         AiTransactionType.BORROWED -> stringResource(R.string.ai_import_type_borrowed) to Orange
+        AiTransactionType.REPAYMENT -> stringResource(R.string.ai_import_type_repayment) to Green
         null -> stringResource(R.string.ai_import_type_unknown) to Red
     }
     Text(
@@ -599,7 +737,7 @@ private fun SelectField(
         Box(
             modifier = Modifier
                 .matchParentSize()
-                .clickable { expanded = true }
+                .clickable(onClick = hapticOnClick(HapticKind.TICK) { expanded = true })
         )
         DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
             if (allowNone) {

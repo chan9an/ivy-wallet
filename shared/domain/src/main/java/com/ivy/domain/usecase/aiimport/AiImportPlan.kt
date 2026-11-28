@@ -23,6 +23,8 @@ data class AiImportPlan(
     val loanRecords: List<LoanRecordEntity>,
     /** How each mentioned person's net balance changes, in order of first mention. */
     val balanceChanges: List<PersonBalanceChange>,
+    /** Non-blocking notes for the preview, e.g. a repayment that is larger than what was owed. */
+    val warnings: List<PlanWarning> = emptyList(),
 ) {
     val isEmpty: Boolean get() = transactions.isEmpty() && loans.isEmpty() && loanRecords.isEmpty()
 }
@@ -35,6 +37,12 @@ data class PersonBalanceChange(
     val person: String,
     val before: BigDecimal,
     val after: BigDecimal,
+)
+
+data class PlanWarning(
+    /** [AiImportItem.index] of the item the note is about. */
+    val itemIndex: Int,
+    val message: String,
 )
 
 sealed interface AiPlanError {

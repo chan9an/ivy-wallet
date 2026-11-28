@@ -17,6 +17,8 @@ import com.ivy.design.l1_buildingBlocks.data.background
 import com.ivy.design.l1_buildingBlocks.data.clipBackground
 import com.ivy.design.utils.IvyComponentPreview
 import com.ivy.design.utils.padding
+import com.ivy.ui.haptics.HapticKind
+import com.ivy.ui.haptics.hapticOnClick
 
 @Deprecated("Old design system. Use `:ivy-design` and Material3")
 @Composable
@@ -31,12 +33,11 @@ fun IconButton(
     ),
     onClick: () -> Unit
 ) {
+    val handleClick = hapticOnClick(HapticKind.CLICK, onClick)
     IvyIcon(
         modifier = modifier
             .clipBackground(background)
-            .clickable {
-                onClick()
-            }
+            .clickable(onClick = handleClick)
             .background(background),
         icon = icon,
         tint = iconTint

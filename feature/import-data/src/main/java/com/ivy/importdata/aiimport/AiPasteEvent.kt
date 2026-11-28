@@ -7,6 +7,8 @@ sealed interface AiPasteEvent {
     // Step 1
     data class InputChanged(val text: String) : AiPasteEvent
     data object CopyPrompt : AiPasteEvent
+    data class CustomInstructionsChanged(val text: String) : AiPasteEvent
+    data object ResetCustomInstructions : AiPasteEvent
     data object PromptCopied : AiPasteEvent
     data object Parse : AiPasteEvent
 

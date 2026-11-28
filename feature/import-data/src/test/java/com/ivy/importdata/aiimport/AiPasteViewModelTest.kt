@@ -12,12 +12,14 @@ import com.ivy.domain.usecase.aiimport.AiImportIssue
 import com.ivy.domain.usecase.aiimport.AiImportRef
 import com.ivy.domain.usecase.aiimport.AiImportSaver
 import com.ivy.domain.usecase.aiimport.AiPromptBuilder
+import com.ivy.domain.usecase.aiimport.AiPromptSettings
 import com.ivy.domain.usecase.aiimport.AiTransactionType
 import com.ivy.ui.testing.ComposeViewModelTest
 import com.ivy.ui.testing.runTest
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
+import io.kotest.matchers.string.shouldNotContain
 import io.kotest.matchers.types.shouldBeInstanceOf
 import io.mockk.coEvery
 import io.mockk.coVerify
@@ -46,6 +48,9 @@ class AiPasteViewModelTest : ComposeViewModelTest() {
     private val contextProvider = mockk<AiImportContextProvider>()
     private val saver = mockk<AiImportSaver>()
     private val planner = AiImportPlanner()
+    private val settings = object : AiPromptSettings {
+        override var customInstructions: String = ""
+    }
 
     /** A fresh ViewModel: card and split keys are counted per instance, starting at 0. */
     private fun vm() = AiPasteViewModel(
@@ -53,6 +58,7 @@ class AiPasteViewModelTest : ComposeViewModelTest() {
         promptBuilder = AiPromptBuilder(),
         parser = AiImportParser(Json { ignoreUnknownKeys = true; isLenient = true }),
         saver = saver,
+        promptSettings = settings,
     )
 
     @Before
@@ -251,6 +257,60 @@ class AiPasteViewModelTest : ComposeViewModelTest() {
             cards.shouldBeEmpty()
             canSave shouldBe false
         }
+    }
+
+    @Test
+    fun `repayment card has a person and account but no category, with a live balance preview`() {
+        val repayment = """{"type":"repayment","account":"cash","amount":400,"person":"rahul","title":"Paid back"}"""
+        vm().runTest(parse(json(repayment))) {
+            val card = cards.single()
+            card.type shouldBe AiTransactionType.REPAYMENT
+            card.person shouldBe "rahul"
+            card.account.selectedId shouldBe cash.id
+            card.category shouldBe null
+            card.splits shouldBe null
+            canSave shouldBe true
+            // the mocked preview has no loans: recorded as money received, so the user now owes Rahul
+            balances.single().after shouldBe BalanceUi("400", BalanceDirection.YOU_OWE_THEM)
+            planWarnings.single() shouldContain "Nothing is owed"
+        }
+    }
+
+    @Test
+    fun `repayment person can be edited and is required`() {
+        val repayment = """{"type":"repayment","account":"cash","amount":400}"""
+        vm().runTest(parse(json(repayment))) {
+            canSave shouldBe false
+            cards.single().issues.single().field shouldBe AiImportIssue.Field.PERSON
+        }
+        vm().runTest(parse(json(repayment)) + AiPasteEvent.Edit(0, AiPasteEvent.Field.PERSON, "Alice")) {
+            canSave shouldBe true
+            balances.single().person shouldBe "Alice"
+        }
+    }
+
+    // ---- prompt customizer ----
+
+    @Test
+    fun `custom instructions are stored and appended to the copied prompt`() {
+        vm().runTest(
+            listOf(AiPasteEvent.CustomInstructionsChanged("Default account is Bank."), AiPasteEvent.CopyPrompt)
+        ) {
+            customInstructions shouldBe "Default account is Bank."
+            prompt.textToCopy!! shouldContain "Default account is Bank."
+        }
+        settings.customInstructions shouldBe "Default account is Bank."
+    }
+
+    @Test
+    fun `saved custom instructions are loaded on start and can be reset`() {
+        settings.customInstructions = "Be brief."
+        vm().runTest { customInstructions shouldBe "Be brief." }
+        vm().runTest(listOf(AiPasteEvent.ResetCustomInstructions, AiPasteEvent.CopyPrompt)) {
+            customInstructions shouldBe ""
+            prompt.textToCopy!! shouldNotContain "Be brief."
+        }
+        settings.customInstructions shouldBe ""
     }
 
     // ---- step 3 ----

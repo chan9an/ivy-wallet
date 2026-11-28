@@ -16,6 +16,8 @@ import androidx.compose.ui.unit.dp
 import com.ivy.design.l0_system.UI
 import com.ivy.legacy.IvyWalletComponentPreview
 import com.ivy.legacy.utils.springBounce
+import com.ivy.ui.haptics.HapticKind
+import com.ivy.ui.haptics.hapticOnValue
 import com.ivy.wallet.ui.theme.Gray
 import com.ivy.wallet.ui.theme.Green
 
@@ -26,6 +28,7 @@ fun IvySwitch(
     enabled: Boolean,
     onEnabledChange: (checked: Boolean) -> Unit
 ) {
+    val onToggle = hapticOnValue(HapticKind.TICK, onEnabledChange)
     val color by animateColorAsState(
         targetValue = if (enabled) Green else Gray,
         animationSpec = springBounce()
@@ -37,7 +40,7 @@ fun IvySwitch(
             .clip(UI.shapes.rFull)
             .border(2.dp, color, UI.shapes.rFull)
             .clickable {
-                onEnabledChange(!enabled)
+                onToggle(!enabled)
             }
             .padding(vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically

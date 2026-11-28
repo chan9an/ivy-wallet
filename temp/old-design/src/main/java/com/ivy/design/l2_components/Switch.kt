@@ -20,6 +20,8 @@ import com.ivy.design.l1_buildingBlocks.SpacerHor
 import com.ivy.design.l1_buildingBlocks.SpacerWeight
 import com.ivy.design.utils.IvyComponentPreview
 import com.ivy.design.utils.springBounce
+import com.ivy.ui.haptics.HapticKind
+import com.ivy.ui.haptics.hapticOnValue
 
 @Deprecated("Old design system. Use `:ivy-design` and Material3")
 @Composable
@@ -32,6 +34,7 @@ fun Switch(
     animationMove: AnimationSpec<Float> = springBounce(),
     onEnabledChange: (checked: Boolean) -> Unit
 ) {
+    val onToggle = hapticOnValue(HapticKind.TICK, onEnabledChange)
     val color by animateColorAsState(
         targetValue = if (enabled) enabledColor else disabledColor,
         animationSpec = animationColor
@@ -43,7 +46,7 @@ fun Switch(
             .clip(UI.shapes.rFull)
             .border(2.dp, color, UI.shapes.rFull)
             .clickable {
-                onEnabledChange(!enabled)
+                onToggle(!enabled)
             }
             .padding(vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically

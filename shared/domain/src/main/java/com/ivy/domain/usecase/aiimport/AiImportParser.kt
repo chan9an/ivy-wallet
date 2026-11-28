@@ -197,13 +197,26 @@ class AiImportParser @Inject constructor(
             }
         }
 
-        val category = match(dto.category, context.categories)
+        val category = if (type == AiTransactionType.REPAYMENT) {
+            // A repayment only touches the person's loans (always in the "Loans" category).
+            if (dto.category.cleaned() != null) {
+                addWarning(
+                    Field.CATEGORY, Code.UNEXPECTED_FIELD,
+                    "\"category\" isn't used for repayments and was ignored."
+                )
+            }
+            AiNameMatch(raw = null, ref = null)
+        } else {
+            match(dto.category, context.categories)
+        }
         if (category.isUnknown) {
             addError(
                 Field.CATEGORY, Code.UNKNOWN_CATEGORY, "Unknown category \"${category.raw}\"."
             )
         }
-        warnIfAmbiguous(dto.category, context.categories, Field.CATEGORY, ::addWarning)
+        if (type != AiTransactionType.REPAYMENT) {
+            warnIfAmbiguous(dto.category, context.categories, Field.CATEGORY, ::addWarning)
+        }
 
         val amount = parseAmount(dto.amount)?.takeIf { it.signum() > 0 }
         if (amount == null) {
@@ -221,10 +234,17 @@ class AiImportParser @Inject constructor(
         var person: AiPerson? = null
         var splits: List<AiSplit> = emptyList()
         when (type) {
-            AiTransactionType.BORROWED -> {
+            AiTransactionType.BORROWED, AiTransactionType.REPAYMENT -> {
                 person = dto.person.cleaned()?.let { resolvePerson(it, context.people) }
                 if (person == null) {
-                    addError(Field.PERSON, Code.MISSING_PERSON, "Who paid for you is missing.")
+                    addError(
+                        Field.PERSON, Code.MISSING_PERSON,
+                        if (type == AiTransactionType.BORROWED) {
+                            "Who paid for you is missing."
+                        } else {
+                            "Who you are settling up with is missing."
+                        }
+                    )
                 }
             }
 
@@ -247,10 +267,11 @@ class AiImportParser @Inject constructor(
                 "\"splits\" is only used for split transactions and was ignored."
             )
         }
-        if (type != AiTransactionType.BORROWED && dto.person.cleaned() != null) {
+        val usesPerson = type == AiTransactionType.BORROWED || type == AiTransactionType.REPAYMENT
+        if (!usesPerson && dto.person.cleaned() != null) {
             addWarning(
                 Field.PERSON, Code.UNEXPECTED_FIELD,
-                "\"person\" is only used for borrowed transactions and was ignored."
+                "\"person\" is only used for borrowed and repayment transactions and was ignored."
             )
         }
 

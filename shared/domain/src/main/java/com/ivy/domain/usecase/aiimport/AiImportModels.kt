@@ -14,18 +14,24 @@ import java.util.UUID
  *   `splits` lists only the friends' shares, my personal share is the remainder.
  * - [BORROWED]: `person` paid `amount` for me. It's my expense under `category`
  *   but `account` isn't debited and I owe `person` (or what they owe me is netted down).
+ * - [REPAYMENT]: settling up with `person`. Money arrives in (they paid me back) or leaves (I paid them
+ *   back) `account`; the direction is inferred from the person's ledger by the planner.
  */
 enum class AiTransactionType(val jsonName: String) {
     EXPENSE("expense"),
     INCOME("income"),
     TRANSFER("transfer"),
     SPLIT("split"),
-    BORROWED("borrowed");
+    BORROWED("borrowed"),
+    REPAYMENT("repayment");
 
     companion object {
+        private val REPAYMENT_ALIASES = setOf("settle", "settle_up", "settleup", "settlement", "repaid")
+
         fun fromJson(raw: String?): AiTransactionType? {
             val normalized = raw?.trim()?.lowercase() ?: return null
             if (normalized == "borrow") return BORROWED
+            if (normalized in REPAYMENT_ALIASES) return REPAYMENT
             return entries.firstOrNull { it.jsonName == normalized }
         }
     }
@@ -85,7 +91,7 @@ data class AiImportItem(
     val note: String?,
     /** null means "not specified" - the importer should use the current time. */
     val dateTime: LocalDateTime?,
-    /** Only for [AiTransactionType.BORROWED]. */
+    /** Only for [AiTransactionType.BORROWED] and [AiTransactionType.REPAYMENT]. */
     val person: AiPerson?,
     /** Only for [AiTransactionType.SPLIT]; people are already merged case-insensitively. */
     val splits: List<AiSplit>,

@@ -9,6 +9,7 @@ import com.ivy.data.model.LoanType
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.types.shouldBeInstanceOf
 import org.junit.Test
 import java.math.BigDecimal
@@ -394,6 +395,132 @@ class AiImportPlannerTest {
             listOf("Lunch", "Lunch (Dan)", "Coffee", "Coffee (DAN)")
         plan.transactions.last().loanRecordId shouldBe record.id
         plan.transactions.last().description shouldBe "rainy"
+    }
+
+    // ---- repayment ----
+
+    private fun repayment(amount: String, who: String, account: AiImportRef = bank, index: Int = 0) =
+        item(AiTransactionType.REPAYMENT, amount, account = account, category = null, person = who, index = index)
+
+    @Test
+    fun `they pay me back - money comes in and their loan is reduced`() {
+        val owesMe = loan("Rahul", LoanType.LEND, 1000.0)
+        val plan = plan(listOf(repayment("400", "rahul")), listOf(owesMe))
+
+        plan.transactions.accountDelta(bank.id) shouldBeNum "400"
+        plan.transactions.single().let {
+            it.type shouldBe TransactionType.INCOME
+            it.categoryId shouldBe loansCategory
+            it.loanId shouldBe owesMe.loan.id
+            it.loanRecordId shouldBe plan.loanRecords.single().id
+        }
+        plan.loans.shouldBeEmpty()
+        plan.loanRecords.single().let {
+            it.loanRecordType shouldBe LoanRecordType.DECREASE
+            it.amount shouldBe 400.0
+            it.accountId shouldBe bank.id
+        }
+        plan.owedOn(owesMe.loan.id, listOf(owesMe)) shouldBeNum "600"
+        plan.balanceChanges.single().let { it.before shouldBeNum "1000"; it.after shouldBeNum "600" }
+        plan.warnings.shouldBeEmpty()
+    }
+
+    @Test
+    fun `I pay them back - money goes out and my debt is reduced`() {
+        val iOwe = loan("Rahul", LoanType.BORROW, 500.0)
+        val plan = plan(listOf(repayment("200", "Rahul")), listOf(iOwe))
+
+        plan.transactions.accountDelta(bank.id) shouldBeNum "-200"
+        plan.transactions.single().type shouldBe TransactionType.EXPENSE
+        plan.loanRecords.single().loanRecordType shouldBe LoanRecordType.DECREASE
+        plan.balanceChanges.single().let { it.before shouldBeNum "-500"; it.after shouldBeNum "-300" }
+        plan.warnings.shouldBeEmpty()
+    }
+
+    @Test
+    fun `full repayment settles the loan and keeps itemised history`() {
+        val owesMe = loan("Rahul", LoanType.LEND, 400.0, bank, LoanRecordType.DECREASE to 100.0)
+        val plan = plan(listOf(repayment("300", "Rahul")), listOf(owesMe))
+
+        plan.owedOn(owesMe.loan.id, listOf(owesMe)) shouldBeNum "0"
+        plan.loanRecords shouldHaveSize 1
+        plan.transactions.single().title shouldBe "Dinner (Rahul)"
+        plan.balanceChanges.single().after shouldBeNum "0"
+    }
+
+    @Test
+    fun `repayment larger than owed nets the excess the other way and warns`() {
+        val owesMe = loan("Rahul", LoanType.LEND, 300.0)
+        val plan = plan(listOf(repayment("400", "Rahul")), listOf(owesMe))
+
+        // All 400 came in: 300 settles his loan, 100 is an overpayment which I now owe him.
+        plan.transactions.accountDelta(bank.id) shouldBeNum "400"
+        plan.transactions shouldHaveSize 2
+        plan.loanRecords.single().amount shouldBe 300.0
+        plan.loans.single().let { it.type shouldBe LoanType.BORROW; it.amount shouldBe 100.0 }
+        plan.balanceChanges.single().let { it.before shouldBeNum "300"; it.after shouldBeNum "-100" }
+        plan.warnings.single().let {
+            it.itemIndex shouldBe 0
+            it.message shouldContain "only owed you 300"
+            it.message shouldContain "extra 100"
+        }
+    }
+
+    @Test
+    fun `paying back more than I owed makes them owe me the rest and warns`() {
+        val iOwe = loan("Rahul", LoanType.BORROW, 300.0)
+        val plan = plan(listOf(repayment("400", "Rahul")), listOf(iOwe))
+
+        plan.transactions.accountDelta(bank.id) shouldBeNum "-400"
+        plan.loans.single().type shouldBe LoanType.LEND
+        plan.balanceChanges.single().let { it.before shouldBeNum "-300"; it.after shouldBeNum "100" }
+        plan.warnings.single().message shouldContain "only owed Rahul 300"
+    }
+
+    @Test
+    fun `repayment with no ledger does not crash - recorded as received with a warning`() {
+        val plan = plan(listOf(repayment("250", "Nobody")))
+
+        plan.transactions.accountDelta(bank.id) shouldBeNum "250"
+        plan.loans.single().let { it.type shouldBe LoanType.BORROW; it.amount shouldBe 250.0 }
+        plan.balanceChanges.single().let { it.before shouldBeNum "0"; it.after shouldBeNum "-250" }
+        plan.warnings.single().message shouldContain "Nothing is owed"
+    }
+
+    @Test
+    fun `a settled loan with a new repayment is treated as nothing owed`() {
+        val settled = loan("Rahul", LoanType.LEND, 100.0, bank, LoanRecordType.DECREASE to 100.0)
+        val plan = plan(listOf(repayment("50", "Rahul")), listOf(settled))
+
+        plan.warnings.single().message shouldContain "Nothing is owed"
+        plan.balanceChanges.single().let { it.before shouldBeNum "0"; it.after shouldBeNum "-50" }
+    }
+
+    @Test
+    fun `repayment sees what earlier items of the same batch created`() {
+        val plan = plan(
+            listOf(
+                split("1000", "Rahul" to "400", index = 0),
+                repayment("400", "RAHUL", index = 1),
+            )
+        )
+
+        plan.warnings.shouldBeEmpty()
+        plan.loans.single().type shouldBe LoanType.LEND
+        plan.loanRecords.single().loanRecordType shouldBe LoanRecordType.DECREASE
+        plan.owedOn(plan.loans.single().id) shouldBeNum "0"
+        plan.balanceChanges.single().let { it.before shouldBeNum "0"; it.after shouldBeNum "0" }
+        // the split took 1000 out, the repayment brought 400 back
+        plan.transactions.accountDelta(bank.id) shouldBeNum "-600"
+    }
+
+    @Test
+    fun `repayment in a different currency than the loan does not touch it`() {
+        val dollars = loan("Rahul", LoanType.LEND, 100.0, usd)
+        val plan = plan(listOf(repayment("50", "Rahul")), listOf(dollars))
+
+        plan.loanRecords.shouldBeEmpty()
+        plan.warnings.single().message shouldContain "Nothing is owed"
     }
 
     @Test

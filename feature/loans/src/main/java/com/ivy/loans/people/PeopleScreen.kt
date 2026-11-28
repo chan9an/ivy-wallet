@@ -19,6 +19,7 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -36,6 +37,10 @@ import com.ivy.navigation.LoanDetailsScreen
 import com.ivy.navigation.PeopleScreen
 import com.ivy.navigation.navigation
 import com.ivy.ui.R
+import com.ivy.ui.haptics.HapticKind
+import com.ivy.ui.haptics.LocalAppHaptics
+import com.ivy.ui.haptics.hapticOnClick
+import com.ivy.ui.haptics.perform
 import java.util.UUID
 
 @Composable
@@ -58,6 +63,18 @@ fun PeopleUi(
     onBack: () -> Unit,
     onOpenLoan: (UUID) -> Unit,
 ) {
+    val haptics = LocalAppHaptics.current
+    val dispatch: (PeopleEvent) -> Unit = remember(onEvent, haptics) {
+        { event ->
+            haptics.perform(
+                when (event) {
+                    PeopleEvent.ToggleShowSettled -> HapticKind.TICK
+                    is PeopleEvent.TogglePerson -> HapticKind.CLICK
+                }
+            )
+            onEvent(event)
+        }
+    }
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
@@ -73,7 +90,9 @@ fun PeopleUi(
                     text = stringResource(R.string.people),
                     style = UI.typo.h2.style(fontWeight = FontWeight.ExtraBold)
                 )
-                TextButton(onClick = onBack) { Text(stringResource(R.string.people_back)) }
+                TextButton(onClick = hapticOnClick(HapticKind.CLICK, onBack)) {
+                    Text(stringResource(R.string.people_back))
+                }
             }
         }
 
@@ -92,7 +111,7 @@ fun PeopleUi(
                     )
                     Switch(
                         checked = state.showSettled,
-                        onCheckedChange = { onEvent(PeopleEvent.ToggleShowSettled) }
+                        onCheckedChange = { dispatch(PeopleEvent.ToggleShowSettled) }
                     )
                 }
             }
@@ -112,7 +131,7 @@ fun PeopleUi(
         }
 
         items(state.people, key = { it.key }) { person ->
-            PersonCard(person = person, onEvent = onEvent, onOpenLoan = onOpenLoan)
+            PersonCard(person = person, onEvent = dispatch, onOpenLoan = onOpenLoan)
         }
     }
 }
@@ -256,7 +275,7 @@ private fun LoanSection(
         Spacer(Modifier.height(4.dp))
         OutlinedButton(
             modifier = Modifier.fillMaxWidth(),
-            onClick = { onOpenLoan(loan.loanId) }
+            onClick = hapticOnClick(HapticKind.CLICK) { onOpenLoan(loan.loanId) }
         ) {
             Text(stringResource(R.string.people_open_loan))
         }

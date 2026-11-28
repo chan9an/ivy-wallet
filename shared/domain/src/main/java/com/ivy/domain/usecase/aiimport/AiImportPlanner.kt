@@ -33,6 +33,10 @@ import javax.inject.Inject
  * ## Per item type
  * - `split`: one EXPENSE of the personal share (if > 0) in the chosen category, and each friend's share as
  *   loan-linked EXPENSE(s) in the "Loans" category. Total debited from `account` = the full amount.
+ * - `repayment`: loan-linked legs only, no category expense. If they owe me (or nothing is owed) the money
+ *   comes in: INCOME legs that DECREASE their LEND loans, any excess becomes a BORROW loan. If I owe them
+ *   the money goes out: EXPENSE legs that DECREASE my BORROW loans, any excess becomes a LEND loan.
+ *   Nothing owed, or an excess, adds a [PlanWarning].
  * - `borrowed`: an EXPENSE of the full amount in the chosen category plus loan-linked INCOME(s) of the same
  *   total on the same account, so the account balance nets to zero while the debt is recorded.
  */
@@ -79,6 +83,7 @@ class AiImportPlanner @Inject constructor() {
         val transactions = mutableListOf<TransactionEntity>()
         val newLoans = mutableListOf<LoanEntity>()
         val newRecords = mutableListOf<LoanRecordEntity>()
+        val warnings = mutableListOf<PlanWarning>()
 
         private val ledgers = LinkedHashMap<String, MutableList<Ledger>>()
         private val before = LinkedHashMap<String, Pair<String, BigDecimal>>()
@@ -156,6 +161,22 @@ class AiImportPlanner @Inject constructor() {
                         theyOweMeMore = false, fallbackTitle = "Borrowed",
                     )
                 }
+
+                AiTransactionType.REPAYMENT -> {
+                    val person = item.person ?: return unsupported(item, "missing person")
+                    // Direction comes from the ledger: if they owe me (or nothing is owed) they paid me,
+                    // money comes in; if I owe them, I paid them, money goes out.
+                    val mine = ledgers[normalize(person.name)].orEmpty()
+                        .filter { sameCurrency(it.currency, entry.currency) && it.owed.signum() > 0 }
+                    val owedToMe = mine.filter { it.type == LoanType.LEND }.sumOf { it.owed }
+                    val iOwe = mine.filter { it.type == LoanType.BORROW }.sumOf { it.owed }
+                    val received = owedToMe >= iOwe
+                    warnAboutRepayment(item, person.name, amount, received, if (received) owedToMe else iOwe)
+                    ledgerChange(
+                        entry, item, person, amount,
+                        theyOweMeMore = !received, fallbackTitle = "Repayment",
+                    )
+                }
             }
             return null
         }
@@ -167,7 +188,34 @@ class AiImportPlanner @Inject constructor() {
             balanceChanges = before.map { (key, nameAndBefore) ->
                 PersonBalanceChange(nameAndBefore.first, nameAndBefore.second, net(key))
             },
+            warnings = warnings.toList(),
         )
+
+        private fun warnAboutRepayment(
+            item: AiImportItem,
+            name: String,
+            amount: BigDecimal,
+            received: Boolean,
+            settleable: BigDecimal,
+        ) {
+            val message = when {
+                settleable.signum() == 0 ->
+                    "Nothing is owed between you and $name. Recorded as money you received, " +
+                        "so you now owe $name ${plain(amount)}."
+
+                amount > settleable -> {
+                    val extra = plain(amount - settleable)
+                    if (received) {
+                        "$name only owed you ${plain(settleable)}. The extra $extra is recorded as you owing $name."
+                    } else {
+                        "You only owed $name ${plain(settleable)}. The extra $extra is recorded as $name owing you."
+                    }
+                }
+
+                else -> return
+            }
+            warnings += PlanWarning(item.index, message)
+        }
 
         /** Applies "[person] owes me [amount] more" (or, if [theyOweMeMore] is false, "I owe them more"). */
         private fun ledgerChange(
@@ -304,6 +352,9 @@ class AiImportPlanner @Inject constructor() {
             LoanBalance.of(loan.amount, records).remaining
 
         internal fun normalize(name: String): String = personKey(name)
+
+        private fun plain(value: BigDecimal): String =
+            value.stripTrailingZeros().let { if (it.scale() < 0) it.setScale(0) else it }.toPlainString()
 
         private fun sameCurrency(a: String, b: String) = a.equals(b, ignoreCase = true)
 

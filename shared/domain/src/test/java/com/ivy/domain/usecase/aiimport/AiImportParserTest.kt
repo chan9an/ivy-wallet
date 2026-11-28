@@ -492,4 +492,54 @@ class AiImportParserTest {
         item.codes() shouldContainExactly listOf(Code.UNEXPECTED_FIELD)
     }
     // endregion
+
+    // region Repayment
+    @Test
+    fun `repayment needs a person and an account and resolves the known spelling`() {
+        val ok = parseSingle(
+            """{"type": "repayment", "account": "Cash", "amount": 400, "person": " rahul ", "title": "Paid back"}"""
+        )
+        val missing = parseSingle("""{"type": "repayment", "account": "Cash", "amount": 400}""")
+
+        ok.isValid shouldBe true
+        ok.type shouldBe AiTransactionType.REPAYMENT
+        ok.person shouldBe AiPerson("Rahul", isKnown = true)
+        ok.personalShare shouldBe null
+        missing.codes() shouldContainExactly listOf(Code.MISSING_PERSON)
+    }
+
+    @Test
+    fun `repayment accepts aliases and new people`() {
+        listOf("settle", "Settle_Up", "settlement", "repaid").forEach { alias ->
+            val item = parseSingle("""{"type": "$alias", "account": "Cash", "amount": 5, "person": "Zed"}""")
+            item.type shouldBe AiTransactionType.REPAYMENT
+            item.person shouldBe AiPerson("Zed", isKnown = false)
+        }
+    }
+
+    @Test
+    fun `repayment ignores its category with a warning and never errors on it`() {
+        val unknown = parseSingle(
+            """{"type": "repayment", "account": "Cash", "amount": 5, "person": "Zed", "category": "Nope"}"""
+        )
+        val none = parseSingle(
+            """{"type": "repayment", "account": "Cash", "amount": 5, "person": "Zed", "category": null}"""
+        )
+
+        unknown.isValid shouldBe true
+        unknown.category.ref shouldBe null
+        unknown.codes() shouldContainExactly listOf(Code.UNEXPECTED_FIELD)
+        none.issues shouldBe emptyList()
+    }
+
+    @Test
+    fun `repayment validates the amount and keeps the raw text`() {
+        val bad = parseSingle("""{"type": "repayment", "account": "Cash", "amount": "abc", "person": "Zed"}""")
+
+        bad.codes() shouldContainExactly listOf(Code.INVALID_AMOUNT)
+        bad.raw.amount shouldBe "abc"
+        bad.raw.person shouldBe "Zed"
+        bad.raw.type shouldBe "repayment"
+    }
+    // endregion
 }

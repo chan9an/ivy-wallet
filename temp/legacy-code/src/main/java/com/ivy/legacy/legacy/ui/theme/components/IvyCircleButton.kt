@@ -17,6 +17,8 @@ import com.ivy.legacy.IvyWalletComponentPreview
 import com.ivy.legacy.utils.drawColoredShadow
 import com.ivy.design.utils.thenIf
 import com.ivy.ui.R
+import com.ivy.ui.haptics.HapticKind
+import com.ivy.ui.haptics.hapticOnClick
 import com.ivy.wallet.ui.theme.Gradient
 import com.ivy.wallet.ui.theme.GradientIvy
 import com.ivy.wallet.ui.theme.GradientRed
@@ -33,8 +35,10 @@ fun IvyCircleButton(
     tint: Color = White,
     enabled: Boolean = true,
     hasShadow: Boolean = true,
+    haptic: HapticKind? = HapticKind.CLICK,
     onClick: () -> Unit
 ) {
+    val handleClick = hapticOnClick(haptic, onClick)
     IvyIcon(
         modifier = modifier
             .thenIf(enabled && hasShadow) {
@@ -59,7 +63,7 @@ fun IvyCircleButton(
                 },
                 shape = UI.shapes.rFull
             )
-            .clickable(onClick = onClick, enabled = enabled)
+            .clickable(onClick = handleClick, enabled = enabled)
             .padding(all = backgroundPadding),
         icon = icon,
         tint = tint,

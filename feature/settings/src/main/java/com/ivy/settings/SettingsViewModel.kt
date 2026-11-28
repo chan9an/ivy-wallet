@@ -67,6 +67,7 @@ class SettingsViewModel @Inject constructor(
     private val showNotifications = mutableStateOf(true)
     private val hideCurrentBalance = mutableStateOf(false)
     private val hideIncome = mutableStateOf(false)
+    private val hapticsEnabled = mutableStateOf(true)
     private val treatTransfersAsIncomeExpense = mutableStateOf(false)
     private val startDateOfMonth = mutableIntStateOf(1)
     private val progressState = mutableStateOf(false)
@@ -88,7 +89,8 @@ class SettingsViewModel @Inject constructor(
             startDateOfMonth = getStartDateOfMonth(),
             progressState = getProgressState(),
             hideIncome = getHideIncome(),
-            languageOptionVisible = isLanguageOptionVisible()
+            languageOptionVisible = isLanguageOptionVisible(),
+            hapticsEnabled = hapticsEnabled.value,
         )
     }
 
@@ -100,6 +102,7 @@ class SettingsViewModel @Inject constructor(
         initializeShowNotifications()
         initializeHideCurrentBalance()
         initializeHideIncome()
+        initializeHaptics()
         initializeTransfersAsIncomeExpense()
         initializeStartDateOfMonth()
     }
@@ -142,6 +145,10 @@ class SettingsViewModel @Inject constructor(
     private fun initializeHideIncome() {
         hideIncome.value =
             sharedPrefs.getBoolean(SharedPrefs.HIDE_INCOME, false)
+    }
+
+    private fun initializeHaptics() {
+        hapticsEnabled.value = sharedPrefs.getBoolean(SharedPrefs.HAPTICS_ENABLED, true)
     }
 
     private fun initializeTransfersAsIncomeExpense() {
@@ -223,6 +230,8 @@ class SettingsViewModel @Inject constructor(
             is SettingsEvent.SetHideIncome -> setHideIncome(
                 event.hideIncome
             )
+
+            is SettingsEvent.SetHapticsEnabled -> setHapticsEnabled(event.enabled)
 
             is SettingsEvent.SetTransfersAsIncomeExpense -> setTransfersAsIncomeExpense(
                 event.treatTransfersAsIncomeExpense
@@ -349,6 +358,13 @@ class SettingsViewModel @Inject constructor(
         viewModelScope.launch {
             sharedPrefs.putBoolean(SharedPrefs.HIDE_INCOME, isHideIncome)
         }
+    }
+
+    private fun setHapticsEnabled(enabled: Boolean) {
+        hapticsEnabled.value = enabled
+        // Written synchronously: the screen plays a sample haptic right after this event and the
+        // haptic engine reads this very value.
+        sharedPrefs.putBoolean(SharedPrefs.HAPTICS_ENABLED, enabled)
     }
 
     private fun setTransfersAsIncomeExpense(setTransfersAsIncomeExpense: Boolean) {

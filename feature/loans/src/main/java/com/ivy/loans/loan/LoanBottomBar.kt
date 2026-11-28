@@ -34,6 +34,8 @@ import com.ivy.legacy.ivyWalletCtx
 import com.ivy.legacy.utils.navigationBarInset
 import com.ivy.legacy.utils.toDensityPx
 import com.ivy.ui.R
+import com.ivy.ui.haptics.HapticKind
+import com.ivy.ui.haptics.hapticOnClick
 import com.ivy.wallet.ui.theme.Blue
 import com.ivy.wallet.ui.theme.GradientPurple
 import com.ivy.wallet.ui.theme.Green
@@ -118,11 +120,12 @@ private fun RowScope.Tab(
     selectedColor: Color,
     onClick: () -> Unit,
 ) {
+    val handleClick = hapticOnClick(HapticKind.TICK, onClick)
     Row(
         modifier = Modifier
             .weight(1f)
             .clip(UI.shapes.rFull)
-            .clickable(onClick = onClick)
+            .clickable(onClick = handleClick)
             .padding(top = 12.dp, bottom = 16.dp)
             .testTag(name.lowercase()),
         horizontalArrangement = Arrangement.Center,

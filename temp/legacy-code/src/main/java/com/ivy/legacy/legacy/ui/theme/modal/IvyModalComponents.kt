@@ -13,6 +13,7 @@ import androidx.compose.ui.unit.dp
 import com.ivy.design.l0_system.UI
 import com.ivy.design.l0_system.style
 import com.ivy.ui.R
+import com.ivy.ui.haptics.HapticKind
 import com.ivy.wallet.ui.theme.GradientGreen
 import com.ivy.wallet.ui.theme.GradientRed
 import com.ivy.wallet.ui.theme.White
@@ -153,12 +154,14 @@ fun ModalNegativeButton(
     text: String,
     @DrawableRes iconStart: Int,
     enabled: Boolean = true,
+    haptic: HapticKind? = HapticKind.WARNING,
     onClick: () -> Unit,
 ) {
     IvyButton(
         text = text,
         backgroundGradient = GradientRed,
         iconStart = iconStart,
+        haptic = haptic,
         onClick = onClick,
         enabled = enabled
     )
@@ -171,6 +174,7 @@ fun ModalPositiveButton(
     text: String,
     @DrawableRes iconStart: Int,
     enabled: Boolean = true,
+    haptic: HapticKind? = HapticKind.SUCCESS,
     onClick: () -> Unit,
 ) {
     IvyButton(
@@ -178,6 +182,7 @@ fun ModalPositiveButton(
         text = text,
         backgroundGradient = GradientGreen,
         iconStart = iconStart,
+        haptic = haptic,
         onClick = onClick,
         enabled = enabled
     )
@@ -198,6 +203,7 @@ fun ModalDelete(
         backgroundGradient = GradientRed,
         enabled = enabled,
         tint = White,
+        haptic = HapticKind.WARNING,
         onClick = onClick
     )
 }

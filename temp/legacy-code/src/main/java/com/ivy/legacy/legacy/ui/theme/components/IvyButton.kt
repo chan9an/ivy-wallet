@@ -29,6 +29,8 @@ import com.ivy.legacy.IvyWalletComponentPreview
 import com.ivy.legacy.utils.drawColoredShadow
 import com.ivy.design.utils.thenIf
 import com.ivy.ui.R
+import com.ivy.ui.haptics.HapticKind
+import com.ivy.ui.haptics.hapticOnClick
 import com.ivy.wallet.ui.theme.Gradient
 import com.ivy.wallet.ui.theme.GradientIvy
 import com.ivy.wallet.ui.theme.Ivy
@@ -54,8 +56,10 @@ fun IvyButton(
     padding: Dp = 12.dp,
     iconEdgePadding: Dp = 12.dp,
     iconTextPadding: Dp = 4.dp,
+    haptic: HapticKind? = HapticKind.CLICK,
     onClick: () -> Unit
 ) {
+    val handleClick = hapticOnClick(haptic, onClick)
     Row(
         modifier = modifier
             .thenIf(enabled && hasGlow) {
@@ -77,7 +81,7 @@ fun IvyButton(
                 },
                 shape = UI.shapes.rFull
             )
-            .clickable(onClick = onClick, enabled = enabled),
+            .clickable(onClick = handleClick, enabled = enabled),
         verticalAlignment = Alignment.CenterVertically
     ) {
         when {

@@ -51,6 +51,8 @@ import com.ivy.legacy.utils.hideKeyboard
 import com.ivy.legacy.utils.localDecimalSeparator
 import com.ivy.legacy.utils.onScreenStart
 import com.ivy.ui.R
+import com.ivy.ui.haptics.HapticKind
+import com.ivy.ui.haptics.hapticOnClick
 import com.ivy.wallet.ui.theme.Red
 import com.ivy.wallet.ui.theme.components.IvyIcon
 import com.ivy.wallet.ui.theme.modal.IvyModal
@@ -478,11 +480,13 @@ private fun circleButtonModifier(
     size: Dp = 80.dp,
     onClick: () -> Unit,
 ): Modifier {
+    // every keypad press (digits, decimal point, backspace) is a light tick
+    val handleClick = hapticOnClick(HapticKind.TICK, onClick)
     return Modifier
         .size(size)
         .clip(CircleShape)
         .clickable(
-            onClick = onClick
+            onClick = handleClick
         )
         .background(UI.colors.pure, UI.shapes.rFull)
         .border(2.dp, UI.colors.medium, UI.shapes.rFull)

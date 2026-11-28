@@ -23,6 +23,8 @@ import com.ivy.design.l1_buildingBlocks.SpacerHor
 import com.ivy.design.utils.IvyComponentPreview
 import com.ivy.design.utils.clickableNoIndication
 import com.ivy.design.utils.rememberInteractionSource
+import com.ivy.ui.haptics.HapticKind
+import com.ivy.ui.haptics.hapticOnValue
 
 @Deprecated("Old design system. Use `:ivy-design` and Material3")
 @Composable
@@ -32,12 +34,13 @@ fun Checkbox(
     contentDescription: String = "checkbox",
     onCheckedChange: (checked: Boolean) -> Unit
 ) {
+    val onToggle = hapticOnValue(HapticKind.TICK, onCheckedChange)
     IvyIcon(
         modifier = modifier
             .size(48.dp)
             .clip(CircleShape)
             .clickable(onClick = {
-                onCheckedChange(!checked)
+                onToggle(!checked)
             })
             .padding(all = 12.dp),
         icon = if (checked) R.drawable.ic_checkbox_checked else R.drawable.ic_checkbox_unchecked,
@@ -58,10 +61,11 @@ fun CheckboxWithText(
     ),
     onCheckedChange: (checked: Boolean) -> Unit
 ) {
+    val onToggle = hapticOnValue(HapticKind.TICK, onCheckedChange)
     Row(
         modifier = modifier
             .clickableNoIndication(rememberInteractionSource()) {
-                onCheckedChange(!checked)
+                onToggle(!checked)
             },
         verticalAlignment = Alignment.CenterVertically
     ) {

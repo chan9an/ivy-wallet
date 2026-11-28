@@ -26,6 +26,8 @@ import com.ivy.design.l0_system.style
 import com.ivy.design.utils.thenIf
 import com.ivy.legacy.IvyWalletComponentPreview
 import com.ivy.ui.R
+import com.ivy.ui.haptics.HapticKind
+import com.ivy.ui.haptics.hapticOnClick
 import com.ivy.wallet.ui.theme.Green
 
 @Deprecated("Old design system. Use `:ivy-design` and Material3")
@@ -41,15 +43,17 @@ fun IvyOutlinedButton(
     borderColor: Color = UI.colors.medium,
     textColor: Color = UI.colors.pureInverse,
     padding: Dp = 12.dp,
+    haptic: HapticKind? = HapticKind.CLICK,
     onClick: () -> Unit,
 ) {
+    val handleClick = hapticOnClick(haptic, onClick)
     val pure = UI.colors.pure
     val rFull = UI.shapes.rFull
     Row(
         modifier = modifier
             .clip(UI.shapes.rFull)
             .clickable(
-                onClick = onClick,
+                onClick = handleClick,
             )
             .defaultMinSize(minWidth, minHeight)
             .border(2.dp, borderColor, UI.shapes.rFull)
@@ -94,8 +98,10 @@ fun IvyOutlinedButtonFillMaxWidth(
     borderColor: Color = UI.colors.medium,
     textColor: Color = UI.colors.pureInverse,
     padding: Dp = 16.dp,
+    haptic: HapticKind? = HapticKind.CLICK,
     onClick: () -> Unit,
 ) {
+    val handleClick = hapticOnClick(haptic, onClick)
     val pure = UI.colors.pure
     val rFull = UI.shapes.rFull
     Row(
@@ -103,7 +109,7 @@ fun IvyOutlinedButtonFillMaxWidth(
             .fillMaxWidth()
             .clip(UI.shapes.rFull)
             .clickable(
-                onClick = onClick,
+                onClick = handleClick,
             )
             .border(2.dp, borderColor, UI.shapes.rFull)
             .thenIf(solidBackground) {

@@ -1,6 +1,7 @@
 package com.ivy.domain.usecase.aiimport
 
 import io.kotest.matchers.collections.shouldContainExactly
+import io.kotest.matchers.ints.shouldBeLessThan
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.string.shouldNotContain
@@ -96,10 +97,10 @@ class AiPromptBuilderTest {
     }
 
     @Test
-    fun `documents all five types and the split semantics`() {
+    fun `documents all six types and the split semantics`() {
         val prompt = builder.build(context)
 
-        listOf("expense", "income", "transfer", "split", "borrowed").forEach {
+        listOf("expense", "income", "transfer", "split", "borrowed", "repayment").forEach {
             prompt shouldContain "- $it:"
         }
         prompt shouldContain "ONLY my friends' shares"
@@ -114,11 +115,42 @@ class AiPromptBuilderTest {
 
         val items = parser.parse(example, context).getOrNull()!!
 
-        items.map { it.type } shouldContainExactly AiTransactionType.entries
+        items.map { it.type }.distinct() shouldContainExactly AiTransactionType.entries
         items.forEach { item -> item.isValid shouldBe true }
         // the example reuses real names and a known + a new person
-        items.first { it.type == AiTransactionType.SPLIT }.splits
-            .map { it.person.isKnown } shouldContainExactly listOf(true, false)
+        val splits = items.filter { it.type == AiTransactionType.SPLIT }
+        splits.size shouldBe 2
+        splits.first().splits.map { it.person.isKnown } shouldContainExactly listOf(true, false)
+        // a second example where I paid 100% for friends: my own share is 0
+        splits.last().personalShare!!.signum() shouldBe 0
+        items.first { it.type == AiTransactionType.REPAYMENT }.person!!.isKnown shouldBe true
+    }
+
+    @Test
+    fun `splits are mandatory for paying on behalf of people even when none are known`() {
+        val prompt = builder.build(context.copy(people = emptyList()))
+
+        prompt shouldContain "ALWAYS use \"split\""
+        prompt shouldContain "even if the person is not in my list of people"
+        prompt shouldContain "even if my own share is 0"
+        prompt shouldContain "NEVER put names of people"
+        prompt shouldContain "## People I already track (reuse this exact spelling)\n(none)"
+    }
+
+    @Test
+    fun `custom instructions are appended before the description line`() {
+        val prompt = builder.build(context, customInstructions = "  My default account is Cash.  ")
+
+        prompt shouldContain "## My extra instructions"
+        prompt shouldContain "\nMy default account is Cash.\n"
+        prompt.indexOf("My default account is Cash.") shouldBeLessThan prompt.indexOf("My description of the day:")
+        prompt.endsWith("My description of the day:") shouldBe true
+    }
+
+    @Test
+    fun `blank custom instructions change nothing`() {
+        builder.build(context, customInstructions = "   \n ") shouldBe builder.build(context)
+        builder.build(context) shouldNotContain "My extra instructions"
     }
 
     @Test
@@ -130,7 +162,7 @@ class AiPromptBuilderTest {
         // unknown names are expected here (no accounts exist), but the structure must be readable
         val items = parser.parse(example, empty).getOrNull()!!
 
-        items.size shouldBe 5
-        items.map { it.type } shouldContainExactly AiTransactionType.entries
+        items.size shouldBe 7
+        items.map { it.type }.distinct() shouldContainExactly AiTransactionType.entries
     }
 }

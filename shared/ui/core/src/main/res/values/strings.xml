@@ -547,6 +547,12 @@
     <string name="ai_import_saved_hint">From %1$d items. Loan and split entries are added to your Loans.</string>
     <string name="ai_import_back_home">Back to Home</string>
     <string name="ai_import_paste_another">Paste another batch</string>
+    <string name="ai_import_type_repayment">Repayment</string>
+    <string name="ai_import_field_settle_with">Settling up with</string>
+    <string name="ai_import_customize_prompt">Customize prompt</string>
+    <string name="ai_import_customize_prompt_hint">Extra instructions added to the end of the prompt, saved on this device. For example: \"Default account is HDFC Bank\" or \"My flatmates are Sam and Riley\".</string>
+    <string name="ai_import_customize_prompt_placeholder">Your own instructions (optional)</string>
+    <string name="ai_import_customize_prompt_reset">Reset to default</string>
 
     <!-- People -->
     <string name="people">People</string>
@@ -565,4 +571,8 @@
     <string name="people_history">History</string>
     <string name="people_interest">interest</string>
     <string name="people_open_loan">Open and settle up</string>
+
+    <!-- Haptics -->
+    <string name="haptic_feedback">Haptic feedback</string>
+    <string name="haptic_feedback_description">Subtle vibrations when you tap, save or delete.</string>
 </resources>

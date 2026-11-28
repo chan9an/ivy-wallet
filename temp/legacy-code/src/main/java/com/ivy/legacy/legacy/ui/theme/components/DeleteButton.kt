@@ -6,6 +6,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import com.ivy.ui.R
+import com.ivy.ui.haptics.HapticKind
 import com.ivy.wallet.ui.theme.GradientRed
 import com.ivy.wallet.ui.theme.White
 
@@ -26,6 +27,7 @@ fun DeleteButton(
         enabled = true,
         hasShadow = hasShadow,
         tint = White,
+        haptic = HapticKind.WARNING,
         onClick = onClick
     )
 }

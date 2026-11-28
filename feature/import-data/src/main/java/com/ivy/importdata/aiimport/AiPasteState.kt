@@ -17,6 +17,8 @@ data class AiPasteState(
     val parsing: Boolean = false,
     val parseError: AiParseErrorUi? = null,
     val prompt: PromptUi = PromptUi(),
+    /** Extra instructions appended to the copied prompt (stored on-device). Empty = default prompt. */
+    val customInstructions: String = "",
     // Step 2
     val cards: ImmutableList<PreviewCardUi> = persistentListOf(),
     val accounts: ImmutableList<OptionUi> = persistentListOf(),
@@ -24,6 +26,8 @@ data class AiPasteState(
     val balances: ImmutableList<BalanceChangeUi> = persistentListOf(),
     /** Set when the cards are valid but the batch still can't be planned, e.g. a cross-currency transfer. */
     val planError: String? = null,
+    /** Non-blocking notes from planning, e.g. a repayment larger than what was owed. */
+    val planWarnings: ImmutableList<String> = persistentListOf(),
     // Step 3
     val canSave: Boolean = false,
     val saving: Boolean = false,

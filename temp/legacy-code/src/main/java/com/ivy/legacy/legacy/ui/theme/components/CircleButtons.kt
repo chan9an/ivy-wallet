@@ -18,6 +18,8 @@ import androidx.compose.ui.unit.dp
 import com.ivy.design.l0_system.UI
 import com.ivy.legacy.IvyWalletComponentPreview
 import com.ivy.ui.R
+import com.ivy.ui.haptics.HapticKind
+import com.ivy.ui.haptics.hapticOnClick
 import com.ivy.wallet.ui.theme.Gradient
 
 @Deprecated("Old design system. Use `:ivy-design` and Material3")
@@ -45,12 +47,13 @@ fun CircleButton(
     tint: Color? = UI.colors.pureInverse,
     onClick: () -> Unit,
 ) {
+    val handleClick = hapticOnClick(HapticKind.CLICK, onClick)
     Icon(
         modifier = modifier
             .clip(CircleShape)
             .background(backgroundColor, CircleShape)
             .border(2.dp, borderColor, CircleShape)
-            .clickable(onClick = onClick) // enlarge click area
+            .clickable(onClick = handleClick) // enlarge click area
             .padding(6.dp),
         painter = painterResource(id = icon),
         contentDescription = contentDescription,
@@ -69,11 +72,12 @@ fun CircleButtonFilled(
     clickAreaPadding: Dp = 8.dp,
     onClick: () -> Unit,
 ) {
+    val handleClick = hapticOnClick(HapticKind.CLICK, onClick)
     Icon(
         modifier = modifier
             .clip(CircleShape)
             .background(backgroundColor, CircleShape)
-            .clickable(onClick = onClick) // enlarge click area
+            .clickable(onClick = handleClick) // enlarge click area
             .padding(clickAreaPadding),
         painter = painterResource(id = icon),
         contentDescription = contentDescription,
@@ -92,11 +96,12 @@ fun CircleButtonFilledGradient(
     tint: Color? = UI.colors.pureInverse,
     onClick: () -> Unit,
 ) {
+    val handleClick = hapticOnClick(HapticKind.CLICK, onClick)
     Icon(
         modifier = modifier
             .clip(CircleShape)
             .background(backgroundGradient.asHorizontalBrush(), CircleShape)
-            .clickable(onClick = onClick) // enlarge click area
+            .clickable(onClick = handleClick) // enlarge click area
             .padding(iconPadding),
         painter = painterResource(id = icon),
         contentDescription = contentDescription,

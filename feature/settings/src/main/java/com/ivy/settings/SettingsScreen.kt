@@ -57,6 +57,10 @@ import com.ivy.navigation.ReleasesScreen
 import com.ivy.navigation.navigation
 import com.ivy.navigation.screenScopedViewModel
 import com.ivy.ui.R
+import com.ivy.ui.haptics.HapticKind
+import com.ivy.ui.haptics.LocalAppHaptics
+import com.ivy.ui.haptics.hapticOnClick
+import com.ivy.ui.haptics.hapticOnValue
 import com.ivy.wallet.domain.data.IvyCurrency
 import com.ivy.wallet.ui.theme.Blue
 import com.ivy.wallet.ui.theme.Gradient
@@ -93,6 +97,7 @@ fun BoxWithConstraintsScope.SettingsScreen() {
         showNotifications = uiState.showNotifications,
         hideCurrentBalance = uiState.hideCurrentBalance,
         hideIncome = uiState.hideIncome,
+        hapticsEnabled = uiState.hapticsEnabled,
         progressState = uiState.progressState,
         treatTransfersAsIncomeExpense = uiState.treatTransfersAsIncomeExpense,
         nameLocalAccount = uiState.name,
@@ -121,6 +126,9 @@ fun BoxWithConstraintsScope.SettingsScreen() {
         },
         onSetHideIncome = {
             viewModel.onEvent(SettingsEvent.SetHideIncome(it))
+        },
+        onSetHapticsEnabled = {
+            viewModel.onEvent(SettingsEvent.SetHapticsEnabled(it))
         },
         onSetStartDateOfMonth = {
             viewModel.onEvent(SettingsEvent.SetStartDateOfMonth(it))
@@ -155,6 +163,7 @@ private fun BoxWithConstraintsScope.UI(
     showNotifications: Boolean = true,
     hideCurrentBalance: Boolean = false,
     hideIncome: Boolean = false,
+    hapticsEnabled: Boolean = true,
     progressState: Boolean = false,
     treatTransfersAsIncomeExpense: Boolean = false,
     onSetName: (String) -> Unit = {},
@@ -165,6 +174,7 @@ private fun BoxWithConstraintsScope.UI(
     onSetTreatTransfersAsIncExp: (Boolean) -> Unit = {},
     onSetHideCurrentBalance: (Boolean) -> Unit = {},
     onSetHideIncome: (Boolean) -> Unit = {},
+    onSetHapticsEnabled: (Boolean) -> Unit = {},
     onSetStartDateOfMonth: (Int) -> Unit = {},
     onDeleteAllUserData: () -> Unit = {},
     onDeleteCloudUserData: () -> Unit = {},
@@ -362,6 +372,23 @@ private fun BoxWithConstraintsScope.UI(
                 text = stringResource(R.string.hide_income),
                 description = stringResource(R.string.hide_income_description),
                 icon = R.drawable.ic_hide_m
+            )
+
+            Spacer(Modifier.height(12.dp))
+
+            val haptics = LocalAppHaptics.current
+            AppSwitch(
+                lockApp = hapticsEnabled,
+                onSetLockApp = { enabled ->
+                    if (!enabled) haptics.tick()
+                    onSetHapticsEnabled(enabled)
+                    // The setting is stored by now, so turning it on is felt right away.
+                    if (enabled) haptics.success()
+                },
+                text = stringResource(R.string.haptic_feedback),
+                description = stringResource(R.string.haptic_feedback_description),
+                icon = R.drawable.ic_haptics_m,
+                haptic = null,
             )
 
             Spacer(Modifier.height(12.dp))
@@ -766,11 +793,14 @@ private fun AppSwitch(
     text: String,
     icon: Int,
     description: String = "",
+    haptic: HapticKind? = HapticKind.TICK,
 ) {
+    val onToggle = hapticOnValue(haptic, onSetLockApp)
     SettingsButtonRow(
         onClick = {
-            onSetLockApp(!lockApp)
-        }
+            onToggle(!lockApp)
+        },
+        haptic = null, // the toggle plays its own haptic
     ) {
         Spacer(Modifier.width(12.dp))
 
@@ -810,7 +840,7 @@ private fun AppSwitch(
         // Spacer(Modifier.weight(1f))
 
         IvySwitch(enabled = lockApp) {
-            onSetLockApp(it)
+            onToggle(it)
         }
 
         Spacer(Modifier.width(16.dp))
@@ -1015,8 +1045,10 @@ private fun SettingsButtonRow(
     onClick: (() -> Unit)?,
     hasShadow: Boolean = false,
     backgroundGradient: Gradient = Gradient.solid(UI.colors.medium),
+    haptic: HapticKind? = HapticKind.CLICK,
     content: @Composable RowScope.() -> Unit
 ) {
+    val onRowClick = hapticOnClick(haptic) { onClick?.invoke() }
     Row(
         modifier = Modifier
             .padding(horizontal = 16.dp)
@@ -1027,9 +1059,7 @@ private fun SettingsButtonRow(
             .clip(UI.shapes.r4)
             .background(backgroundGradient.asHorizontalBrush(), UI.shapes.r4)
             .thenIf(onClick != null) {
-                clickable {
-                    onClick?.invoke()
-                }
+                clickable(onClick = onRowClick)
             },
         verticalAlignment = Alignment.CenterVertically
     ) {

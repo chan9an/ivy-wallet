@@ -24,6 +24,8 @@ import com.ivy.legacy.IvyWalletComponentPreview
 import com.ivy.legacy.utils.clickableNoIndication
 import com.ivy.legacy.utils.rememberInteractionSource
 import com.ivy.ui.R
+import com.ivy.ui.haptics.HapticKind
+import com.ivy.ui.haptics.hapticOnValue
 
 @Deprecated("Old design system. Use `:ivy-design` and Material3")
 @Composable
@@ -32,12 +34,13 @@ fun IvyCheckbox(
     checked: Boolean,
     onCheckedChange: (checked: Boolean) -> Unit
 ) {
+    val onToggle = hapticOnValue(HapticKind.TICK, onCheckedChange)
     Icon(
         modifier = modifier
             .size(48.dp)
             .clip(CircleShape)
             .clickable(onClick = {
-                onCheckedChange(!checked)
+                onToggle(!checked)
             })
             .padding(all = 12.dp),
 
@@ -57,10 +60,11 @@ fun IvyCheckboxWithText(
     checked: Boolean,
     onCheckedChange: (checked: Boolean) -> Unit
 ) {
+    val onToggle = hapticOnValue(HapticKind.TICK, onCheckedChange)
     Row(
         modifier = modifier
             .clickableNoIndication(rememberInteractionSource()) {
-                onCheckedChange(!checked)
+                onToggle(!checked)
             },
         verticalAlignment = Alignment.CenterVertically
     ) {

@@ -2,6 +2,7 @@ package com.ivy.navigation
 
 import com.ivy.base.legacy.Transaction
 import com.ivy.base.model.TransactionType
+import com.ivy.data.model.CreditCardId
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import java.util.UUID
@@ -71,7 +72,7 @@ data class EditPlannedScreen(
 
     fun mandatoryFilled(): Boolean {
         return amount != null && amount > 0.0 &&
-                accountId != null
+            accountId != null
     }
 }
 
@@ -107,6 +108,14 @@ data object AiPasteScreen : Screen
 
 /** Loans grouped by person: who owes you, whom you owe, with itemized history. */
 data object PeopleScreen : Screen
+
+/** Optional credit card tracker. [focusCardId] highlights one card, e.g. when opened from a due reminder. */
+@Suppress("DataClassTypedIDs") // already typed ids; detekt-explicit 0.0.8 flags every `*Id` name
+data class CreditCardsScreen(val focusCardId: CreditCardId?) : Screen
+
+/** Add ([cardId] = null) or edit a credit card profile. */
+@Suppress("DataClassTypedIDs") // already typed ids; detekt-explicit 0.0.8 flags every `*Id` name
+data class EditCreditCardScreen(val cardId: CreditCardId?) : Screen
 
 data object ReportScreen : Screen {
     override val isLegacy: Boolean

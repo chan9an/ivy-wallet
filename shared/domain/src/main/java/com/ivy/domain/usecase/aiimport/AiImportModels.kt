@@ -28,6 +28,7 @@ enum class AiTransactionType(val jsonName: String) {
     companion object {
         private val REPAYMENT_ALIASES = setOf("settle", "settle_up", "settleup", "settlement", "repaid")
 
+        @Suppress("ReturnCount")
         fun fromJson(raw: String?): AiTransactionType? {
             val normalized = raw?.trim()?.lowercase() ?: return null
             if (normalized == "borrow") return BORROWED
@@ -38,6 +39,7 @@ enum class AiTransactionType(val jsonName: String) {
 }
 
 /** A lightweight reference to an existing account/category used for name matching. */
+@Suppress("DataClassDefaultValues", "DataClassTypedIDs") // id of an account or a category
 data class AiImportRef(
     val id: UUID,
     val name: String,
@@ -79,6 +81,7 @@ data class AiSplit(
     val amount: BigDecimal,
 )
 
+@Suppress("DataClassDefaultValues") // optional parts of one parsed AI item
 data class AiImportItem(
     /** 0-based position in the AI's response. */
     val index: Int,
@@ -111,6 +114,7 @@ data class AiImportItem(
 }
 
 /** Unvalidated text values as written by the AI. Split friends are listed unmerged, in the original order. */
+@Suppress("DataClassDefaultValues") // optional parts of one parsed AI item
 data class AiRawInput(
     val type: String? = null,
     val amount: String? = null,

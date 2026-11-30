@@ -5,6 +5,7 @@ import com.ivy.data.db.IvyRoomDatabase
 import com.ivy.data.db.dao.read.AccountDao
 import com.ivy.data.db.dao.read.BudgetDao
 import com.ivy.data.db.dao.read.CategoryDao
+import com.ivy.data.db.dao.read.CreditCardDao
 import com.ivy.data.db.dao.read.ExchangeRatesDao
 import com.ivy.data.db.dao.read.LoanDao
 import com.ivy.data.db.dao.read.LoanRecordDao
@@ -17,6 +18,7 @@ import com.ivy.data.db.dao.read.UserDao
 import com.ivy.data.db.dao.write.WriteAccountDao
 import com.ivy.data.db.dao.write.WriteBudgetDao
 import com.ivy.data.db.dao.write.WriteCategoryDao
+import com.ivy.data.db.dao.write.WriteCreditCardDao
 import com.ivy.data.db.dao.write.WriteExchangeRatesDao
 import com.ivy.data.db.dao.write.WriteLoanDao
 import com.ivy.data.db.dao.write.WriteLoanRecordDao
@@ -87,6 +89,11 @@ object RoomDbModule {
     }
 
     @Provides
+    fun provideCreditCardDao(db: IvyRoomDatabase): CreditCardDao {
+        return db.creditCardDao
+    }
+
+    @Provides
     fun providePlannedPaymentRuleDao(db: IvyRoomDatabase): PlannedPaymentRuleDao {
         return db.plannedPaymentRuleDao
     }
@@ -141,6 +148,11 @@ object RoomDbModule {
     @Provides
     fun provideWriteLoanRecordDao(db: IvyRoomDatabase): WriteLoanRecordDao {
         return db.writeLoanRecordDao
+    }
+
+    @Provides
+    fun provideWriteCreditCardDao(db: IvyRoomDatabase): WriteCreditCardDao {
+        return db.writeCreditCardDao
     }
 
     @Provides

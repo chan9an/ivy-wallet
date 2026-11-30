@@ -2,12 +2,12 @@ package com.ivy.domain.usecase.aiimport
 
 import arrow.core.Some
 import com.ivy.base.TestDispatchersProvider
-import com.ivy.base.model.LoanType
 import com.ivy.base.time.TimeProvider
 import com.ivy.data.db.dao.read.LoanDao
 import com.ivy.data.db.dao.read.SettingsDao
 import com.ivy.data.db.entity.LoanEntity
 import com.ivy.data.db.entity.SettingsEntity
+import com.ivy.data.model.LoanType
 import com.ivy.data.model.primitive.AssetCode
 import com.ivy.data.model.primitive.NotBlankTrimmedString
 import com.ivy.data.model.testing.account

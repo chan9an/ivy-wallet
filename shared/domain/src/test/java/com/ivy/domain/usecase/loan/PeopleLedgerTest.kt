@@ -56,11 +56,17 @@ class PeopleLedgerTest {
         val entity = LoanEntity(name = "A", amount = 100.0, type = LoanType.LEND)
         val records = listOf(
             LoanRecordEntity(
-                loanId = entity.id, amount = 10.0, dateTime = Instant.EPOCH, interest = true,
+                loanId = entity.id,
+                amount = 10.0,
+                dateTime = Instant.EPOCH,
+                interest = true,
                 loanRecordType = LoanRecordType.INCREASE,
             ),
             LoanRecordEntity(
-                loanId = entity.id, amount = 10.0, convertedAmount = 40.0, dateTime = Instant.EPOCH,
+                loanId = entity.id,
+                amount = 10.0,
+                convertedAmount = 40.0,
+                dateTime = Instant.EPOCH,
                 loanRecordType = LoanRecordType.DECREASE,
             ),
         )
@@ -79,8 +85,11 @@ class PeopleLedgerTest {
 
     private fun List<Triple<LoanRecordType, Double, Boolean>>.toRecords(): List<LoanRecordEntity> = map {
         LoanRecordEntity(
-            loanId = UUID.randomUUID(), amount = it.second, dateTime = Instant.EPOCH,
-            interest = it.third, loanRecordType = it.first,
+            loanId = UUID.randomUUID(),
+            amount = it.second,
+            dateTime = Instant.EPOCH,
+            interest = it.third,
+            loanRecordType = it.first,
         )
     }
 

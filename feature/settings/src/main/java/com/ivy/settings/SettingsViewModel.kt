@@ -9,6 +9,7 @@ import android.provider.Settings
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.lifecycle.viewModelScope
@@ -31,6 +32,7 @@ import com.ivy.legacy.utils.ioThread
 import com.ivy.legacy.utils.timeNowUTC
 import com.ivy.legacy.utils.uiThread
 import com.ivy.ui.ComposeViewModel
+import com.ivy.ui.privacy.PrivacyModeController
 import com.ivy.wallet.domain.action.global.StartDayOfMonthAct
 import com.ivy.wallet.domain.action.global.UpdateStartDayOfMonthAct
 import com.ivy.wallet.domain.action.settings.SettingsAct
@@ -57,6 +59,7 @@ class SettingsViewModel @Inject constructor(
     private val updateSettingsAct: UpdateSettingsAct,
     private val settingsWriter: WriteSettingsDao,
     private val exportCsvUseCase: ExportCsvUseCase,
+    private val privacyMode: PrivacyModeController,
     @ApplicationContext private val context: Context
 ) : ComposeViewModel<SettingsState, SettingsEvent>() {
 
@@ -65,9 +68,9 @@ class SettingsViewModel @Inject constructor(
     private val currentTheme = mutableStateOf<Theme>(Theme.AUTO)
     private val lockApp = mutableStateOf(false)
     private val showNotifications = mutableStateOf(true)
-    private val hideCurrentBalance = mutableStateOf(false)
     private val hideIncome = mutableStateOf(false)
     private val hapticsEnabled = mutableStateOf(true)
+    private val privacyHideOnLaunch = mutableStateOf(false)
     private val treatTransfersAsIncomeExpense = mutableStateOf(false)
     private val startDateOfMonth = mutableIntStateOf(1)
     private val progressState = mutableStateOf(false)
@@ -84,13 +87,14 @@ class SettingsViewModel @Inject constructor(
             currentTheme = getCurrentTheme(),
             lockApp = getLockApp(),
             showNotifications = getShowNotifications(),
-            hideCurrentBalance = getHideCurrentBalance(),
+            hideCurrentBalance = privacyMode.enabled.collectAsState().value,
             treatTransfersAsIncomeExpense = getTreatTransfersAsIncomeExpense(),
             startDateOfMonth = getStartDateOfMonth(),
             progressState = getProgressState(),
             hideIncome = getHideIncome(),
             languageOptionVisible = isLanguageOptionVisible(),
             hapticsEnabled = hapticsEnabled.value,
+            privacyHideOnLaunch = privacyHideOnLaunch.value,
         )
     }
 
@@ -100,9 +104,9 @@ class SettingsViewModel @Inject constructor(
         initializeCurrentTheme()
         initializeLockApp()
         initializeShowNotifications()
-        initializeHideCurrentBalance()
         initializeHideIncome()
         initializeHaptics()
+        privacyHideOnLaunch.value = privacyMode.hideOnLaunch
         initializeTransfersAsIncomeExpense()
         initializeStartDateOfMonth()
     }
@@ -135,11 +139,6 @@ class SettingsViewModel @Inject constructor(
         showNotifications.value = sharedPrefs.getBoolean(
             SharedPrefs.SHOW_NOTIFICATIONS, true
         )
-    }
-
-    private fun initializeHideCurrentBalance() {
-        hideCurrentBalance.value =
-            sharedPrefs.getBoolean(SharedPrefs.HIDE_CURRENT_BALANCE, false)
     }
 
     private fun initializeHideIncome() {
@@ -186,11 +185,6 @@ class SettingsViewModel @Inject constructor(
     }
 
     @Composable
-    private fun getHideCurrentBalance(): Boolean {
-        return hideCurrentBalance.value
-    }
-
-    @Composable
     private fun getHideIncome(): Boolean {
         return hideIncome.value
     }
@@ -232,6 +226,10 @@ class SettingsViewModel @Inject constructor(
             )
 
             is SettingsEvent.SetHapticsEnabled -> setHapticsEnabled(event.enabled)
+            is SettingsEvent.SetPrivacyHideOnLaunch -> {
+                privacyHideOnLaunch.value = event.enabled
+                privacyMode.setHideOnLaunch(event.enabled)
+            }
 
             is SettingsEvent.SetTransfersAsIncomeExpense -> setTransfersAsIncomeExpense(
                 event.treatTransfersAsIncomeExpense
@@ -344,12 +342,9 @@ class SettingsViewModel @Inject constructor(
         }
     }
 
+    /** "Hide balance" is privacy mode: the controller stores it and masks amounts everywhere at once. */
     private fun setHideCurrentBalance(hideBalance: Boolean) {
-        hideCurrentBalance.value = hideBalance
-
-        viewModelScope.launch {
-            sharedPrefs.putBoolean(SharedPrefs.HIDE_CURRENT_BALANCE, hideBalance)
-        }
+        privacyMode.setEnabled(hideBalance)
     }
 
     private fun setHideIncome(isHideIncome: Boolean) {

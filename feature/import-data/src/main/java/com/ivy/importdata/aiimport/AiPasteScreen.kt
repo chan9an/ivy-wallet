@@ -1,52 +1,49 @@
 package com.ivy.importdata.aiimport
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.Button
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.ivy.design.l0_system.Green
-import com.ivy.design.l0_system.Orange
-import com.ivy.design.l0_system.Red
-import com.ivy.design.l0_system.UI
-import com.ivy.design.l0_system.style
 import com.ivy.domain.usecase.aiimport.AiImportIssue
 import com.ivy.domain.usecase.aiimport.AiTransactionType
 import com.ivy.navigation.AiPasteScreen
@@ -56,6 +53,22 @@ import com.ivy.ui.haptics.HapticKind
 import com.ivy.ui.haptics.LocalAppHaptics
 import com.ivy.ui.haptics.hapticOnClick
 import com.ivy.ui.haptics.perform
+import com.ivy.ui.neo.Neo
+import com.ivy.ui.neo.NeoShapes
+import com.ivy.ui.neo.NeoSpace
+import com.ivy.ui.neo.NeoStroke
+import com.ivy.ui.neo.components.BalanceChip
+import com.ivy.ui.neo.components.NeoButton
+import com.ivy.ui.neo.components.NeoCard
+import com.ivy.ui.neo.components.NeoChipButton
+import com.ivy.ui.neo.components.NeoLabel
+import com.ivy.ui.neo.components.NeoSelectField
+import com.ivy.ui.neo.components.NeoTextField
+import com.ivy.ui.neo.components.NeoTopBar
+import com.ivy.ui.neo.components.TypeBadge
+import com.ivy.ui.neo.neoHeading
+import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.toImmutableList
 
 private val NEUTRAL_ACCOUNT_LABEL_TYPES = setOf(
     AiTransactionType.TRANSFER,
@@ -74,6 +87,7 @@ fun AiPasteScreen(@Suppress("UNUSED_PARAMETER") screen: AiPasteScreen) {
 fun AiPasteUi(
     state: AiPasteState,
     onEvent: (AiPasteEvent) -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     val nav = navigation()
     val clipboard = LocalClipboardManager.current
@@ -81,17 +95,18 @@ fun AiPasteUi(
 
     // Every user event plays its haptic first (see [aiPasteHaptic]).
     val dispatch: (AiPasteEvent) -> Unit = remember(onEvent, haptics) {
-        { event ->
+        fun(event: AiPasteEvent) {
             haptics.perform(aiPasteHaptic(event))
             onEvent(event)
         }
     }
 
     // The ViewModel hands over the finished prompt, we put it on the clipboard and confirm.
+    val currentOnEvent by rememberUpdatedState(onEvent)
     LaunchedEffect(state.prompt.textToCopy) {
         state.prompt.textToCopy?.let {
             clipboard.setText(AnnotatedString(it))
-            onEvent(AiPasteEvent.PromptCopied)
+            currentOnEvent(AiPasteEvent.PromptCopied)
         }
     }
     // Validation problems feel like a warning, a finished save like a success.
@@ -101,9 +116,9 @@ fun AiPasteUi(
     BackHandler(enabled = state.step == AiPasteStep.PREVIEW) { dispatch(AiPasteEvent.BackToInput) }
 
     Column(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxSize()
-            .background(UI.colors.pure)
+            .background(Neo.colors.canvas)
             .systemBarsPadding()
             .imePadding()
     ) {
@@ -165,6 +180,47 @@ private fun aiPasteHaptic(event: AiPasteEvent): HapticKind? = when (event) {
     is AiPasteEvent.EditSplit -> null
 }
 
+// region Step indicator
+/** Which of the three steps is active: copy the prompt, paste the answer, review and save. */
+private fun activeStep(state: AiPasteState): Int = when (state.step) {
+    AiPasteStep.INPUT -> if (state.prompt.copied || state.input.isNotBlank()) StepPaste else StepCopy
+    AiPasteStep.PREVIEW -> StepReview
+    AiPasteStep.SAVED -> StepDone
+}
+
+@Composable
+private fun StepIndicator(active: Int, modifier: Modifier = Modifier) {
+    val labels = listOf(
+        stringResource(R.string.ai_import_step_label_copy),
+        stringResource(R.string.ai_import_step_label_paste),
+        stringResource(R.string.ai_import_step_label_review),
+    )
+    Row(modifier = modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(NeoSpace.X2)) {
+        labels.forEachIndexed { index, label ->
+            val number = index + 1
+            val current = number == active
+            val done = number < active
+            val colors = Neo.colors
+            Row(
+                modifier = Modifier
+                    .weight(1f)
+                    .background(if (current) colors.surface else colors.field, NeoShapes.Pill)
+                    .border(NeoStroke.Hairline, if (current) colors.hairlineStrong else colors.hairline, NeoShapes.Pill)
+                    .padding(horizontal = NeoSpace.X3, vertical = NeoSpace.X2),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(NeoSpace.X2),
+            ) {
+                Text(
+                    text = if (done) "✓" else number.toString(),
+                    style = Neo.type.label.copy(color = if (current || done) colors.text else colors.muted),
+                )
+                NeoLabel(label, color = if (current) colors.text else colors.muted)
+            }
+        }
+    }
+}
+// endregion
+
 // region Step 1
 @Composable
 private fun InputStep(
@@ -173,46 +229,46 @@ private fun InputStep(
     onPasteFromClipboard: () -> Unit,
     onClose: () -> Unit,
 ) {
+    val colors = Neo.colors
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(16.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
+        contentPadding = PaddingValues(horizontal = NeoSpace.Screen, vertical = NeoSpace.X2),
+        verticalArrangement = Arrangement.spacedBy(NeoSpace.X4),
     ) {
         item {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    modifier = Modifier.weight(1f),
-                    text = stringResource(R.string.ai_import),
-                    style = UI.typo.h2.style(fontWeight = FontWeight.ExtraBold)
-                )
-                TextButton(onClick = onClose) { Text(stringResource(R.string.ai_import_back)) }
-            }
+            NeoTopBar(
+                title = stringResource(R.string.ai_import_title),
+                overline = stringResource(R.string.ai_import_step_of, activeStep(state)),
+                onBack = onClose,
+                backHaptic = null,
+            )
             Text(
                 text = stringResource(R.string.ai_import_subtitle),
-                style = UI.typo.b2.style(color = UI.colors.gray)
+                style = Neo.type.body.copy(color = colors.muted),
             )
         }
+        item { StepIndicator(activeStep(state)) }
 
         item {
-            Section(title = stringResource(R.string.ai_import_step_copy)) {
+            NeoCard {
+                NeoLabel(stringResource(R.string.ai_import_step_copy))
                 Text(
                     text = stringResource(R.string.ai_import_step_copy_hint),
-                    style = UI.typo.c.style(color = UI.colors.gray)
+                    style = Neo.type.caption.copy(color = colors.muted),
                 )
-                Spacer(Modifier.height(12.dp))
-                Button(
-                    modifier = Modifier.fillMaxWidth(),
-                    enabled = !state.prompt.loading,
+                NeoButton(
+                    text = when {
+                        state.prompt.loading -> stringResource(R.string.ai_import_copying)
+                        state.prompt.copied -> "✓ " + stringResource(R.string.ai_import_prompt_copied)
+                        else -> stringResource(R.string.ai_import_copy_prompt)
+                    },
                     onClick = { onEvent(AiPasteEvent.CopyPrompt) },
-                ) {
-                    Text(
-                        when {
-                            state.prompt.loading -> stringResource(R.string.ai_import_copying)
-                            state.prompt.copied -> stringResource(R.string.ai_import_prompt_copied)
-                            else -> stringResource(R.string.ai_import_copy_prompt)
-                        }
-                    )
-                }
+                    primary = !state.prompt.copied,
+                    enabled = !state.prompt.loading,
+                    height = PrimaryButtonHeight,
+                    modifier = Modifier.fillMaxWidth(),
+                    haptic = null,
+                )
             }
         }
 
@@ -225,44 +281,38 @@ private fun InputStep(
         }
 
         item {
-            Section(title = stringResource(R.string.ai_import_step_paste)) {
-                OutlinedTextField(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(min = 160.dp),
+            NeoCard {
+                NeoLabel(stringResource(R.string.ai_import_step_paste))
+                NeoTextField(
                     value = state.input,
                     onValueChange = { onEvent(AiPasteEvent.InputChanged(it)) },
-                    placeholder = { Text(stringResource(R.string.ai_import_paste_hint)) },
+                    placeholder = stringResource(R.string.ai_import_paste_hint),
                     isError = state.parseError != null,
-                    minLines = 6,
-                    maxLines = 12,
+                    singleLine = false,
+                    minLines = PasteMinLines,
                 )
                 state.parseError?.let {
-                    Spacer(Modifier.height(8.dp))
-                    Text(
-                        text = parseErrorText(it),
-                        style = UI.typo.c.style(color = Red, fontWeight = FontWeight.SemiBold)
-                    )
+                    Text(text = parseErrorText(it), style = Neo.type.caption.copy(color = colors.outflow))
                 }
-                Spacer(Modifier.height(12.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedButton(
+                Row(horizontalArrangement = Arrangement.spacedBy(NeoSpace.X2)) {
+                    NeoButton(
+                        text = stringResource(R.string.ai_import_paste_from_clipboard),
+                        onClick = onPasteFromClipboard,
+                        primary = false,
                         modifier = Modifier.weight(1f),
-                        onClick = onPasteFromClipboard
-                    ) { Text(stringResource(R.string.ai_import_paste_from_clipboard)) }
-                    Button(
-                        modifier = Modifier.weight(1f),
+                        haptic = null,
+                    )
+                    NeoButton(
+                        text = if (state.parsing) {
+                            stringResource(R.string.ai_import_copying)
+                        } else {
+                            stringResource(R.string.ai_import_parse)
+                        },
+                        onClick = { onEvent(AiPasteEvent.Parse) },
                         enabled = state.input.isNotBlank() && !state.parsing,
-                        onClick = { onEvent(AiPasteEvent.Parse) }
-                    ) {
-                        Text(
-                            if (state.parsing) {
-                                stringResource(R.string.ai_import_copying)
-                            } else {
-                                stringResource(R.string.ai_import_parse)
-                            }
-                        )
-                    }
+                        modifier = Modifier.weight(1f),
+                        haptic = null,
+                    )
                 }
             }
         }
@@ -277,51 +327,40 @@ private fun PromptCustomizer(
     onReset: () -> Unit,
 ) {
     var expanded by remember { mutableStateOf(false) }
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(UI.shapes.r4)
-            .background(UI.colors.medium)
-    ) {
+    NeoCard(modifier = Modifier.animateContentSize()) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .clickable(onClick = hapticOnClick(HapticKind.CLICK) { expanded = !expanded })
-                .padding(16.dp),
-            verticalAlignment = Alignment.CenterVertically
+                .heightIn(min = NeoStroke.MinTouch)
+                .clip(NeoShapes.Row)
+                .clickable(role = Role.Button, onClick = hapticOnClick(HapticKind.CLICK) { expanded = !expanded }),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
                 modifier = Modifier.weight(1f),
-                text = stringResource(R.string.ai_import_customize_prompt),
-                style = UI.typo.b1.style(fontWeight = FontWeight.ExtraBold)
+                text = neoHeading(stringResource(R.string.ai_import_customize_prompt)),
+                style = Neo.type.section.copy(color = Neo.colors.text),
             )
-            Text(
-                text = if (expanded) "▴" else "▾",
-                style = UI.typo.b2.style(color = UI.colors.gray)
-            )
+            Text(text = if (expanded) "▴" else "▾", style = Neo.type.body.copy(color = Neo.colors.muted))
         }
         if (expanded) {
-            Column(
-                modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                Text(
-                    text = stringResource(R.string.ai_import_customize_prompt_hint),
-                    style = UI.typo.c.style(color = UI.colors.gray)
+            Text(
+                text = stringResource(R.string.ai_import_customize_prompt_hint),
+                style = Neo.type.caption.copy(color = Neo.colors.muted),
+            )
+            NeoTextField(
+                value = text,
+                onValueChange = onChange,
+                placeholder = stringResource(R.string.ai_import_customize_prompt_placeholder),
+                singleLine = false,
+                minLines = CustomizerMinLines,
+            )
+            if (text.isNotEmpty()) {
+                NeoChipButton(
+                    text = stringResource(R.string.ai_import_customize_prompt_reset),
+                    onClick = onReset,
+                    haptic = null
                 )
-                OutlinedTextField(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(min = 120.dp),
-                    value = text,
-                    onValueChange = onChange,
-                    placeholder = { Text(stringResource(R.string.ai_import_customize_prompt_placeholder)) },
-                    minLines = 4,
-                    maxLines = 10,
-                )
-                TextButton(enabled = text.isNotEmpty(), onClick = onReset) {
-                    Text(stringResource(R.string.ai_import_customize_prompt_reset))
-                }
             }
         }
     }
@@ -337,44 +376,46 @@ private fun parseErrorText(error: AiParseErrorUi): String = when (error) {
 // endregion
 
 // region Step 2
+@Suppress("LongMethod")
 @Composable
 private fun PreviewStep(
     state: AiPasteState,
     onEvent: (AiPasteEvent) -> Unit,
 ) {
+    val colors = Neo.colors
+    val accountNames = remember(state.accounts) { state.accounts.map { it.name }.toImmutableList() }
+    val categoryNames = remember(state.categories) { state.categories.map { it.name }.toImmutableList() }
     Column(modifier = Modifier.fillMaxSize()) {
         LazyColumn(
             modifier = Modifier.weight(1f),
-            contentPadding = PaddingValues(16.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
+            contentPadding = PaddingValues(horizontal = NeoSpace.Screen, vertical = NeoSpace.X2),
+            verticalArrangement = Arrangement.spacedBy(NeoSpace.X4),
         ) {
             item {
-                Text(
-                    text = stringResource(R.string.ai_import_review),
-                    style = UI.typo.h2.style(fontWeight = FontWeight.ExtraBold)
+                NeoTopBar(
+                    title = stringResource(R.string.ai_import_review),
+                    overline = stringResource(R.string.ai_import_step_of, StepReview),
+                    onBack = { onEvent(AiPasteEvent.BackToInput) },
+                    backHaptic = null,
                 )
                 Text(
                     text = stringResource(R.string.ai_import_review_hint),
-                    style = UI.typo.b2.style(color = UI.colors.gray)
+                    style = Neo.type.body.copy(color = colors.muted),
                 )
             }
+            item { StepIndicator(StepReview) }
 
             if (state.cards.isEmpty()) {
                 item {
                     Text(
                         text = stringResource(R.string.ai_import_no_cards),
-                        style = UI.typo.b1.style(color = UI.colors.gray)
+                        style = Neo.type.body.copy(color = colors.muted),
                     )
                 }
             }
 
             items(state.cards, key = { it.key }) { card ->
-                PreviewCard(
-                    card = card,
-                    accounts = state.accounts,
-                    categories = state.categories,
-                    onEvent = onEvent,
-                )
+                PreviewCard(card = card, accounts = accountNames, categories = categoryNames, onEvent = onEvent)
             }
 
             if (state.balances.isNotEmpty()) {
@@ -382,121 +423,135 @@ private fun PreviewStep(
             }
 
             items(state.planWarnings) {
-                Text(text = it, style = UI.typo.c.style(color = Orange, fontWeight = FontWeight.SemiBold))
+                Text(text = it, style = Neo.type.caption.copy(color = colors.signalInk))
             }
 
             (state.planError ?: state.saveError)?.let {
-                item {
-                    Text(text = it, style = UI.typo.c.style(color = Red, fontWeight = FontWeight.SemiBold))
-                }
+                item { Text(text = it, style = Neo.type.caption.copy(color = colors.outflow)) }
             }
         }
 
-        Row(
+        Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 12.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalAlignment = Alignment.CenterVertically
+                .background(colors.surface)
+                .border(NeoStroke.Hairline, colors.hairline)
+                .padding(horizontal = NeoSpace.Screen, vertical = NeoSpace.X3),
+            verticalArrangement = Arrangement.spacedBy(NeoSpace.X2),
         ) {
-            OutlinedButton(onClick = { onEvent(AiPasteEvent.BackToInput) }) {
-                Text(stringResource(R.string.ai_import_back))
-            }
-            Button(
-                modifier = Modifier.weight(1f),
-                enabled = state.canSave,
-                onClick = { onEvent(AiPasteEvent.Save) }
-            ) {
-                Text(
-                    if (state.saving) {
+            Row(horizontalArrangement = Arrangement.spacedBy(NeoSpace.X2)) {
+                NeoButton(
+                    text = stringResource(R.string.ai_import_back),
+                    onClick = { onEvent(AiPasteEvent.BackToInput) },
+                    primary = false,
+                    haptic = null,
+                )
+                NeoButton(
+                    text = if (state.saving) {
                         stringResource(R.string.ai_import_saving)
                     } else {
                         stringResource(R.string.ai_import_save_all, state.cards.size)
-                    }
+                    },
+                    onClick = { onEvent(AiPasteEvent.Save) },
+                    enabled = state.canSave,
+                    height = PrimaryButtonHeight,
+                    modifier = Modifier.weight(1f),
+                    haptic = null,
                 )
             }
+            Text(
+                text = stringResource(R.string.ai_import_atomic, state.cards.size),
+                style = Neo.type.caption.copy(color = colors.muted, textAlign = TextAlign.Center),
+                modifier = Modifier.fillMaxWidth(),
+            )
         }
     }
 }
 
+@Suppress("LongMethod", "CyclomaticComplexMethod")
 @Composable
 private fun PreviewCard(
     card: PreviewCardUi,
-    accounts: List<OptionUi>,
-    categories: List<OptionUi>,
+    accounts: ImmutableList<String>,
+    categories: ImmutableList<String>,
     onEvent: (AiPasteEvent) -> Unit,
 ) {
+    val colors = Neo.colors
     fun edit(field: AiPasteEvent.Field, value: String) = onEvent(AiPasteEvent.Edit(card.key, field, value))
-    fun hasError(vararg fields: AiImportIssue.Field) =
-        card.issues.any { it.isError && it.field in fields }
+    fun hasError(vararg fields: AiImportIssue.Field) = card.issues.any { it.isError && it.field in fields }
 
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(UI.shapes.r4)
-            .background(UI.colors.medium)
-            .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp)
-    ) {
+    NeoCard(borderColor = if (card.hasErrors) colors.outflow else colors.hairline) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            TypeBadge(card.type)
+            TypeBadge(text = typeLabel(card.type), color = if (card.type == null) colors.outflow else colors.muted)
             Spacer(Modifier.weight(1f))
-            TextButton(onClick = { onEvent(AiPasteEvent.DeleteCard(card.key)) }) {
-                Text(stringResource(R.string.ai_import_remove), color = Red)
-            }
+            NeoChipButton(
+                text = stringResource(R.string.ai_import_remove),
+                onClick = { onEvent(AiPasteEvent.DeleteCard(card.key)) },
+                color = colors.outflow,
+                haptic = null,
+            )
         }
 
         if (card.type != null) {
-            Field(
-                label = stringResource(R.string.ai_import_field_title),
-                value = card.title,
-                onChange = { edit(AiPasteEvent.Field.TITLE, it) },
-            )
-            Field(
-                label = stringResource(R.string.ai_import_field_amount),
-                value = card.amount,
-                keyboardType = KeyboardType.Decimal,
-                isError = hasError(AiImportIssue.Field.AMOUNT, AiImportIssue.Field.SPLITS),
-                onChange = { edit(AiPasteEvent.Field.AMOUNT, it) },
-            )
-            Field(
+            FieldRow {
+                NeoTextField(
+                    label = stringResource(R.string.ai_import_field_title),
+                    value = card.title,
+                    onValueChange = { edit(AiPasteEvent.Field.TITLE, it) },
+                    modifier = Modifier.weight(1f),
+                )
+                NeoTextField(
+                    label = stringResource(R.string.ai_import_field_amount),
+                    value = card.amount,
+                    keyboardType = KeyboardType.Decimal,
+                    isError = hasError(AiImportIssue.Field.AMOUNT, AiImportIssue.Field.SPLITS),
+                    onValueChange = { edit(AiPasteEvent.Field.AMOUNT, it) },
+                    modifier = Modifier.weight(1f),
+                )
+            }
+            NeoTextField(
                 label = stringResource(R.string.ai_import_field_date_time),
                 value = card.dateTime,
                 isError = card.issues.any { it.field == AiImportIssue.Field.DATE_TIME },
-                onChange = { edit(AiPasteEvent.Field.DATE_TIME, it) },
+                onValueChange = { edit(AiPasteEvent.Field.DATE_TIME, it) },
             )
-            SelectField(
-                label = if (card.type in NEUTRAL_ACCOUNT_LABEL_TYPES) {
-                    stringResource(R.string.ai_import_field_account)
-                } else {
-                    stringResource(R.string.ai_import_field_paid_from)
-                },
-                selection = card.account,
-                options = accounts,
-                isError = hasError(AiImportIssue.Field.ACCOUNT),
-                onSelect = { edit(AiPasteEvent.Field.ACCOUNT, it) },
-            )
-            card.toAccount?.let {
-                SelectField(
-                    label = stringResource(R.string.ai_import_field_to_account),
-                    selection = it,
+            FieldRow {
+                NeoSelectField(
+                    label = if (card.type in NEUTRAL_ACCOUNT_LABEL_TYPES) {
+                        stringResource(R.string.ai_import_field_account)
+                    } else {
+                        stringResource(R.string.ai_import_field_paid_from)
+                    },
+                    value = card.account.text,
                     options = accounts,
-                    isError = hasError(AiImportIssue.Field.TO_ACCOUNT),
-                    onSelect = { name -> edit(AiPasteEvent.Field.TO_ACCOUNT, name) },
+                    isError = hasError(AiImportIssue.Field.ACCOUNT),
+                    onSelect = { edit(AiPasteEvent.Field.ACCOUNT, it) },
+                    modifier = Modifier.weight(1f),
                 )
-            }
-            card.category?.let {
-                SelectField(
-                    label = stringResource(R.string.ai_import_field_category),
-                    selection = it,
-                    options = categories,
-                    isError = hasError(AiImportIssue.Field.CATEGORY),
-                    allowNone = true,
-                    onSelect = { name -> edit(AiPasteEvent.Field.CATEGORY, name) },
-                )
+                card.toAccount?.let {
+                    NeoSelectField(
+                        label = stringResource(R.string.ai_import_field_to_account),
+                        value = it.text,
+                        options = accounts,
+                        isError = hasError(AiImportIssue.Field.TO_ACCOUNT),
+                        onSelect = { name -> edit(AiPasteEvent.Field.TO_ACCOUNT, name) },
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+                card.category?.let {
+                    NeoSelectField(
+                        label = stringResource(R.string.ai_import_field_category),
+                        value = it.text,
+                        options = categories,
+                        isError = hasError(AiImportIssue.Field.CATEGORY),
+                        noneLabel = stringResource(R.string.ai_import_none),
+                        onSelect = { name -> edit(AiPasteEvent.Field.CATEGORY, name) },
+                        modifier = Modifier.weight(1f),
+                    )
+                }
             }
             card.person?.let {
-                Field(
+                NeoTextField(
                     label = if (card.type == AiTransactionType.REPAYMENT) {
                         stringResource(R.string.ai_import_field_settle_with)
                     } else {
@@ -504,99 +559,107 @@ private fun PreviewCard(
                     },
                     value = it,
                     isError = hasError(AiImportIssue.Field.PERSON),
-                    onChange = { value -> edit(AiPasteEvent.Field.PERSON, value) },
+                    onValueChange = { value -> edit(AiPasteEvent.Field.PERSON, value) },
                 )
             }
-            card.splits?.let { splits ->
-                SplitsEditor(card = card, splits = splits, onEvent = onEvent)
-            }
-            Field(
+            card.splits?.let { splits -> SplitsEditor(card = card, splits = splits, onEvent = onEvent) }
+            NeoTextField(
                 label = stringResource(R.string.ai_import_field_note),
                 value = card.note,
-                onChange = { edit(AiPasteEvent.Field.NOTE, it) },
+                onValueChange = { edit(AiPasteEvent.Field.NOTE, it) },
             )
         }
 
         card.issues.forEach { issue ->
             Text(
                 text = issue.message,
-                style = UI.typo.c.style(
-                    color = if (issue.isError) Red else Orange,
-                    fontWeight = FontWeight.SemiBold
-                )
+                style = Neo.type.caption.copy(color = if (issue.isError) colors.outflow else colors.signalInk),
             )
         }
     }
+}
+
+@Composable
+private fun FieldRow(content: @Composable RowScope.() -> Unit) {
+    Row(horizontalArrangement = Arrangement.spacedBy(NeoSpace.X3), content = content)
 }
 
 @Composable
 private fun SplitsEditor(
     card: PreviewCardUi,
-    splits: List<SplitUi>,
+    splits: ImmutableList<SplitUi>,
     onEvent: (AiPasteEvent) -> Unit,
 ) {
+    val colors = Neo.colors
     val splitsHaveError = card.issues.any {
         it.isError && (it.field == AiImportIssue.Field.SPLITS || it.field == AiImportIssue.Field.PERSON)
     }
     splits.forEach { split ->
         Row(
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalAlignment = Alignment.CenterVertically
+            horizontalArrangement = Arrangement.spacedBy(NeoSpace.X2),
+            verticalAlignment = Alignment.Bottom,
         ) {
-            OutlinedTextField(
-                modifier = Modifier.weight(1.4f),
+            NeoTextField(
+                label = stringResource(R.string.ai_import_friend),
                 value = split.person,
                 onValueChange = { onEvent(AiPasteEvent.EditSplit(card.key, split.id, person = it, amount = null)) },
-                label = { Text(stringResource(R.string.ai_import_friend)) },
-                singleLine = true,
                 isError = splitsHaveError && split.person.isBlank(),
+                modifier = Modifier.weight(FriendFieldWeight),
             )
-            OutlinedTextField(
-                modifier = Modifier.weight(1f),
+            NeoTextField(
+                label = stringResource(R.string.ai_import_share),
                 value = split.amount,
                 onValueChange = { onEvent(AiPasteEvent.EditSplit(card.key, split.id, person = null, amount = it)) },
-                label = { Text(stringResource(R.string.ai_import_share)) },
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                singleLine = true,
+                keyboardType = KeyboardType.Decimal,
                 isError = splitsHaveError,
+                modifier = Modifier.weight(1f),
             )
-            TextButton(onClick = { onEvent(AiPasteEvent.RemoveSplit(card.key, split.id)) }) {
-                Text("✕", color = Red)
+            val removeLabel = stringResource(R.string.ai_import_remove_friend)
+            Box(
+                modifier = Modifier
+                    .size(NeoStroke.MinTouch)
+                    .clip(CircleShape)
+                    .clickable(role = Role.Button, onClick = { onEvent(AiPasteEvent.RemoveSplit(card.key, split.id)) })
+                    .semantics { contentDescription = removeLabel },
+                contentAlignment = Alignment.Center,
+            ) {
+                Text("✕", style = Neo.type.body.copy(color = colors.outflow))
             }
         }
     }
     Row(verticalAlignment = Alignment.CenterVertically) {
-        TextButton(onClick = { onEvent(AiPasteEvent.AddSplit(card.key)) }) {
-            Text(stringResource(R.string.ai_import_add_friend))
-        }
+        NeoChipButton(
+            text = stringResource(R.string.ai_import_add_friend),
+            onClick = { onEvent(AiPasteEvent.AddSplit(card.key)) },
+            haptic = null,
+        )
         Spacer(Modifier.weight(1f))
         card.personalShare?.let {
             Text(
                 text = stringResource(R.string.ai_import_your_share, it),
-                style = UI.typo.b2.style(fontWeight = FontWeight.Bold)
+                style = Neo.type.bodyMedium.copy(color = colors.text),
+                modifier = Modifier
+                    .background(colors.field, NeoShapes.Field)
+                    .padding(horizontal = NeoSpace.X3, vertical = NeoSpace.X2),
             )
         }
     }
 }
 
 @Composable
-private fun BalancesSection(balances: List<BalanceChangeUi>) {
-    Section(title = stringResource(R.string.ai_import_balances)) {
+private fun BalancesSection(balances: ImmutableList<BalanceChangeUi>) {
+    NeoCard {
+        Text(
+            text = neoHeading(stringResource(R.string.ai_import_balances)),
+            style = Neo.type.section.copy(color = Neo.colors.text),
+        )
         balances.forEach { change ->
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(vertical = 4.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    modifier = Modifier.weight(1f),
-                    text = change.person,
-                    style = UI.typo.b1.style(fontWeight = FontWeight.Bold)
-                )
-                Text(
-                    text = balanceText(change.before) + "  →  " + balanceText(change.after),
-                    style = UI.typo.b2.style(color = directionColor(change.after.direction))
+            Column(verticalArrangement = Arrangement.spacedBy(NeoSpace.X1)) {
+                Text(text = change.person, style = Neo.type.bodyMedium.copy(color = Neo.colors.text))
+                BalanceChip(
+                    before = balanceText(change.before),
+                    after = balanceText(change.after),
+                    tint = directionColor(change.after.direction),
                 )
             }
         }
@@ -611,10 +674,21 @@ private fun balanceText(balance: BalanceUi): String = when (balance.direction) {
 }
 
 @Composable
-private fun directionColor(direction: BalanceDirection) = when (direction) {
-    BalanceDirection.THEY_OWE_YOU -> Green
-    BalanceDirection.YOU_OWE_THEM -> Orange
-    BalanceDirection.SETTLED -> UI.colors.gray
+private fun directionColor(direction: BalanceDirection): Color = when (direction) {
+    BalanceDirection.THEY_OWE_YOU -> Neo.colors.inflow
+    BalanceDirection.YOU_OWE_THEM -> Neo.colors.outflow
+    BalanceDirection.SETTLED -> Neo.colors.muted
+}
+
+@Composable
+private fun typeLabel(type: AiTransactionType?): String = when (type) {
+    AiTransactionType.EXPENSE -> stringResource(R.string.ai_import_type_expense)
+    AiTransactionType.INCOME -> stringResource(R.string.ai_import_type_income)
+    AiTransactionType.TRANSFER -> stringResource(R.string.ai_import_type_transfer)
+    AiTransactionType.SPLIT -> stringResource(R.string.ai_import_type_split)
+    AiTransactionType.BORROWED -> stringResource(R.string.ai_import_type_borrowed)
+    AiTransactionType.REPAYMENT -> stringResource(R.string.ai_import_type_repayment)
+    null -> stringResource(R.string.ai_import_type_unknown)
 }
 // endregion
 
@@ -628,137 +702,45 @@ private fun SavedStep(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .padding(24.dp),
+            .padding(NeoSpace.Screen),
         verticalArrangement = Arrangement.Center,
-        horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Text("✓", style = UI.typo.h1.style(color = Green, fontWeight = FontWeight.ExtraBold))
-        Spacer(Modifier.height(12.dp))
-        Text(
-            text = stringResource(R.string.ai_import_saved, saved?.transactions ?: 0),
-            style = UI.typo.h2.style(fontWeight = FontWeight.ExtraBold)
-        )
-        Spacer(Modifier.height(8.dp))
-        Text(
-            text = stringResource(R.string.ai_import_saved_hint, saved?.items ?: 0),
-            style = UI.typo.b2.style(color = UI.colors.gray)
-        )
-        Spacer(Modifier.height(32.dp))
-        Button(modifier = Modifier.fillMaxWidth(), onClick = onBackHome) {
-            Text(stringResource(R.string.ai_import_back_home))
-        }
-        Spacer(Modifier.height(8.dp))
-        OutlinedButton(modifier = Modifier.fillMaxWidth(), onClick = onPasteAnother) {
-            Text(stringResource(R.string.ai_import_paste_another))
+        StepIndicator(StepDone)
+        Spacer(Modifier.size(NeoSpace.X6))
+        NeoCard {
+            Text("✓", style = Neo.type.display.copy(color = Neo.colors.inflow))
+            Text(
+                text = neoHeading(stringResource(R.string.ai_import_saved, saved?.transactions ?: 0)),
+                style = Neo.type.title.copy(color = Neo.colors.text),
+            )
+            Text(
+                text = stringResource(R.string.ai_import_saved_hint, saved?.items ?: 0),
+                style = Neo.type.body.copy(color = Neo.colors.muted),
+            )
+            NeoButton(
+                text = stringResource(R.string.ai_import_back_home),
+                onClick = onBackHome,
+                height = PrimaryButtonHeight,
+                modifier = Modifier.fillMaxWidth(),
+                haptic = null,
+            )
+            NeoButton(
+                text = stringResource(R.string.ai_import_paste_another),
+                onClick = onPasteAnother,
+                primary = false,
+                modifier = Modifier.fillMaxWidth(),
+                haptic = null,
+            )
         }
     }
 }
 // endregion
 
-// region Components
-@Composable
-private fun Section(title: String, content: @Composable () -> Unit) {
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(UI.shapes.r4)
-            .background(UI.colors.medium)
-            .padding(16.dp)
-    ) {
-        Text(text = title, style = UI.typo.b1.style(fontWeight = FontWeight.ExtraBold))
-        Spacer(Modifier.height(8.dp))
-        content()
-    }
-}
-
-@Composable
-private fun TypeBadge(type: AiTransactionType?) {
-    val (label, color) = when (type) {
-        AiTransactionType.EXPENSE -> stringResource(R.string.ai_import_type_expense) to Red
-        AiTransactionType.INCOME -> stringResource(R.string.ai_import_type_income) to Green
-        AiTransactionType.TRANSFER -> stringResource(R.string.ai_import_type_transfer) to UI.colors.primary
-        AiTransactionType.SPLIT -> stringResource(R.string.ai_import_type_split) to Orange
-        AiTransactionType.BORROWED -> stringResource(R.string.ai_import_type_borrowed) to Orange
-        AiTransactionType.REPAYMENT -> stringResource(R.string.ai_import_type_repayment) to Green
-        null -> stringResource(R.string.ai_import_type_unknown) to Red
-    }
-    Text(
-        modifier = Modifier
-            .clip(UI.shapes.rFull)
-            .background(color)
-            .padding(horizontal = 12.dp, vertical = 4.dp),
-        text = label,
-        style = UI.typo.c.style(color = UI.colors.pure, fontWeight = FontWeight.ExtraBold)
-    )
-}
-
-@Composable
-private fun Field(
-    label: String,
-    value: String,
-    onChange: (String) -> Unit,
-    isError: Boolean = false,
-    keyboardType: KeyboardType = KeyboardType.Text,
-) {
-    OutlinedTextField(
-        modifier = Modifier.fillMaxWidth(),
-        value = value,
-        onValueChange = onChange,
-        label = { Text(label) },
-        singleLine = true,
-        isError = isError,
-        keyboardOptions = KeyboardOptions(keyboardType = keyboardType),
-    )
-}
-
-/** A read-only field that opens a menu of [options]; picking one reports its name. */
-@Composable
-private fun SelectField(
-    label: String,
-    selection: SelectionUi,
-    options: List<OptionUi>,
-    onSelect: (String) -> Unit,
-    isError: Boolean = false,
-    allowNone: Boolean = false,
-) {
-    var expanded by remember { mutableStateOf(false) }
-    Box(modifier = Modifier.fillMaxWidth()) {
-        OutlinedTextField(
-            modifier = Modifier.fillMaxWidth(),
-            value = selection.text.ifEmpty { if (allowNone) stringResource(R.string.ai_import_none) else "" },
-            onValueChange = {},
-            readOnly = true,
-            label = { Text(label) },
-            trailingIcon = { Text("▾", modifier = Modifier.padding(end = 12.dp)) },
-            singleLine = true,
-            isError = isError,
-        )
-        // A read-only text field swallows taps, so the tap target is a transparent layer on top.
-        Box(
-            modifier = Modifier
-                .matchParentSize()
-                .clickable(onClick = hapticOnClick(HapticKind.TICK) { expanded = true })
-        )
-        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-            if (allowNone) {
-                DropdownMenuItem(
-                    text = { Text(stringResource(R.string.ai_import_none)) },
-                    onClick = {
-                        onSelect("")
-                        expanded = false
-                    }
-                )
-            }
-            options.forEach { option ->
-                DropdownMenuItem(
-                    text = { Text(option.name) },
-                    onClick = {
-                        onSelect(option.name)
-                        expanded = false
-                    }
-                )
-            }
-        }
-    }
-}
-// endregion
+private const val StepCopy = 1
+private const val StepPaste = 2
+private const val StepReview = 3
+private const val StepDone = 4
+private const val PasteMinLines = 6
+private const val CustomizerMinLines = 4
+private const val FriendFieldWeight = 1.4f
+private val PrimaryButtonHeight = 56.dp

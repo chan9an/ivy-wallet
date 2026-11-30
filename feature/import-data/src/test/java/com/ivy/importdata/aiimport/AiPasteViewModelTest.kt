@@ -3,13 +3,13 @@ package com.ivy.importdata.aiimport
 import arrow.core.Either
 import com.ivy.domain.usecase.aiimport.AiImportContext
 import com.ivy.domain.usecase.aiimport.AiImportContextProvider
+import com.ivy.domain.usecase.aiimport.AiImportIssue
 import com.ivy.domain.usecase.aiimport.AiImportItem
 import com.ivy.domain.usecase.aiimport.AiImportParser
 import com.ivy.domain.usecase.aiimport.AiImportPlan
 import com.ivy.domain.usecase.aiimport.AiImportPlanner
-import com.ivy.domain.usecase.aiimport.AiImportSaveError
-import com.ivy.domain.usecase.aiimport.AiImportIssue
 import com.ivy.domain.usecase.aiimport.AiImportRef
+import com.ivy.domain.usecase.aiimport.AiImportSaveError
 import com.ivy.domain.usecase.aiimport.AiImportSaver
 import com.ivy.domain.usecase.aiimport.AiPromptBuilder
 import com.ivy.domain.usecase.aiimport.AiPromptSettings
@@ -56,7 +56,12 @@ class AiPasteViewModelTest : ComposeViewModelTest() {
     private fun vm() = AiPasteViewModel(
         contextProvider = contextProvider,
         promptBuilder = AiPromptBuilder(),
-        parser = AiImportParser(Json { ignoreUnknownKeys = true; isLenient = true }),
+        parser = AiImportParser(
+            Json {
+                ignoreUnknownKeys = true
+                isLenient = true
+            }
+        ),
         saver = saver,
         promptSettings = settings,
     )
@@ -70,7 +75,9 @@ class AiPasteViewModelTest : ComposeViewModelTest() {
         }
     }
 
-    private fun json(vararg transactions: String) = """{"version":1,"transactions":[${transactions.joinToString(",")}]}"""
+    private fun json(vararg transactions: String) = """{"version":1,"transactions":[${transactions.joinToString(
+        ","
+    )}]}"""
 
     private val lunch = """{"type":"expense","account":"cash","amount":120,"category":"FOOD","title":"Lunch"}"""
     private val dinnerSplit = """
@@ -145,7 +152,7 @@ class AiPasteViewModelTest : ComposeViewModelTest() {
             prompt.copied shouldBe false
         }
         vm().runTest(listOf(AiPasteEvent.CopyPrompt, AiPasteEvent.PromptCopied)) {
-            prompt shouldBe PromptUi(copied = true)
+            prompt shouldBe PromptUi.Idle.copy(copied = true)
         }
     }
 

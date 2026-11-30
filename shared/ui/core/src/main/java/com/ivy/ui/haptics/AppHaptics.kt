@@ -17,6 +17,7 @@ import androidx.compose.ui.platform.LocalView
  * - [click]: medium, crisp. Primary buttons, card taps, expanding/collapsing, copying.
  * - [success]: rising confirmation. Saved, settled, created.
  * - [warning]/[delete]: heavy double thud. Deleting, destructive actions, validation errors.
+ * - [detent]/[endStop]: rotary controls (`com.ivy.ui.component.AnalogDialSelector`); see [DialHapticFeedback].
  */
 interface AppHaptics {
     fun tick()
@@ -25,7 +26,13 @@ interface AppHaptics {
     fun warning()
 
     /** Same feel as [warning]; a separate name so call sites read clearly. */
-    fun delete() = warning()
+    fun delete(): Unit = warning()
+
+    /** One notch of a weighted dial. [intensity] (0..1) is lower when the dial is spun fast. */
+    fun detent(intensity: Float = 1f): Unit = tick()
+
+    /** The dial hit the end of its range: a single heavy thud. */
+    fun endStop(): Unit = click()
 }
 
 enum class HapticKind { TICK, CLICK, SUCCESS, WARNING }
@@ -43,10 +50,10 @@ fun AppHaptics.perform(kind: HapticKind?) {
 
 /** Default for previews, tests and anything outside [ProvideAppHaptics]. */
 object NoOpAppHaptics : AppHaptics {
-    override fun tick() = Unit
-    override fun click() = Unit
-    override fun success() = Unit
-    override fun warning() = Unit
+    override fun tick(): Unit = Unit
+    override fun click(): Unit = Unit
+    override fun success(): Unit = Unit
+    override fun warning(): Unit = Unit
 }
 
 @Suppress("CompositionLocalAllowlist")
@@ -103,7 +110,7 @@ fun <T> hapticOnValue(
     val haptics = LocalAppHaptics.current
     val currentOnValue by rememberUpdatedState(onValue)
     return remember(haptics, kind) {
-        { value ->
+        fun(value: T) {
             haptics.perform(kind)
             currentOnValue(value)
         }

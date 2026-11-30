@@ -15,7 +15,11 @@ sealed interface AiPasteEvent {
     // Step 2
     data class Edit(val key: Int, val field: Field, val value: String) : AiPasteEvent
     data class AddSplit(val key: Int) : AiPasteEvent
+
+    @Suppress("DataClassTypedIDs") // per-screen list key, not an entity id
     data class EditSplit(val key: Int, val splitId: Int, val person: String?, val amount: String?) : AiPasteEvent
+
+    @Suppress("DataClassTypedIDs") // per-screen list key, not an entity id
     data class RemoveSplit(val key: Int, val splitId: Int) : AiPasteEvent
     data class DeleteCard(val key: Int) : AiPasteEvent
     data object BackToInput : AiPasteEvent

@@ -17,6 +17,7 @@ import com.ivy.design.l0_system.style
 import com.ivy.legacy.utils.format
 import com.ivy.legacy.utils.shortenAmount
 import com.ivy.legacy.utils.shouldShortAmount
+import com.ivy.ui.privacy.maskedIfPrivate
 
 @SuppressLint("ComposeModifierMissing")
 @Deprecated("Old design system. Use `:ivy-design` and Material3")
@@ -31,7 +32,7 @@ fun AmountCurrencyB2Row(
         verticalAlignment = Alignment.CenterVertically
     ) {
         Text(
-            text = amount.format(currency),
+            text = maskedIfPrivate(amount.format(currency)),
             style = UI.typo.nB2.style(
                 fontWeight = amountFontWeight,
                 color = textColor
@@ -82,7 +83,7 @@ fun AmountCurrencyB1(
     shortenBigNumbers: Boolean = false
 ) {
     val shortAmount = shortenBigNumbers && shouldShortAmount(amount)
-    val text = if (shortAmount) shortenAmount(amount) else amount.format(currency)
+    val text = maskedIfPrivate(if (shortAmount) shortenAmount(amount) else amount.format(currency))
     Text(
         modifier = Modifier.testTag("amount_currency_b1"),
         text = text,
@@ -113,7 +114,7 @@ fun AmountCurrencyH1(
     @SuppressLint("ComposeContentEmitterReturningValues") textColor: Color = UI.colors.pureInverse
 ) {
     Text(
-        text = amount.format(currency),
+        text = maskedIfPrivate(amount.format(currency)),
         style = UI.typo.nH1.style(
             fontWeight = FontWeight.Bold,
             color = textColor
@@ -140,7 +141,7 @@ fun AmountCurrencyH2Row(
         verticalAlignment = Alignment.CenterVertically
     ) {
         Text(
-            text = amount.format(currency),
+            text = maskedIfPrivate(amount.format(currency)),
             style = UI.typo.nH2.style(
                 fontWeight = FontWeight.Bold,
                 color = textColor
@@ -170,7 +171,7 @@ fun AmountCurrencyCaption(
     textColor: Color = UI.colors.pureInverse
 ) {
     Text(
-        text = amount.format(currency),
+        text = maskedIfPrivate(amount.format(currency)),
         style = UI.typo.nC.style(
             fontWeight = amountFontWeight,
             color = textColor

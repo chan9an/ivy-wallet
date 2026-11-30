@@ -578,13 +578,14 @@ private fun QuickAccess(
 }
 
 @Composable
-private fun MoreMenuButton(
+internal fun MoreMenuButton(
     @DrawableRes icon: Int,
     label: String,
 
     backgroundColor: Color = UI.colors.pure,
     tint: Color = UI.colors.pureInverse,
     expandPadding: Dp = 14.dp,
+    minLabelWidth: Dp = 92.dp,
 
     onClick: () -> Unit
 ) {
@@ -603,7 +604,7 @@ private fun MoreMenuButton(
 
         Text(
             modifier = Modifier
-                .defaultMinSize(minWidth = 92.dp)
+                .defaultMinSize(minWidth = minLabelWidth)
                 .clickableNoIndication(rememberInteractionSource()) {
                     onClick()
                 },

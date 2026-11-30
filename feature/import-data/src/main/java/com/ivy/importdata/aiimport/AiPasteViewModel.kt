@@ -29,6 +29,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import java.math.BigDecimal
@@ -49,6 +50,7 @@ class AiPasteViewModel @Inject constructor(
     private val promptSettings: AiPromptSettings,
 ) : ComposeViewModel<AiPasteState, AiPasteEvent>() {
 
+    @Suppress("DataClassTypedIDs") // local list key, never leaves this class
     private data class DraftSplit(val id: Int, val person: String, val amount: String)
 
     private data class Draft(
@@ -70,7 +72,7 @@ class AiPasteViewModel @Inject constructor(
     private var input by mutableStateOf("")
     private var parsing by mutableStateOf(false)
     private var parseError by mutableStateOf<AiParseErrorUi?>(null)
-    private var prompt by mutableStateOf(PromptUi())
+    private var prompt by mutableStateOf(PromptUi.Idle)
     private var customInstructions by mutableStateOf(promptSettings.customInstructions)
 
     private var context by mutableStateOf<AiImportContext?>(null)
@@ -124,9 +126,9 @@ class AiPasteViewModel @Inject constructor(
             }
 
             AiPasteEvent.CopyPrompt -> copyPrompt()
-            is AiPasteEvent.CustomInstructionsChanged -> setCustomInstructions(event.text)
-            AiPasteEvent.ResetCustomInstructions -> setCustomInstructions("")
-            AiPasteEvent.PromptCopied -> prompt = PromptUi(copied = true)
+            is AiPasteEvent.CustomInstructionsChanged -> updateCustomInstructions(event.text)
+            AiPasteEvent.ResetCustomInstructions -> updateCustomInstructions("")
+            AiPasteEvent.PromptCopied -> prompt = PromptUi.Idle.copy(copied = true)
             AiPasteEvent.Parse -> parse()
             is AiPasteEvent.Edit -> edit(event)
             is AiPasteEvent.AddSplit -> updateDraft(event.key) {
@@ -172,19 +174,19 @@ class AiPasteViewModel @Inject constructor(
     private fun copyPrompt() {
         if (prompt.loading) return
         viewModelScope.launch {
-            prompt = PromptUi(loading = true)
+            prompt = PromptUi.Idle.copy(loading = true)
             prompt = try {
-                PromptUi(textToCopy = promptBuilder.build(contextProvider.load(), customInstructions))
+                PromptUi.Idle.copy(textToCopy = promptBuilder.build(contextProvider.load(), customInstructions))
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
                 parseError = AiParseErrorUi.LoadingDataFailed
-                PromptUi()
+                PromptUi.Idle
             }
         }
     }
 
-    private fun setCustomInstructions(text: String) {
+    private fun updateCustomInstructions(text: String) {
         customInstructions = text
         promptSettings.customInstructions = text
         prompt = prompt.copy(copied = false)
@@ -226,7 +228,7 @@ class AiPasteViewModel @Inject constructor(
     // endregion
 
     // region Step 2
-    private fun edit(event: AiPasteEvent.Edit) = updateDraft(event.key) { draft ->
+    private fun edit(event: AiPasteEvent.Edit): Unit = updateDraft(event.key) { draft ->
         val value = event.value
         when (event.field) {
             AiPasteEvent.Field.TITLE -> draft.copy(title = value)
@@ -293,7 +295,7 @@ class AiPasteViewModel @Inject constructor(
         plan = null
         saved = null
         saveError = null
-        prompt = PromptUi()
+        prompt = PromptUi.Idle
     }
     // endregion
 
@@ -318,7 +320,7 @@ class AiPasteViewModel @Inject constructor(
         )
     }
 
-    private fun toJson(draft: Draft) = buildJsonObject {
+    private fun toJson(draft: Draft): JsonObject = buildJsonObject {
         put("type", draft.type?.jsonName ?: draft.rawType.orEmpty())
         put("account", draft.account)
         put("amount", draft.amount)
@@ -376,16 +378,16 @@ class AiPasteViewModel @Inject constructor(
         )
     }
 
-    private fun selection(match: AiNameMatch, draftText: String) =
+    private fun selection(match: AiNameMatch, draftText: String): SelectionUi =
         SelectionUi(selectedId = match.ref?.id, text = match.ref?.name ?: draftText)
 
-    private fun toBalanceUi(change: PersonBalanceChange) = BalanceChangeUi(
+    private fun toBalanceUi(change: PersonBalanceChange): BalanceChangeUi = BalanceChangeUi(
         person = change.person,
         before = balance(change.before),
         after = balance(change.after),
     )
 
-    private fun balance(value: BigDecimal) = BalanceUi(
+    private fun balance(value: BigDecimal): BalanceUi = BalanceUi(
         amount = plain(value.abs()),
         direction = when (value.signum()) {
             1 -> BalanceDirection.THEY_OWE_YOU

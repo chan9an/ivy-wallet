@@ -3,6 +3,7 @@ package com.ivy.home
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -10,13 +11,20 @@ import androidx.lifecycle.viewModelScope
 import com.ivy.base.legacy.Theme
 import com.ivy.base.legacy.Transaction
 import com.ivy.base.legacy.TransactionHistoryItem
+import com.ivy.base.model.TransactionType
 import com.ivy.base.time.TimeConverter
 import com.ivy.base.time.TimeProvider
+import com.ivy.data.db.dao.read.LoanDao
+import com.ivy.data.db.dao.read.LoanRecordDao
 import com.ivy.data.model.primitive.AssetCode
 import com.ivy.data.repository.CategoryRepository
 import com.ivy.data.repository.mapper.TransactionMapper
 import com.ivy.domain.features.Features
+import com.ivy.domain.usecase.aiimport.LoanWithRecords
+import com.ivy.domain.usecase.creditcard.CreditCardOverview
+import com.ivy.domain.usecase.creditcard.CreditCardOverviewLoader
 import com.ivy.domain.usecase.exchange.SyncExchangeRatesUseCase
+import com.ivy.domain.usecase.loan.PeopleLedger
 import com.ivy.frp.fixUnit
 import com.ivy.frp.then
 import com.ivy.frp.thenInvokeAfter
@@ -36,10 +44,17 @@ import com.ivy.legacy.domain.action.settings.UpdateSettingsAct
 import com.ivy.legacy.domain.action.viewmodel.home.ShouldHideIncomeAct
 import com.ivy.legacy.utils.dateNowUTC
 import com.ivy.legacy.utils.ioThread
+import com.ivy.navigation.AiPasteScreen
 import com.ivy.navigation.BalanceScreen
+import com.ivy.navigation.CreditCardsScreen
+import com.ivy.navigation.EditTransactionScreen
 import com.ivy.navigation.MainScreen
 import com.ivy.navigation.Navigation
+import com.ivy.navigation.PeopleScreen
+import com.ivy.navigation.ReportScreen
 import com.ivy.ui.ComposeViewModel
+import com.ivy.ui.neo.components.NeoMath
+import com.ivy.ui.privacy.PrivacyModeController
 import com.ivy.wallet.domain.action.account.AccountsAct
 import com.ivy.wallet.domain.action.global.StartDayOfMonthAct
 import com.ivy.wallet.domain.action.settings.CalcBufferDiffAct
@@ -63,6 +78,7 @@ import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.math.BigDecimal
+import java.math.RoundingMode
 import javax.inject.Inject
 
 @Stable
@@ -92,7 +108,11 @@ class HomeViewModel @Inject constructor(
     private val transactionMapper: TransactionMapper,
     private val timeProvider: TimeProvider,
     private val timeConverter: TimeConverter,
-    private val features: Features
+    private val features: Features,
+    private val privacyMode: PrivacyModeController,
+    private val creditCardOverviewLoader: CreditCardOverviewLoader,
+    private val loanDao: LoanDao,
+    private val loanRecordDao: LoanRecordDao,
 ) : ComposeViewModel<HomeState, HomeEvent>() {
     private var currentTheme by mutableStateOf(Theme.AUTO)
     private var name by mutableStateOf("")
@@ -128,10 +148,12 @@ class HomeViewModel @Inject constructor(
         )
     )
     private var customerJourneyCards by
-    mutableStateOf<ImmutableList<CustomerJourneyCardModel>>(persistentListOf())
+        mutableStateOf<ImmutableList<CustomerJourneyCardModel>>(persistentListOf())
     private var hideBalance by mutableStateOf(false)
     private var hideIncome by mutableStateOf(false)
     private var expanded by mutableStateOf(true)
+    private var creditCards by mutableStateOf<ImmutableList<HomeCreditCardUi>>(persistentListOf())
+    private var people by mutableStateOf<HomePeopleUi?>(null)
 
     @Composable
     override fun uiState(): HomeState {
@@ -154,7 +176,10 @@ class HomeViewModel @Inject constructor(
             hideBalance = getHideBalance(),
             expanded = getExpanded(),
             hideIncome = getHideIncome(),
-            shouldShowAccountSpecificColorInTransactions = getShouldShowAccountSpecificColorInTransactions()
+            shouldShowAccountSpecificColorInTransactions = getShouldShowAccountSpecificColorInTransactions(),
+            privacyMode = privacyMode.enabled.collectAsState().value,
+            creditCards = creditCards,
+            people = people,
         )
     }
 
@@ -252,8 +277,25 @@ class HomeViewModel @Inject constructor(
                 HomeEvent.SwitchTheme -> switchTheme()
                 is HomeEvent.DismissCustomerJourneyCard -> dismissCustomerJourneyCard(event.card)
                 is HomeEvent.SetExpanded -> setExpanded(event.expanded)
+                HomeEvent.TogglePrivacyMode -> privacyMode.toggle()
+                is HomeEvent.QuickAction -> openQuickAction(event)
             }
         }
+    }
+
+    private fun openQuickAction(action: HomeEvent.QuickAction) {
+        nav.navigateTo(
+            when (action) {
+                HomeEvent.OpenAiPaste -> AiPasteScreen
+                HomeEvent.AddExpense -> EditTransactionScreen(
+                    initialTransactionId = null,
+                    type = TransactionType.EXPENSE,
+                )
+                HomeEvent.OpenPeople -> PeopleScreen
+                HomeEvent.OpenCreditCards -> CreditCardsScreen(focusCardId = null)
+                HomeEvent.OpenReports -> ReportScreen
+            }
+        )
     }
 
     private suspend fun start() {
@@ -291,8 +333,8 @@ class HomeViewModel @Inject constructor(
             ).toUTCCloseTimeRange()
         )
     } then ::loadAppBaseData then ::loadIncomeExpenseBalance then
-            ::loadBuffer then ::loadTrnHistory then
-            ::loadDueTrns thenInvokeAfter ::loadCustomerJourney
+        ::loadBuffer then ::loadTrnHistory then
+        ::loadDueTrns thenInvokeAfter ::loadCustomerJourney
 
     private suspend fun loadAppBaseData(
         input: Pair<Settings, ClosedTimeRange>
@@ -403,6 +445,52 @@ class HomeViewModel @Inject constructor(
         customerJourneyCards = ioThread {
             customerJourneyLogic.loadCards().toImmutableList()
         }
+        loadShortcutSummaries()
+    }
+
+    /** Credit card and people summary cards under the quick actions. Both stay hidden when empty. */
+    private suspend fun loadShortcutSummaries() {
+        creditCards = creditCardOverviewLoader.loadAll().map(::toHomeCard).toImmutableList()
+        val summary = ioThread {
+            val recordsByLoan = loanRecordDao.findAll().groupBy { it.loanId }
+            PeopleLedger.group(loanDao.findAll().map { LoanWithRecords(it, recordsByLoan[it.id].orEmpty()) })
+        }
+        val currency = baseData.baseCurrency
+        people = if (summary.people.any { !it.isSettled }) {
+            HomePeopleUi(
+                currencyPrefix = NeoMath.currencySymbol(currency),
+                owedToYou = summary.totalOwedToYou,
+                youOwe = summary.totalYouOwe,
+            )
+        } else {
+            null
+        }
+    }
+
+    private fun toHomeCard(overview: CreditCardOverview): HomeCreditCardUi {
+        val status = overview.status
+        val capLeft = status.safeCapRemaining
+        val left = capLeft ?: status.availableCredit
+        // inclusive of today, so the last day of the cycle still has a per-day budget
+        val days = status.cycle.daysLeftInCycle + 1
+        val usedPercent = status.safeCapUtilizationPercent ?: status.limitUtilizationPercent ?: 0
+        val perDay = if (left.signum() > 0) {
+            left.divide(BigDecimal.valueOf(days), 2, RoundingMode.DOWN)
+        } else {
+            BigDecimal.ZERO
+        }
+        return HomeCreditCardUi(
+            name = overview.card.name,
+            currencyPrefix = NeoMath.currencySymbol(overview.currency),
+            outstanding = status.totalOutstanding,
+            daysUntilDue = status.cycle.daysUntilDue,
+            isOverdue = status.isOverdue,
+            usedFraction = usedPercent / PERCENT,
+            hasCap = capLeft != null,
+            left = left,
+            perDay = perDay,
+            daysLeftInCycle = days,
+        )
     }
 // -----------------------------------------------------------------
 
@@ -534,5 +622,9 @@ class HomeViewModel @Inject constructor(
     @JvmName("setExpandedMethod")
     private fun setExpanded(expanded: Boolean) {
         this.expanded = expanded
+    }
+
+    private companion object {
+        const val PERCENT = 100f
     }
 }

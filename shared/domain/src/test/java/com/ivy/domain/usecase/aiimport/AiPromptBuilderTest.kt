@@ -111,7 +111,12 @@ class AiPromptBuilderTest {
     fun `the embedded example follows the contract and is accepted by the parser`() {
         val prompt = builder.build(context)
         val example = prompt.substringAfter("```json\n").substringBefore("\n```")
-        val parser = AiImportParser(Json { ignoreUnknownKeys = true; isLenient = true })
+        val parser = AiImportParser(
+            Json {
+                ignoreUnknownKeys = true
+                isLenient = true
+            }
+        )
 
         val items = parser.parse(example, context).getOrNull()!!
 
@@ -157,7 +162,12 @@ class AiPromptBuilderTest {
     fun `example falls back to placeholders and still parses when there is no data`() {
         val empty = context.copy(accounts = emptyList(), categories = emptyList(), people = emptyList())
         val example = builder.build(empty).substringAfter("```json\n").substringBefore("\n```")
-        val parser = AiImportParser(Json { ignoreUnknownKeys = true; isLenient = true })
+        val parser = AiImportParser(
+            Json {
+                ignoreUnknownKeys = true
+                isLenient = true
+            }
+        )
 
         // unknown names are expected here (no accounts exist), but the structure must be readable
         val items = parser.parse(example, empty).getOrNull()!!

@@ -6,6 +6,7 @@ import com.ivy.data.DataObserver
 import com.ivy.data.db.dao.fake.FakeAccountDao
 import com.ivy.data.db.dao.fake.FakeBudgetDao
 import com.ivy.data.db.dao.fake.FakeCategoryDao
+import com.ivy.data.db.dao.fake.FakeCreditCardDao
 import com.ivy.data.db.dao.fake.FakeLoanDao
 import com.ivy.data.db.dao.fake.FakeLoanRecordDao
 import com.ivy.data.db.dao.fake.FakePlannedPaymentDao
@@ -13,6 +14,7 @@ import com.ivy.data.db.dao.fake.FakeSettingsDao
 import com.ivy.data.db.dao.fake.FakeTagAssociationDao
 import com.ivy.data.db.dao.fake.FakeTagDao
 import com.ivy.data.db.dao.fake.FakeTransactionDao
+import com.ivy.data.db.entity.CreditCardEntity
 import com.ivy.data.repository.AccountRepository
 import com.ivy.data.repository.CurrencyRepository
 import com.ivy.data.repository.fake.fakeRepositoryMemoFactory
@@ -35,7 +37,8 @@ class BackupDataUseCaseTest {
         loanDao: FakeLoanDao = FakeLoanDao(),
         loanRecordDao: FakeLoanRecordDao = FakeLoanRecordDao(),
         tagDao: FakeTagDao = FakeTagDao(),
-        tagAssociationDao: FakeTagAssociationDao = FakeTagAssociationDao()
+        tagAssociationDao: FakeTagAssociationDao = FakeTagAssociationDao(),
+        creditCardDao: FakeCreditCardDao = FakeCreditCardDao(),
     ): BackupDataUseCase {
         val accountMapper = AccountMapper(
             CurrencyRepository(
@@ -78,7 +81,9 @@ class BackupDataUseCaseTest {
             tagsReader = tagDao,
             tagsWriter = tagDao,
             tagAssociationReader = tagAssociationDao,
-            tagAssociationWriter = tagAssociationDao
+            tagAssociationWriter = tagAssociationDao,
+            creditCardReader = creditCardDao,
+            creditCardWriter = creditCardDao,
         )
     }
 
@@ -114,5 +119,61 @@ class BackupDataUseCaseTest {
     @Test
     fun `backup compatibility with 450 (150)`() = runTest {
         backupTestCase("450-150")
+    }
+
+    @Test
+    fun `credit cards survive export and re-import`() = runTest {
+        // given
+        val card = CreditCardEntity(
+            name = "Travel card",
+            network = "VISA",
+            creditLimit = 100_000.0,
+            safeSpendCap = 30_000.0,
+            statementBalance = 1_234.5,
+            statementEpochDay = 20_000,
+            statementDay = 5,
+            dueDay = 25,
+        )
+        val originalCards = FakeCreditCardDao().apply { save(card) }
+        val exportedJson = newBackupDataUseCase(creditCardDao = originalCards).generateJsonBackup()
+
+        // when
+        val freshCards = FakeCreditCardDao()
+        newBackupDataUseCase(creditCardDao = freshCards).importJson(exportedJson, onProgress = {})
+
+        // then
+        freshCards.findAll() shouldBe listOf(card)
+    }
+
+    @Test
+    fun `old backups without credit cards still import`() = runTest {
+        // given
+        val cards = FakeCreditCardDao()
+        val oldBackup = testResource("backups/450-150.json").readText(Charsets.UTF_16)
+
+        // when
+        val result = newBackupDataUseCase(creditCardDao = cards).importJson(oldBackup, onProgress = {})
+
+        // then
+        result.transactionsImported shouldBeGreaterThan 0
+        cards.findAll() shouldBe emptyList()
+    }
+
+    @Test
+    fun `a card from a v131 backup gets the v132 defaults`() = runTest {
+        // given: the credit card JSON written by v131 (no face / lastDigits / remindDaysBefore / capNudgeAt)
+        val json = KotlinxSerializationModule.provideJson()
+        val v131Card = """{"name":"Old card","network":"VISA","creditLimit":5000.0,"statementDay":5,"dueDay":25,""" +
+            """"id":"0b5c6a43-6f5e-4d38-9a5e-0f6f1b0f4b11"}"""
+
+        // when
+        val card = json.decodeFromString(CreditCardEntity.serializer(), v131Card)
+
+        // then
+        card.name shouldBe "Old card"
+        card.face shouldBe "OBSIDIAN"
+        card.remindDaysBefore shouldBe 3
+        card.lastDigits shouldBe null
+        card.capNudgeAt shouldBe null
     }
 }

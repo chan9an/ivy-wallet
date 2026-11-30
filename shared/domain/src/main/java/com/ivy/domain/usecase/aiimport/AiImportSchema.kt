@@ -9,12 +9,14 @@ import kotlinx.serialization.json.JsonElement
  * Amounts are [JsonElement]s so both `12.5` and `"12.50"` are accepted and parsed exactly.
  */
 @Serializable
+@Suppress("DataClassDefaultValues") // wire DTO: every key is optional in the AI's JSON
 internal data class AiImportPayloadDto(
     val version: Int? = null,
     val transactions: List<AiTransactionDto> = emptyList(),
 )
 
 @Serializable
+@Suppress("DataClassDefaultValues") // wire DTO: every key is optional in the AI's JSON
 internal data class AiTransactionDto(
     val type: String? = null,
     val account: String? = null,
@@ -29,6 +31,7 @@ internal data class AiTransactionDto(
 )
 
 @Serializable
+@Suppress("DataClassDefaultValues") // wire DTO: every key is optional in the AI's JSON
 internal data class AiSplitDto(
     val person: String? = null,
     val amount: JsonElement? = null,

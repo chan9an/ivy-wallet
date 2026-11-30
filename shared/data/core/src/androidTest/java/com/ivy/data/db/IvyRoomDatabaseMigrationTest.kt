@@ -9,6 +9,8 @@ import com.ivy.data.db.migration.Migration123to124_LoanIncludeDateTime
 import com.ivy.data.db.migration.Migration124to125_LoanEditDateTime
 import com.ivy.data.db.migration.Migration126to127_LoanRecordType
 import com.ivy.data.db.migration.Migration129to130_LoanIncludeNote
+import com.ivy.data.db.migration.Migration130to131_CreditCards
+import com.ivy.data.db.migration.Migration131to132_CreditCardFace
 import com.ivy.data.model.LoanType
 import io.kotest.matchers.shouldBe
 import org.junit.Rule
@@ -65,6 +67,59 @@ class IvyRoomDatabaseMigrationTest {
             getString(0) shouldBe "Loan 1"
             getDouble(1) shouldBe 123.50
             getString(2) shouldBe LoanType.BORROW.name
+        }
+        newDb.close()
+    }
+
+    @Test
+    fun migrate130to131_CreditCards() {
+        // given: a v130 DB with a loan, which must survive untouched
+        helper.createDatabase(TestDb, 130).apply {
+            execSQL(
+                "INSERT INTO loans (name, amount, type, color, orderNum, isSynced, isDeleted, id) " +
+                    "VALUES ('Loan 1', 10.0, 'LEND', 0, 0.0, 0, 0, '${UUID.randomUUID()}')"
+            )
+            close()
+        }
+
+        // when
+        val newDb = helper.runMigrationsAndValidate(TestDb, 131, true, Migration130to131_CreditCards())
+
+        // then
+        newDb.query("SELECT COUNT(*) FROM credit_cards").apply {
+            moveToFirst() shouldBe true
+            getInt(0) shouldBe 0
+        }
+        newDb.query("SELECT name FROM loans").apply {
+            moveToFirst() shouldBe true
+            getString(0) shouldBe "Loan 1"
+        }
+        newDb.close()
+    }
+
+    @Test
+    fun migrate131to132_CreditCardFace() {
+        // given: a v131 card without the new columns
+        helper.createDatabase(TestDb, 131).apply {
+            execSQL(
+                "INSERT INTO credit_cards (name, network, creditLimit, statementBalance, statementDay, dueDay, " +
+                    "remindersEnabled, color, orderNum, id) " +
+                    "VALUES ('Millennia', 'VISA', 100000.0, 0.0, 5, 25, 1, 0, 0.0, '${UUID.randomUUID()}')"
+            )
+            close()
+        }
+
+        // when
+        val newDb = helper.runMigrationsAndValidate(TestDb, 132, true, Migration131to132_CreditCardFace())
+
+        // then: the card keeps its data and gets the defaults
+        newDb.query("SELECT name, face, remindDaysBefore, lastDigits, capNudgeAt FROM credit_cards").apply {
+            moveToFirst() shouldBe true
+            getString(0) shouldBe "Millennia"
+            getString(1) shouldBe "OBSIDIAN"
+            getInt(2) shouldBe 3
+            isNull(3) shouldBe true
+            isNull(4) shouldBe true
         }
         newDb.close()
     }

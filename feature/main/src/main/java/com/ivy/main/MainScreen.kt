@@ -68,51 +68,54 @@ private fun BoxWithConstraintsScope.UI(
     var accountModalData: AccountModalData? by remember { mutableStateOf(null) }
 
     val nav = navigation()
-    BottomBar(
-        tab = tab,
-        selectTab = selectTab,
+    // Home has the floating Neo dock; the legacy bar stays on Accounts (add account, back to Home).
+    if (tab == MainTab.ACCOUNTS) {
+        BottomBar(
+            tab = tab,
+            selectTab = selectTab,
 
-        onAddIncome = {
-            nav.navigateTo(
-                EditTransactionScreen(
-                    initialTransactionId = null,
-                    type = TransactionType.INCOME
+            onAddIncome = {
+                nav.navigateTo(
+                    EditTransactionScreen(
+                        initialTransactionId = null,
+                        type = TransactionType.INCOME
+                    )
                 )
-            )
-        },
-        onAddExpense = {
-            nav.navigateTo(
-                EditTransactionScreen(
-                    initialTransactionId = null,
-                    type = TransactionType.EXPENSE
+            },
+            onAddExpense = {
+                nav.navigateTo(
+                    EditTransactionScreen(
+                        initialTransactionId = null,
+                        type = TransactionType.EXPENSE
+                    )
                 )
-            )
-        },
-        onAddTransfer = {
-            nav.navigateTo(
-                EditTransactionScreen(
-                    initialTransactionId = null,
-                    type = TransactionType.TRANSFER
+            },
+            onAddTransfer = {
+                nav.navigateTo(
+                    EditTransactionScreen(
+                        initialTransactionId = null,
+                        type = TransactionType.TRANSFER
+                    )
                 )
-            )
-        },
-        onAddPlannedPayment = {
-            nav.navigateTo(
-                EditPlannedScreen(
-                    type = TransactionType.EXPENSE,
-                    plannedPaymentRuleId = null
+            },
+            onAddPlannedPayment = {
+                nav.navigateTo(
+                    EditPlannedScreen(
+                        type = TransactionType.EXPENSE,
+                        plannedPaymentRuleId = null
+                    )
                 )
-            )
-        },
+            },
 
-        showAddAccountModal = {
-            accountModalData = AccountModalData(
-                account = null,
-                balance = 0.0,
-                baseCurrency = baseCurrency
-            )
-        }
-    )
+            showAddAccountModal = {
+                accountModalData = AccountModalData(
+                    account = null,
+                    balance = 0.0,
+                    baseCurrency = baseCurrency
+                )
+            }
+        )
+    }
 
     AccountModal(
         modal = accountModalData,

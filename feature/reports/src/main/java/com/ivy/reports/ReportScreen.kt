@@ -2,31 +2,45 @@ package com.ivy.reports
 
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraintsScope
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.systemBarsPadding
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.ivy.base.legacy.Theme
+import com.ivy.base.legacy.Transaction
 import com.ivy.base.legacy.stringRes
 import com.ivy.base.model.TransactionType
 import com.ivy.data.model.Category
@@ -34,43 +48,63 @@ import com.ivy.data.model.CategoryId
 import com.ivy.data.model.primitive.ColorInt
 import com.ivy.data.model.primitive.IconAsset
 import com.ivy.data.model.primitive.NotBlankTrimmedString
-import com.ivy.design.l0_system.UI
-import com.ivy.design.l0_system.style
+import com.ivy.design.api.LocalTimeConverter
 import com.ivy.legacy.IvyWalletPreview
 import com.ivy.legacy.data.AppBaseData
 import com.ivy.legacy.data.LegacyDueSection
 import com.ivy.legacy.datamodel.Account
-import com.ivy.legacy.ui.component.IncomeExpensesCards
-import com.ivy.legacy.ui.component.transaction.TransactionsDividerLine
-import com.ivy.legacy.ui.component.transaction.transactions
+import com.ivy.legacy.ui.component.transaction.neoTransactions
 import com.ivy.legacy.utils.clickableNoIndication
 import com.ivy.legacy.utils.rememberInteractionSource
 import com.ivy.navigation.PieChartStatisticScreen
 import com.ivy.navigation.ReportScreen
 import com.ivy.navigation.navigation
+import com.ivy.navigation.openDockTab
 import com.ivy.ui.R
+import com.ivy.ui.haptics.HapticKind
+import com.ivy.ui.haptics.hapticOnClick
+import com.ivy.ui.neo.Neo
+import com.ivy.ui.neo.NeoShapes
+import com.ivy.ui.neo.NeoSpace
+import com.ivy.ui.neo.NeoStroke
+import com.ivy.ui.neo.NeoTheme
+import com.ivy.ui.neo.components.DayMinorTicks
+import com.ivy.ui.neo.components.DaySpacing
+import com.ivy.ui.neo.components.DockTab
+import com.ivy.ui.neo.components.DotMatrixBar
+import com.ivy.ui.neo.components.DotMatrixColumns
+import com.ivy.ui.neo.components.HeroVeilSquares
+import com.ivy.ui.neo.components.NeoButton
+import com.ivy.ui.neo.components.NeoCard
+import com.ivy.ui.neo.components.NeoEmptyState
+import com.ivy.ui.neo.components.NeoIconButton
+import com.ivy.ui.neo.components.NeoLabel
+import com.ivy.ui.neo.components.NeoMath
+import com.ivy.ui.neo.components.NeoTopBar
+import com.ivy.ui.neo.components.PillDock
+import com.ivy.ui.neo.components.RockerSwitch
+import com.ivy.ui.neo.components.SegmentedPill
+import com.ivy.ui.neo.components.StepAmount
+import com.ivy.ui.neo.components.VernierScrubber
+import com.ivy.ui.neo.components.WeekMinorTicks
+import com.ivy.ui.neo.components.WeekSpacing
+import com.ivy.ui.neo.neoHeading
 import com.ivy.ui.rememberScrollPositionListState
 import com.ivy.wallet.domain.pure.data.IncomeExpensePair
-import com.ivy.wallet.ui.theme.Gray
 import com.ivy.wallet.ui.theme.Green
 import com.ivy.wallet.ui.theme.GreenDark
 import com.ivy.wallet.ui.theme.GreenLight
 import com.ivy.wallet.ui.theme.IvyDark
-import com.ivy.wallet.ui.theme.Orange
 import com.ivy.wallet.ui.theme.Purple1Dark
 import com.ivy.wallet.ui.theme.Red3Light
-import com.ivy.wallet.ui.theme.components.BackButtonType
-import com.ivy.wallet.ui.theme.components.BalanceRow
-import com.ivy.wallet.ui.theme.components.CircleButtonFilled
-import com.ivy.wallet.ui.theme.components.IvyButton
-import com.ivy.wallet.ui.theme.components.IvyCheckboxWithText
-import com.ivy.wallet.ui.theme.components.IvyIcon
-import com.ivy.wallet.ui.theme.components.IvyOutlinedButton
-import com.ivy.wallet.ui.theme.components.IvyToolbar
-import com.ivy.wallet.ui.theme.pureBlur
+import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
+import java.math.BigDecimal
+import java.time.format.DateTimeFormatter
+import java.util.Locale
 import java.util.UUID
+import kotlin.math.roundToInt
 
 @ExperimentalFoundationApi
 @Composable
@@ -86,204 +120,190 @@ fun BoxWithConstraintsScope.ReportScreen(
     )
 }
 
+/**
+ * Neo-Hardware Reports: D/W switch, a dark readout for the selected day/week, dot-matrix spend columns and a
+ * vernier scrubber that share one selected index, a 3-cell summary, category bars and the filtered
+ * transactions. Everything comes from [ReportScreenState]; the ViewModel is unchanged.
+ */
+@Suppress("LongMethod")
 @ExperimentalFoundationApi
 @Composable
 private fun BoxWithConstraintsScope.UI(
     state: ReportScreenState = ReportScreenState(),
     onEventHandler: (ReportScreenEvent) -> Unit = {}
 ) {
-    val legacyTransactions = state.transactions
     val nav = navigation()
     val context = LocalContext.current
-
     val listState = rememberScrollPositionListState(key = "reports")
+    val prefix = NeoMath.currencySymbol(state.baseCurrency)
 
-    if (state.loading) {
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .zIndex(1000f)
-                .background(pureBlur())
-                .clickableNoIndication(rememberInteractionSource()) {
-                    // consume clicks
-                },
-            contentAlignment = Alignment.Center
-        ) {
-            Text(
-                text = stringResource(R.string.generating_report),
-                style = UI.typo.b1.style(
-                    fontWeight = FontWeight.ExtraBold,
-                    color = Orange
-                )
-            )
-        }
-    }
-
-    LazyColumn(
+    Box(
         modifier = Modifier
             .fillMaxSize()
-            .systemBarsPadding(),
-        state = listState
+            .background(Neo.colors.canvas)
     ) {
-        stickyHeader {
-            Toolbar(
-                onExport = {
-                    onEventHandler.invoke(ReportScreenEvent.OnExport(context = context))
-                },
-                onFilter = {
-                    onEventHandler.invoke(
-                        ReportScreenEvent.OnFilterOverlayVisible(
-                            filterOverlayVisible = true
-                        )
+        LazyColumn(
+            modifier = Modifier
+                .fillMaxSize()
+                .statusBarsPadding(),
+            state = listState,
+            contentPadding = PaddingValues(bottom = DockClearance),
+        ) {
+            item {
+                NeoTopBar(
+                    title = stringResource(R.string.reports),
+                    modifier = Modifier.padding(horizontal = NeoSpace.Screen),
+                ) {
+                    NeoIconButton(
+                        contentDescription = stringResource(R.string.export),
+                        onClick = { onEventHandler(ReportScreenEvent.OnExport(context = context)) },
+                        icon = R.drawable.ic_export_csv_no_padding,
+                    )
+                    NeoIconButton(
+                        contentDescription = stringResource(R.string.reports_filter),
+                        onClick = {
+                            onEventHandler(ReportScreenEvent.OnFilterOverlayVisible(filterOverlayVisible = true))
+                        },
+                        icon = R.drawable.ic_filter_xs,
                     )
                 }
-            )
-        }
+            }
 
-        item {
-            Text(
-                modifier = Modifier.padding(
-                    start = 32.dp
-                ),
-                text = stringResource(R.string.reports),
-                style = UI.typo.h2.style(
-                    fontWeight = FontWeight.ExtraBold
-                )
-            )
-
-            Spacer(Modifier.height(8.dp))
-
-            BalanceRow(
-                modifier = Modifier
-                    .padding(start = 32.dp),
-                textColor = UI.colors.pureInverse,
-                currency = state.baseCurrency,
-                balance = state.balance,
-                balanceAmountPrefix = when {
-                    state.balance > 0 -> "+"
-                    else -> null
-                }
-            )
-
-            Spacer(Modifier.height(20.dp))
-
-            IncomeExpensesCards(
-                history = state.history,
-                currency = state.baseCurrency,
-                income = state.income,
-                expenses = state.expenses,
-                hasAddButtons = false,
-                itemColor = UI.colors.pure,
-                incomeHeaderCardClicked = {
-                    if (state.transactions.isNotEmpty()) {
-                        nav.navigateTo(
-                            PieChartStatisticScreen(
-                                type = TransactionType.INCOME,
-                                transactions = legacyTransactions.toImmutableList(),
-                                accountList = state.accountIdFilters,
-                                treatTransfersAsIncomeExpense = state.treatTransfersAsIncExp
-                            )
-                        )
-                    }
-                },
-                expenseHeaderCardClicked = {
-                    if (state.transactions.isNotEmpty()) {
-                        nav.navigateTo(
-                            PieChartStatisticScreen(
-                                type = TransactionType.EXPENSE,
-                                transactions = legacyTransactions.toImmutableList(),
-                                accountList = state.accountIdFilters,
-                                treatTransfersAsIncomeExpense = state.treatTransfersAsIncExp
-                            )
-                        )
-                    }
-                }
-            )
-
-            if (state.showTransfersAsIncExpCheckbox) {
-                IvyCheckboxWithText(
-                    modifier = Modifier
-                        .padding(16.dp),
-                    text = stringResource(R.string.transfers_as_income_expense),
-                    checked = state.treatTransfersAsIncExp
-                ) {
-                    onEventHandler.invoke(
-                        ReportScreenEvent.OnTreatTransfersAsIncomeExpense(
-                            transfersAsIncomeExpense = it
-                        )
+            if (state.filter == null) {
+                item {
+                    NoFilterEmptyState(
+                        setFilterOverlayVisible = {
+                            onEventHandler(ReportScreenEvent.OnFilterOverlayVisible(filterOverlayVisible = it))
+                        }
                     )
                 }
             } else {
-                Spacer(Modifier.height(32.dp))
+                item {
+                    SpendExplorer(
+                        transactions = state.transactions,
+                        prefix = prefix,
+                        modifier = Modifier.padding(horizontal = NeoSpace.Screen),
+                    )
+                }
+                item {
+                    Summary(
+                        state = state,
+                        prefix = prefix,
+                        onIncomeClick = {
+                            if (state.transactions.isNotEmpty()) {
+                                nav.navigateTo(
+                                    PieChartStatisticScreen(
+                                        type = TransactionType.INCOME,
+                                        transactions = state.transactions.toImmutableList(),
+                                        accountList = state.accountIdFilters,
+                                        treatTransfersAsIncomeExpense = state.treatTransfersAsIncExp
+                                    )
+                                )
+                            }
+                        },
+                        onExpensesClick = {
+                            if (state.transactions.isNotEmpty()) {
+                                nav.navigateTo(
+                                    PieChartStatisticScreen(
+                                        type = TransactionType.EXPENSE,
+                                        transactions = state.transactions.toImmutableList(),
+                                        accountList = state.accountIdFilters,
+                                        treatTransfersAsIncomeExpense = state.treatTransfersAsIncExp
+                                    )
+                                )
+                            }
+                        },
+                        modifier = Modifier.padding(horizontal = NeoSpace.Screen, vertical = NeoSpace.X4),
+                    )
+                }
+                if (state.showTransfersAsIncExpCheckbox) {
+                    item {
+                        Row(
+                            modifier = Modifier.padding(horizontal = NeoSpace.Screen),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(
+                                text = stringResource(R.string.transfers_as_income_expense),
+                                style = Neo.type.bodyMedium.copy(color = Neo.colors.text),
+                                modifier = Modifier.weight(1f),
+                            )
+                            RockerSwitch(
+                                checked = state.treatTransfersAsIncExp,
+                                onCheckedChange = {
+                                    onEventHandler(
+                                        ReportScreenEvent.OnTreatTransfersAsIncomeExpense(transfersAsIncomeExpense = it)
+                                    )
+                                },
+                            )
+                        }
+                    }
+                }
+                item {
+                    CategoryBars(
+                        transactions = state.transactions,
+                        categories = state.categories,
+                        prefix = prefix,
+                        modifier = Modifier.padding(horizontal = NeoSpace.Screen),
+                    )
+                }
+                neoTransactions(
+                    baseData = AppBaseData(
+                        baseCurrency = state.baseCurrency,
+                        categories = state.categories,
+                        accounts = state.accounts,
+                    ),
+                    upcoming = LegacyDueSection(
+                        trns = state.upcomingTransactions,
+                        stats = IncomeExpensePair(
+                            income = state.upcomingIncome.toBigDecimal(),
+                            expense = state.upcomingExpenses.toBigDecimal()
+                        ),
+                        expanded = state.upcomingExpanded
+                    ),
+                    setUpcomingExpanded = {
+                        onEventHandler(ReportScreenEvent.OnUpcomingExpanded(upcomingExpanded = it))
+                    },
+                    overdue = LegacyDueSection(
+                        trns = state.overdueTransactions,
+                        stats = IncomeExpensePair(
+                            income = state.overdueIncome.toBigDecimal(),
+                            expense = state.overdueExpenses.toBigDecimal()
+                        ),
+                        expanded = state.overdueExpanded
+                    ),
+                    setOverdueExpanded = {
+                        onEventHandler(ReportScreenEvent.OnOverdueExpanded(overdueExpanded = it))
+                    },
+                    history = state.history,
+                    onPayOrGet = { onEventHandler(ReportScreenEvent.OnPayOrGetLegacy(transaction = it)) },
+                    onSkipTransaction = { onEventHandler(ReportScreenEvent.SkipTransactionLegacy(transaction = it)) },
+                    onSkipAllTransactions = {
+                        onEventHandler(ReportScreenEvent.SkipTransactionsLegacy(transactions = it))
+                    },
+                    emptyStateTitle = stringRes(R.string.no_transactions),
+                    emptyStateText = stringRes(R.string.no_transactions_for_your_filter),
+                )
             }
-
-            TransactionsDividerLine(
-                paddingHorizontal = 0.dp
-            )
-
-            Spacer(Modifier.height(4.dp))
         }
 
-        if (state.filter != null) {
-            transactions(
-                baseData = AppBaseData(
-                    baseCurrency = state.baseCurrency,
-                    categories = state.categories,
-                    accounts = state.accounts,
-                ),
+        PillDock(
+            selected = DockTab.REPORTS,
+            onSelect = { nav.openDockTab(it) },
+            modifier = Modifier.align(Alignment.BottomCenter),
+        )
 
-                upcoming = LegacyDueSection(
-                    trns = state.upcomingTransactions,
-                    stats = IncomeExpensePair(
-                        income = state.upcomingIncome.toBigDecimal(),
-                        expense = state.upcomingExpenses.toBigDecimal()
-                    ),
-                    expanded = state.upcomingExpanded
-                ),
-
-                setUpcomingExpanded = {
-                    onEventHandler.invoke(ReportScreenEvent.OnUpcomingExpanded(upcomingExpanded = it))
-                },
-
-                overdue = LegacyDueSection(
-                    trns = state.overdueTransactions,
-                    stats = IncomeExpensePair(
-                        income = state.overdueIncome.toBigDecimal(),
-                        expense = state.overdueExpenses.toBigDecimal()
-                    ),
-                    expanded = state.overdueExpanded
-                ),
-                setOverdueExpanded = {
-                    onEventHandler.invoke(ReportScreenEvent.OnOverdueExpanded(overdueExpanded = it))
-                },
-
-                history = state.history,
-                lastItemSpacer = 48.dp,
-
-                onPayOrGet = {
-                    onEventHandler.invoke(ReportScreenEvent.OnPayOrGetLegacy(transaction = it))
-                },
-                emptyStateTitle = stringRes(R.string.no_transactions),
-                emptyStateText = stringRes(R.string.no_transactions_for_your_filter),
-                shouldShowAccountSpecificColorInTransactions = state.showAccountColorsInTransactions,
-                onSkipTransaction = {
-                    onEventHandler.invoke(ReportScreenEvent.SkipTransactionLegacy(transaction = it))
-                },
-                onSkipAllTransactions = {
-                    onEventHandler.invoke(ReportScreenEvent.SkipTransactionsLegacy(transactions = it))
-                }
-            )
-        } else {
-            item {
-                NoFilterEmptyState(
-                    setFilterOverlayVisible = {
-                        onEventHandler.invoke(
-                            ReportScreenEvent.OnFilterOverlayVisible(
-                                filterOverlayVisible = it
-                            )
-                        )
-                    }
-                )
+        if (state.loading) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .zIndex(LoadingZ)
+                    .background(Neo.colors.canvas.copy(alpha = LoadingScrimAlpha))
+                    .clickableNoIndication(rememberInteractionSource()) {
+                        // consume clicks
+                    },
+                contentAlignment = Alignment.Center
+            ) {
+                NeoLabel(stringResource(R.string.generating_report), color = Neo.colors.text)
             }
         }
     }
@@ -296,19 +316,253 @@ private fun BoxWithConstraintsScope.UI(
         filter = state.filter,
         allTags = state.allTags,
         onClose = {
-            onEventHandler.invoke(
-                ReportScreenEvent.OnFilterOverlayVisible(
-                    filterOverlayVisible = false
-                )
-            )
+            onEventHandler(ReportScreenEvent.OnFilterOverlayVisible(filterOverlayVisible = false))
         },
         onSetFilter = {
-            onEventHandler.invoke(ReportScreenEvent.OnFilter(filter = it))
+            onEventHandler(ReportScreenEvent.OnFilter(filter = it))
         },
         onTagSearch = {
-            onEventHandler.invoke(ReportScreenEvent.OnTagSearch(data = it))
+            onEventHandler(ReportScreenEvent.OnTagSearch(data = it))
         }
     )
+}
+
+/** D/W switch, readout card, dot columns and vernier — all driven by one selected index. */
+@Suppress("LongMethod")
+@Composable
+private fun SpendExplorer(
+    transactions: ImmutableList<Transaction>,
+    prefix: String,
+    modifier: Modifier = Modifier,
+) {
+    val timeConverter = LocalTimeConverter.current
+    var mode by rememberSaveable { mutableStateOf(BucketMode.DAY) }
+    val buckets = remember(transactions, mode) {
+        ReportBuckets.build(transactions, mode) { with(timeConverter) { it.toLocalDateTime().toLocalDate() } }
+    }
+    var position by rememberSaveable(mode, buckets.size) {
+        mutableFloatStateOf((buckets.size - 1).coerceAtLeast(0).toFloat())
+    }
+    if (buckets.isEmpty()) return
+    val selected = NeoMath.vernierSnap(position, buckets.size)
+    val bucket = buckets[selected]
+    val windowSize = if (mode == BucketMode.DAY) DayWindow else WeekWindow
+    val windowStart = ReportBuckets.windowStart(selected, buckets.size, windowSize)
+    val window = buckets.subList(windowStart, (windowStart + windowSize).coerceAtMost(buckets.size))
+    val windowLabels = window.map { bucketLabel(it, mode) }
+    val colors = Neo.colors
+
+    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(NeoSpace.X4)) {
+        SegmentedPill(
+            options = persistentListOf(stringResource(R.string.reports_day), stringResource(R.string.reports_week)),
+            selected = mode.ordinal,
+            onSelect = { mode = BucketMode.entries[it] },
+            modifier = Modifier.fillMaxWidth(),
+        )
+
+        // dark readout card
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(NeoShapes.Hero)
+                .background(colors.hero, NeoShapes.Hero)
+                .border(NeoStroke.Hairline, colors.onDarkHairline, NeoShapes.Hero)
+                .padding(NeoSpace.X5),
+            verticalArrangement = Arrangement.spacedBy(NeoSpace.X2),
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                NeoLabel(bucketLabel(bucket, mode), color = colors.onDarkMuted, modifier = Modifier.weight(1f))
+                ReadoutStep("‹", stringResource(R.string.reports_previous), enabled = selected > 0) {
+                    position = (selected - 1).toFloat()
+                }
+                ReadoutStep("›", stringResource(R.string.reports_next), enabled = selected < buckets.size - 1) {
+                    position = (selected + 1).toFloat()
+                }
+            }
+            NeoLabel(stringResource(R.string.reports_spent), color = colors.onDarkMuted)
+            StepAmount(
+                amount = bucket.expense,
+                size = Neo.type.title.fontSize,
+                color = colors.onDarkText,
+                decimalsColor = colors.onDarkMuted,
+                prefix = prefix,
+                veilSquares = HeroVeilSquares,
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(NeoSpace.X4)) {
+                Column {
+                    NeoLabel(stringResource(R.string.reports_balance_after), color = colors.onDarkMuted)
+                    StepAmount(
+                        amount = bucket.balanceAfter,
+                        color = if (bucket.balanceAfter.signum() < 0) colors.onDarkOutflow else colors.onDarkInflow,
+                        decimalsColor = colors.onDarkMuted,
+                        prefix = prefix,
+                        signed = true,
+                    )
+                }
+                ReportBuckets.vsAverage(bucket, buckets)?.let { delta ->
+                    Column {
+                        NeoLabel(" ", color = colors.onDarkMuted)
+                        Text(
+                            text = stringResource(
+                                R.string.reports_vs_average,
+                                (if (delta > 0) "+" else "") + "${(delta * PercentFactor).roundToInt()}%",
+                            ),
+                            style = Neo.type.bodyMedium.copy(color = colors.onDarkText),
+                        )
+                    }
+                }
+            }
+        }
+
+        DotMatrixColumns(
+            values = window.map { it.expense }.toImmutableList(),
+            unit = if (mode == BucketMode.DAY) DayUnit else WeekUnit,
+            selectedIndex = selected - windowStart,
+            onSelect = { position = (windowStart + it).toFloat() },
+            dotsPerRow = if (mode == BucketMode.DAY) 1 else WeekDotsPerRow,
+            columnLabel = { windowLabels[it] },
+        )
+        VernierScrubber(
+            position = position,
+            count = buckets.size,
+            onPositionChange = { position = it },
+            spacing = if (mode == BucketMode.DAY) DaySpacing else WeekSpacing,
+            minorTicks = if (mode == BucketMode.DAY) DayMinorTicks else WeekMinorTicks,
+            fadeColor = colors.canvas,
+            label = { buckets[it].start.format(if (mode == BucketMode.DAY) DayTick else WeekTick) },
+        )
+    }
+}
+
+@Composable
+private fun ReadoutStep(glyph: String, description: String, enabled: Boolean, onClick: () -> Unit) {
+    Box(
+        modifier = Modifier
+            .size(NeoStroke.MinTouch)
+            .clip(CircleShape)
+            .border(NeoStroke.Hairline, Neo.colors.onDarkHairline, CircleShape)
+            .clickable(enabled = enabled, role = Role.Button, onClick = hapticOnClick(HapticKind.TICK, onClick))
+            .semantics { contentDescription = description },
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            text = glyph,
+            style = Neo.type.section.copy(color = if (enabled) Neo.colors.onDarkText else Neo.colors.onDarkMuted),
+        )
+    }
+}
+
+@Composable
+private fun bucketLabel(bucket: ReportBucket, mode: BucketMode): String = when (mode) {
+    BucketMode.DAY -> bucket.start.format(ReadoutDay)
+    BucketMode.WEEK -> stringResource(R.string.reports_week_of, bucket.start.format(ReadoutWeek))
+}
+
+/** Income / Expenses / Net for the whole filter. */
+@Composable
+private fun Summary(
+    state: ReportScreenState,
+    prefix: String,
+    onIncomeClick: () -> Unit,
+    onExpensesClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Row(modifier = modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(NeoSpace.X2)) {
+        SummaryCell(
+            stringResource(R.string.income),
+            state.income.toBigDecimal(),
+            prefix,
+            Neo.colors.inflow,
+            onIncomeClick,
+            Modifier.weight(1f)
+        )
+        SummaryCell(
+            stringResource(R.string.expenses),
+            state.expenses.toBigDecimal(),
+            prefix,
+            Neo.colors.outflow,
+            onExpensesClick,
+            Modifier.weight(1f)
+        )
+        SummaryCell(
+            label = stringResource(R.string.reports_net),
+            amount = state.balance.toBigDecimal(),
+            prefix = prefix,
+            color = Neo.colors.text,
+            onClick = null,
+            modifier = Modifier.weight(1f),
+        )
+    }
+}
+
+@Suppress("LongParameterList")
+@Composable
+private fun SummaryCell(
+    label: String,
+    amount: BigDecimal,
+    prefix: String,
+    color: Color,
+    onClick: (() -> Unit)?,
+    modifier: Modifier = Modifier,
+) {
+    Column(
+        modifier = modifier
+            .clip(NeoShapes.Row)
+            .background(Neo.colors.surface, NeoShapes.Row)
+            .border(NeoStroke.Hairline, Neo.colors.hairline, NeoShapes.Row)
+            .then(
+                if (onClick != null) {
+                    Modifier.clickable(role = Role.Button, onClick = hapticOnClick(HapticKind.CLICK, onClick))
+                } else {
+                    Modifier
+                }
+            )
+            .padding(NeoSpace.X3),
+    ) {
+        NeoLabel(label)
+        StepAmount(amount = amount, color = color, prefix = prefix, size = Neo.type.caption.fontSize * CellAmountScale)
+    }
+}
+
+/** Largest expense categories with 34-dot bars relative to the top one. */
+@Composable
+private fun CategoryBars(
+    transactions: ImmutableList<Transaction>,
+    categories: ImmutableList<Category>,
+    prefix: String,
+    modifier: Modifier = Modifier,
+) {
+    val spend = remember(transactions) { ReportBuckets.categorySpend(transactions) }
+    if (spend.isEmpty()) return
+    val max = spend.first().amount
+    val uncategorized = stringResource(R.string.reports_uncategorized)
+    NeoCard(modifier = modifier) {
+        Text(
+            text = neoHeading(stringResource(R.string.reports_top_categories)),
+            style = Neo.type.section.copy(color = Neo.colors.text),
+        )
+        spend.forEach { item ->
+            val name = categories.firstOrNull { it.id.value == item.category }?.name?.value ?: uncategorized
+            Column(verticalArrangement = Arrangement.spacedBy(NeoSpace.X1)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        text = name,
+                        style = Neo.type.bodyMedium.copy(color = Neo.colors.text),
+                        modifier = Modifier.weight(1f),
+                        maxLines = 1,
+                    )
+                    StepAmount(amount = item.amount, prefix = prefix)
+                }
+                DotMatrixBar(
+                    fraction = if (max.signum() == 0) 0f else item.amount.toFloat() / max.toFloat(),
+                    columns = CategoryDots,
+                    rows = 1,
+                    dot = CategoryDot,
+                    gap = CategoryGap,
+                )
+            }
+        }
+    }
 }
 
 @Composable
@@ -316,89 +570,38 @@ private fun NoFilterEmptyState(
     setFilterOverlayVisible: (Boolean) -> Unit
 ) {
     Column(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalAlignment = Alignment.CenterHorizontally
+        modifier = Modifier.padding(NeoSpace.Screen),
+        verticalArrangement = Arrangement.spacedBy(NeoSpace.X4),
     ) {
-        Spacer(Modifier.height(16.dp))
-
-        IvyIcon(
-            icon = R.drawable.ic_filter_l,
-            tint = Gray
-        )
-
-        Spacer(Modifier.height(8.dp))
-
-        Text(
-            text = stringResource(R.string.no_filter),
-            style = UI.typo.b1.style(
-                color = Gray,
-                fontWeight = FontWeight.ExtraBold
-            )
-        )
-
-        Spacer(Modifier.height(8.dp))
-
-        Text(
-            modifier = Modifier.padding(horizontal = 32.dp),
+        NeoEmptyState(
+            title = stringResource(R.string.no_filter),
             text = stringResource(R.string.invalid_filter_warning),
-            style = UI.typo.b2.style(
-                color = Gray,
-                fontWeight = FontWeight.Medium,
-                textAlign = TextAlign.Center
-            )
         )
-
-        Spacer(Modifier.height(32.dp))
-
-        IvyButton(
-            iconStart = R.drawable.ic_filter_xs,
-            text = stringResource(R.string.set_filter)
-        ) {
-            setFilterOverlayVisible(true)
-        }
-
-        Spacer(Modifier.height(96.dp))
+        NeoButton(
+            text = stringResource(R.string.set_filter),
+            onClick = { setFilterOverlayVisible(true) },
+            modifier = Modifier.fillMaxWidth(),
+        )
     }
 }
 
-@Composable
-private fun Toolbar(
-    onExport: () -> Unit,
-    onFilter: () -> Unit
-) {
-    val nav = navigation()
-    IvyToolbar(
-        backButtonType = BackButtonType.CLOSE,
-        onBack = {
-            nav.back()
-        }
-    ) {
-        Spacer(Modifier.weight(1f))
-
-        // Export CSV
-        IvyOutlinedButton(
-            text = stringResource(R.string.export),
-            iconTint = Green,
-            textColor = Green,
-            solidBackground = true,
-            padding = 8.dp,
-            iconStart = R.drawable.ic_export_csv
-        ) {
-            onExport()
-        }
-
-        Spacer(Modifier.width(16.dp))
-
-        // Filter
-        CircleButtonFilled(
-            icon = R.drawable.ic_filter_xs
-        ) {
-            onFilter()
-        }
-
-        Spacer(Modifier.width(24.dp))
-    }
-}
+private val DockClearance = 140.dp
+private const val LoadingZ = 1000f
+private const val LoadingScrimAlpha = 0.85f
+private const val DayWindow = 14
+private const val WeekWindow = 8
+private const val WeekDotsPerRow = 4
+private const val PercentFactor = 100
+private const val CategoryDots = 34
+private const val CellAmountScale = 1.15f
+private val CategoryDot = 5.dp
+private val CategoryGap = 3.dp
+private val DayUnit = BigDecimal(500)
+private val WeekUnit = BigDecimal(1000)
+private val ReadoutDay: DateTimeFormatter = DateTimeFormatter.ofPattern("EEE · d MMM yyyy", Locale.getDefault())
+private val ReadoutWeek: DateTimeFormatter = DateTimeFormatter.ofPattern("d MMM", Locale.getDefault())
+private val DayTick: DateTimeFormatter = DateTimeFormatter.ofPattern("d", Locale.getDefault())
+private val WeekTick: DateTimeFormatter = DateTimeFormatter.ofPattern("d/M", Locale.getDefault())
 
 @ExperimentalFoundationApi
 @Preview
@@ -457,8 +660,24 @@ private fun Preview(theme: Theme = Theme.LIGHT) {
             ),
         )
 
-        UI(state = state)
+        NeoTheme(
+            darkTheme = theme == Theme.DARK
+        ) { UI(state = state.copy(transactions = previewTransactions(acc1, cat1))) }
     }
+}
+
+@Suppress("MagicNumber")
+private fun previewTransactions(account: Account, category: Category): ImmutableList<Transaction> {
+    val start = java.time.LocalDate.of(2026, 11, 1)
+    return (0 until 20).map { day ->
+        Transaction(
+            accountId = account.id,
+            type = if (day % 9 == 0) TransactionType.INCOME else TransactionType.EXPENSE,
+            amount = BigDecimal(if (day % 9 == 0) 25_000 else 300 + (day * 377) % 4_200),
+            dateTime = start.plusDays(day.toLong()).atTime(12, 0).toInstant(java.time.ZoneOffset.UTC),
+            categoryId = if (day % 3 == 0) null else category.id.value,
+        )
+    }.toImmutableList()
 }
 
 @ExperimentalFoundationApi
@@ -520,7 +739,7 @@ private fun Preview_NO_FILTER(theme: Theme = Theme.LIGHT) {
             ),
         )
 
-        UI(state = state)
+        NeoTheme(darkTheme = theme == Theme.DARK) { UI(state = state) }
     }
 }
 

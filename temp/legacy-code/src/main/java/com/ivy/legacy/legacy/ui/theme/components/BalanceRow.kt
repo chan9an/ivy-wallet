@@ -22,6 +22,8 @@ import com.ivy.legacy.IvyWalletComponentPreview
 import com.ivy.legacy.utils.format
 import com.ivy.legacy.utils.shortenAmount
 import com.ivy.legacy.utils.shouldShortAmount
+import com.ivy.ui.privacy.LocalPrivacyMode
+import com.ivy.ui.privacy.PrivacyMask
 
 @Deprecated("Old design system. Use `:ivy-design` and Material3")
 @Composable
@@ -97,6 +99,7 @@ fun BalanceRow(
     shortenBigNumbers: Boolean = false,
     doubleRowDisplay: Boolean = false,
 ) {
+    val privacyMode = LocalPrivacyMode.current
     val shortAmount = shortenBigNumbers && shouldShortAmount(balance)
     val integerPartFormatted = if (shortAmount) {
         shortenAmount(balance)
@@ -123,6 +126,7 @@ fun BalanceRow(
 
             if (!doubleRowDisplay) {
                 val balanceText = when {
+                    privacyMode -> PrivacyMask
                     hiddenMode -> "****"
                     balanceAmountPrefix != null -> "$balanceAmountPrefix$integerPartFormatted"
                     else -> integerPartFormatted
@@ -158,6 +162,7 @@ fun BalanceRow(
             ) {
                 Text(
                     text = when {
+                        privacyMode -> PrivacyMask
                         hiddenMode -> "****"
                         balanceAmountPrefix != null -> "$balanceAmountPrefix$integerPartFormatted"
                         else -> integerPartFormatted

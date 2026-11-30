@@ -46,6 +46,7 @@ class AiImportPlanner @Inject constructor() {
      * @param loansCategoryId the "Loans" category, already resolved/created by the caller.
      * @param newId id generator, replaceable in tests.
      */
+    @Suppress("ReturnCount") // early returns for each rejected batch; covered by AiImportPlannerTest
     fun plan(
         items: List<AiImportItem>,
         context: AiImportContext,
@@ -108,6 +109,7 @@ class AiImportPlanner @Inject constructor() {
                 }
         }
 
+        @Suppress("ReturnCount", "CyclomaticComplexMethod") // one branch per transaction type, see tests
         fun add(item: AiImportItem): AiPlanError? {
             val type = item.type ?: return unsupported(item, "missing type")
             val amount = item.amount ?: return unsupported(item, "missing amount")
@@ -147,8 +149,12 @@ class AiImportPlanner @Inject constructor() {
                     }
                     for (split in item.splits) {
                         ledgerChange(
-                            entry, item, split.person, split.amount,
-                            theyOweMeMore = true, fallbackTitle = "Split",
+                            entry,
+                            item,
+                            split.person,
+                            split.amount,
+                            theyOweMeMore = true,
+                            fallbackTitle = "Split",
                         )
                     }
                 }
@@ -157,8 +163,12 @@ class AiImportPlanner @Inject constructor() {
                     val person = item.person ?: return unsupported(item, "missing person")
                     transactions += trn(entry, TransactionType.EXPENSE, amount, item.title, item.note, category)
                     ledgerChange(
-                        entry, item, person, amount,
-                        theyOweMeMore = false, fallbackTitle = "Borrowed",
+                        entry,
+                        item,
+                        person,
+                        amount,
+                        theyOweMeMore = false,
+                        fallbackTitle = "Borrowed",
                     )
                 }
 
@@ -173,8 +183,12 @@ class AiImportPlanner @Inject constructor() {
                     val received = owedToMe >= iOwe
                     warnAboutRepayment(item, person.name, amount, received, if (received) owedToMe else iOwe)
                     ledgerChange(
-                        entry, item, person, amount,
-                        theyOweMeMore = !received, fallbackTitle = "Repayment",
+                        entry,
+                        item,
+                        person,
+                        amount,
+                        theyOweMeMore = !received,
+                        fallbackTitle = "Repayment",
                     )
                 }
             }
@@ -319,7 +333,7 @@ class AiImportPlanner @Inject constructor() {
             categoryId: UUID?,
             loanId: UUID? = null,
             loanRecordId: UUID? = null,
-        ) = TransactionEntity(
+        ): TransactionEntity = TransactionEntity(
             accountId = entry.account.id,
             type = type,
             amount = amount.toDouble(),
@@ -340,7 +354,8 @@ class AiImportPlanner @Inject constructor() {
             context.accounts.firstOrNull { it.id == accountId }?.detail?.takeIf { it.isNotBlank() }
                 ?: context.baseCurrency
 
-        private fun unsupported(item: AiImportItem, reason: String) = AiPlanError.Unsupported(item.index, reason)
+        private fun unsupported(item: AiImportItem, reason: String): AiPlanError.Unsupported =
+            AiPlanError.Unsupported(item.index, reason)
     }
 
     companion object {
@@ -356,7 +371,7 @@ class AiImportPlanner @Inject constructor() {
         private fun plain(value: BigDecimal): String =
             value.stripTrailingZeros().let { if (it.scale() < 0) it.setScale(0) else it }.toPlainString()
 
-        private fun sameCurrency(a: String, b: String) = a.equals(b, ignoreCase = true)
+        private fun sameCurrency(a: String, b: String): Boolean = a.equals(b, ignoreCase = true)
 
         private fun loanTrnType(loan: LoanType, record: LoanRecordType): TransactionType = when {
             record == LoanRecordType.DECREASE ->

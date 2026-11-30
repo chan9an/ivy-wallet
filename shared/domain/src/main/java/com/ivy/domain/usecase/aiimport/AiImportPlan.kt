@@ -4,7 +4,6 @@ import com.ivy.data.db.entity.LoanEntity
 import com.ivy.data.db.entity.LoanRecordEntity
 import com.ivy.data.db.entity.TransactionEntity
 import java.math.BigDecimal
-import java.util.UUID
 
 /** An existing loan and all of its records, used to compute what is currently owed. */
 data class LoanWithRecords(
@@ -17,6 +16,7 @@ data class LoanWithRecords(
  * existing loans are never modified (their owed amount is derived from their records),
  * so past amounts are never overwritten.
  */
+@Suppress("DataClassDefaultValues") // warnings are optional
 data class AiImportPlan(
     val transactions: List<TransactionEntity>,
     val loans: List<LoanEntity>,

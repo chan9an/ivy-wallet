@@ -21,6 +21,7 @@ import androidx.biometric.BiometricPrompt
 import androidx.compose.animation.ExperimentalAnimationApi
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -51,6 +52,9 @@ import com.ivy.navigation.Navigation
 import com.ivy.navigation.NavigationRoot
 import com.ivy.ui.R
 import com.ivy.ui.haptics.ProvideAppHaptics
+import com.ivy.ui.neo.NeoTheme
+import com.ivy.ui.privacy.PrivacyModeController
+import com.ivy.ui.privacy.ProvidePrivacyMode
 import com.ivy.ui.time.TimeFormatter
 import com.ivy.ui.time.impl.DateTimePicker
 import com.ivy.wallet.ui.applocked.AppLockedScreen
@@ -89,6 +93,9 @@ class RootActivity : AppCompatActivity(), RootScreen {
     @Inject
     lateinit var sharedPrefs: SharedPrefs
 
+    @Inject
+    lateinit var privacyMode: PrivacyModeController
+
     private lateinit var createFileLauncher: ActivityResultLauncher<String>
     private lateinit var onFileCreated: (fileUri: Uri) -> Unit
 
@@ -97,70 +104,99 @@ class RootActivity : AppCompatActivity(), RootScreen {
 
     private val viewModel: RootViewModel by viewModels()
 
-    @OptIn(ExperimentalFoundationApi::class, ExperimentalAnimationApi::class)
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
+        // A fresh launch (not a rotation/process restore) re-applies "Hide balances on app launch".
+        if (savedInstanceState == null) privacyMode.onAppLaunch()
         setupApp()
         setContent {
             ProvideAppHaptics(isEnabled = { sharedPrefs.getBoolean(SharedPrefs.HAPTICS_ENABLED, true) }) {
-                val viewModel: RootViewModel = viewModel()
-                val isSystemInDarkTheme = isSystemInDarkTheme()
-
-                LaunchedEffect(isSystemInDarkTheme) {
-                    viewModel.start(isSystemInDarkTheme, intent)
-                }
-
-                val appLocked by viewModel.appLocked.collectAsState()
-                when (appLocked) {
-                    null -> { // display nothing
-                    }
-                    true -> {
-                        IvyUI(
-                            design = appDesign(ivyContext),
-                            timeConverter = timeConverter,
-                            timeProvider = timeProvider,
-                            timeFormatter = timeFormatter,
-                        ) {
-                            AppLockedScreen(
-                                onShowOSBiometricsModal = {
-                                    authenticateWithOSBiometricsModal(
-                                        biometricPromptCallback = viewModel.handleBiometricAuthResult()
-                                    )
-                                },
-                                onContinueWithoutAuthentication = {
-                                    viewModel.unlockApp()
-                                }
-                            )
-                        }
-                    }
-
-                    false -> {
-                        NavigationRoot(navigation = navigation) { screen ->
-                            IvyUI(
-                                design = appDesign(ivyContext),
-                                includeSurface = screen?.isLegacy ?: true,
-                                timeConverter = timeConverter,
-                                timeProvider = timeProvider,
-                                timeFormatter = timeFormatter,
-                            ) {
-                                IvyNavGraph(screen)
-                            }
-                        }
-                    }
-                }
-
-                IvyMaterial3Theme(
-                    dark = isDarkThemeEnabled(
-                        ivyDesign = appDesign(ivyContext),
-                        systemDarkTheme = isSystemInDarkTheme
-                    ),
-                    isTrueBlack = appDesign(ivyContext).context().theme == Theme.AMOLED_DARK
-                ) {
-                    dateTimePicker.Content()
+                ProvidePrivacyMode(privacyMode) {
+                    RootContent()
                 }
             }
         }
+    }
+
+    // Composables are PascalCase; detekt's `ignoreAnnotated = Composable` doesn't cover member functions here.
+    @Suppress("FunctionNaming")
+    @Composable
+    @OptIn(ExperimentalFoundationApi::class, ExperimentalAnimationApi::class)
+    private fun RootContent() {
+        val viewModel: RootViewModel = viewModel()
+        val isSystemInDarkTheme = isSystemInDarkTheme()
+        NeoTheme(
+            darkTheme = isDarkThemeEnabled(ivyDesign = appDesign(ivyContext), systemDarkTheme = isSystemInDarkTheme)
+        ) {
+            RootScreens(viewModel, isSystemInDarkTheme)
+        }
+    }
+
+    @Suppress("FunctionNaming") // see RootContent
+    @Composable
+    @OptIn(ExperimentalFoundationApi::class, ExperimentalAnimationApi::class)
+    private fun RootScreens(viewModel: RootViewModel, isSystemInDarkTheme: Boolean) {
+        LaunchedEffect(isSystemInDarkTheme) {
+            viewModel.start(isSystemInDarkTheme, intent)
+        }
+
+        val appLocked by viewModel.appLocked.collectAsState()
+        when (appLocked) {
+            null -> { // display nothing
+            }
+            true -> {
+                IvyUI(
+                    design = appDesign(ivyContext),
+                    timeConverter = timeConverter,
+                    timeProvider = timeProvider,
+                    timeFormatter = timeFormatter,
+                ) {
+                    AppLockedScreen(
+                        onShowOSBiometricsModal = {
+                            authenticateWithOSBiometricsModal(
+                                biometricPromptCallback = viewModel.handleBiometricAuthResult()
+                            )
+                        },
+                        onContinueWithoutAuthentication = {
+                            viewModel.unlockApp()
+                        }
+                    )
+                }
+            }
+
+            false -> {
+                NavigationRoot(navigation = navigation) { screen ->
+                    IvyUI(
+                        design = appDesign(ivyContext),
+                        includeSurface = screen?.isLegacy ?: true,
+                        timeConverter = timeConverter,
+                        timeProvider = timeProvider,
+                        timeFormatter = timeFormatter,
+                    ) {
+                        IvyNavGraph(screen)
+                    }
+                }
+            }
+        }
+
+        IvyMaterial3Theme(
+            dark = isDarkThemeEnabled(
+                ivyDesign = appDesign(ivyContext),
+                systemDarkTheme = isSystemInDarkTheme
+            ),
+            isTrueBlack = appDesign(ivyContext).context().theme == Theme.AMOLED_DARK
+        ) {
+            dateTimePicker.Content()
+        }
+    }
+
+    // Launcher shortcuts and notifications start a new task, but if the activity is reused
+    // (e.g. singleTop by a launcher), route the deep link anyway.
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        viewModel.handleDeepLink(intent)
     }
 
     private fun setupApp() {
@@ -371,7 +407,7 @@ class RootActivity : AppCompatActivity(), RootScreen {
             )
             .setAllowedAuthenticators(
                 BiometricManager.Authenticators.BIOMETRIC_WEAK or
-                        BiometricManager.Authenticators.DEVICE_CREDENTIAL
+                    BiometricManager.Authenticators.DEVICE_CREDENTIAL
             )
             .setConfirmationRequired(false)
             .build()

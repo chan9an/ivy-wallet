@@ -1,5 +1,23 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!--
+  Long-press launcher shortcuts. Launchers usually show the first four, in this order.
+  "open_screen" shortcuts are routed by RootViewModel.handleDeepLink (see com.ivy.navigation.DeepLinks).
+  sc_add_income / sc_add_transfer are kept so shortcuts users already pinned keep working.
+-->
 <shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="sc_ai_paste"
+        android:enabled="true"
+        android:icon="@drawable/home_more_menu_ai_import"
+        android:shortcutShortLabel="@string/home_quick_ai_paste"
+        android:shortcutLongLabel="@string/shortcut_ai_paste"
+        android:shortcutDisabledMessage="@string/shortcut_ai_paste">
+        <intent android:action="ivy.wallet.intent.action.open_screen">
+            <extra
+                android:name="open_screen_extra"
+                android:value="ai_paste" />
+        </intent>
+    </shortcut>
     <shortcut
         android:shortcutId="sc_add_expense"
         android:enabled="true"
@@ -11,6 +29,32 @@
             <extra
                 android:name="add_transaction_type_extra"
                 android:value="EXPENSE" />
+        </intent>
+    </shortcut>
+    <shortcut
+        android:shortcutId="sc_people"
+        android:enabled="true"
+        android:icon="@drawable/home_more_menu_people"
+        android:shortcutShortLabel="@string/people"
+        android:shortcutLongLabel="@string/shortcut_people"
+        android:shortcutDisabledMessage="@string/shortcut_people">
+        <intent android:action="ivy.wallet.intent.action.open_screen">
+            <extra
+                android:name="open_screen_extra"
+                android:value="people" />
+        </intent>
+    </shortcut>
+    <shortcut
+        android:shortcutId="sc_reports"
+        android:enabled="true"
+        android:icon="@drawable/home_more_menu_reports"
+        android:shortcutShortLabel="@string/reports"
+        android:shortcutLongLabel="@string/reports"
+        android:shortcutDisabledMessage="@string/reports">
+        <intent android:action="ivy.wallet.intent.action.open_screen">
+            <extra
+                android:name="open_screen_extra"
+                android:value="reports" />
         </intent>
     </shortcut>
     <shortcut

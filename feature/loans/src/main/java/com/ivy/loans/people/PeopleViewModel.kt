@@ -5,6 +5,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.lifecycle.viewModelScope
 import com.ivy.base.model.LoanRecordType
 import com.ivy.base.threading.DispatchersProvider
 import com.ivy.base.time.TimeProvider
@@ -19,12 +20,15 @@ import com.ivy.domain.usecase.loan.PersonLedger
 import com.ivy.domain.usecase.loan.PersonLoan
 import com.ivy.legacy.utils.format
 import com.ivy.ui.ComposeViewModel
+import com.ivy.ui.neo.components.NeoMath
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.collections.immutable.toImmutableList
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.math.BigDecimal
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
+import java.util.UUID
 import javax.inject.Inject
 
 /**
@@ -39,6 +43,7 @@ class PeopleViewModel @Inject constructor(
     private val settingsDao: SettingsDao,
     private val timeProvider: TimeProvider,
     private val dispatchers: DispatchersProvider,
+    private val settler: PersonSettler,
 ) : ComposeViewModel<PeopleState, PeopleEvent>() {
 
     private var loading by mutableStateOf(true)
@@ -46,6 +51,9 @@ class PeopleViewModel @Inject constructor(
     private var summary by mutableStateOf<PeopleSummary?>(null)
     private var showSettled by mutableStateOf(false)
     private var expanded by mutableStateOf<Set<String>>(emptySet())
+    private var lastSettlement by mutableStateOf<Settlement?>(null)
+
+    private class Settlement(val key: String, val name: String, val recordIds: List<UUID>)
 
     @Composable
     override fun uiState(): PeopleState {
@@ -54,7 +62,8 @@ class PeopleViewModel @Inject constructor(
 
         val current = summary
         val all = current?.people.orEmpty()
-        val visible = all.filter { showSettled || !it.isSettled }
+        val justSettledKey = lastSettlement?.key
+        val visible = all.filter { showSettled || !it.isSettled || it.key == justSettledKey }
         return PeopleState(
             loading = loading,
             currency = currency,
@@ -64,6 +73,11 @@ class PeopleViewModel @Inject constructor(
             showSettled = showSettled,
             settledCount = all.count { it.isSettled },
             totalPeople = all.size,
+            currencyPrefix = NeoMath.currencySymbol(currency),
+            owedToYouAmount = current?.totalOwedToYou ?: BigDecimal.ZERO,
+            youOweAmount = current?.totalYouOwe ?: BigDecimal.ZERO,
+            netAmount = (current?.totalOwedToYou ?: BigDecimal.ZERO) - (current?.totalYouOwe ?: BigDecimal.ZERO),
+            justSettled = lastSettlement?.let { JustSettledUi(it.key, it.name) },
         )
     }
 
@@ -75,6 +89,27 @@ class PeopleViewModel @Inject constructor(
             } else {
                 expanded + event.key
             }
+
+            is PeopleEvent.SettlePerson -> settle(event.key)
+            PeopleEvent.UndoSettle -> undoSettle()
+        }
+    }
+
+    private fun settle(key: String) {
+        val person = summary?.people?.firstOrNull { it.key == key } ?: return
+        viewModelScope.launch {
+            val ids = withContext(dispatchers.io) { settler.settle(person.loans, note = SETTLE_NOTE) }
+            lastSettlement = Settlement(person.key, person.name, ids)
+            load()
+        }
+    }
+
+    private fun undoSettle() {
+        val settlement = lastSettlement ?: return
+        viewModelScope.launch {
+            withContext(dispatchers.io) { settler.undo(settlement.recordIds) }
+            lastSettlement = null
+            load()
         }
     }
 
@@ -90,7 +125,7 @@ class PeopleViewModel @Inject constructor(
         loading = false
     }
 
-    private fun toPersonUi(person: PersonLedger) = PersonUi(
+    private fun toPersonUi(person: PersonLedger): PersonUi = PersonUi(
         key = person.key,
         name = person.name,
         status = when {
@@ -101,6 +136,13 @@ class PeopleViewModel @Inject constructor(
         amount = if (person.isSettled) "" else money(person.net.abs()),
         expanded = person.key in expanded,
         loans = person.loans.map(::toLoanUi).toImmutableList(),
+        netAmount = person.net.abs(),
+        total = person.loans.sumOf { it.balance.total },
+        paid = person.loans.sumOf { it.balance.paid },
+        remaining = person.loans.sumOf { it.balance.remaining },
+        repaidFraction = person.loans.sumOf { it.balance.total }.let { total ->
+            if (total.signum() == 0) 0f else (person.loans.sumOf { it.balance.paid }.toFloat() / total.toFloat())
+        },
     )
 
     private fun toLoanUi(personLoan: PersonLoan): PersonLoanUi {
@@ -132,7 +174,7 @@ class PeopleViewModel @Inject constructor(
         )
     }
 
-    private fun LoanRecordEntity.toEntry(time: LocalDateTime) = HistoryEntryUi(
+    private fun LoanRecordEntity.toEntry(time: LocalDateTime): HistoryEntryUi = HistoryEntryUi(
         dateTime = time.formatted(),
         note = note?.takeIf { it.isNotBlank() },
         amount = money(BigDecimal.valueOf(convertedAmount ?: amount)),
@@ -146,5 +188,6 @@ class PeopleViewModel @Inject constructor(
 
     private companion object {
         val DATE_TIME_FORMAT: DateTimeFormatter = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm")
+        const val SETTLE_NOTE = "Settled up"
     }
 }

@@ -14,5 +14,6 @@ data class SettingsState(
     val startDateOfMonth: String,
     val progressState: Boolean,
     val languageOptionVisible: Boolean,
-    val hapticsEnabled: Boolean = true,
+    val hapticsEnabled: Boolean,
+    val privacyHideOnLaunch: Boolean,
 )

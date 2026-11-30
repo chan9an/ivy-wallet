@@ -204,7 +204,8 @@ class AiImportParserTest {
         val ctx = context.copy(accounts = listOf(cash, dupe))
 
         val item = parser.parse(
-            """{"type": "expense", "account": "Cash", "amount": 5}""", ctx
+            """{"type": "expense", "account": "Cash", "amount": 5}""",
+            ctx
         ).getOrNull()!!.single()
 
         item.account.ref shouldBe cash

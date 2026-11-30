@@ -34,6 +34,7 @@ import javax.inject.Inject
 class AiImportParser @Inject constructor(
     private val json: Json,
 ) {
+    @Suppress("ReturnCount") // one early return per parse error kind
     fun parse(
         text: String,
         context: AiImportContext,
@@ -58,6 +59,7 @@ class AiImportParser @Inject constructor(
     }
 
     // region Extraction
+    @Suppress("LoopWithTooManyJumpStatements") // skip unparsable candidates, stop at the first real one
     private fun decodePayload(text: String): AiImportPayloadDto? {
         // prefer the first block that actually has transactions (prose can contain a stray "[]")
         var emptyPayload: AiImportPayloadDto? = null
@@ -140,6 +142,7 @@ class AiImportParser @Inject constructor(
     // endregion
 
     // region Validation
+    @Suppress("CyclomaticComplexMethod") // one check per field, see AiImportParserTest
     private fun validate(
         index: Int,
         dto: AiTransactionDto,
@@ -163,7 +166,9 @@ class AiImportParser @Inject constructor(
         when {
             account.isBlank -> addError(Field.ACCOUNT, Code.MISSING_ACCOUNT, "Account is missing.")
             account.isUnknown -> addError(
-                Field.ACCOUNT, Code.UNKNOWN_ACCOUNT, "Unknown account \"${account.raw}\"."
+                Field.ACCOUNT,
+                Code.UNKNOWN_ACCOUNT,
+                "Unknown account \"${account.raw}\"."
             )
         }
         warnIfAmbiguous(dto.account, context.accounts, Field.ACCOUNT, ::addWarning)
@@ -173,16 +178,20 @@ class AiImportParser @Inject constructor(
             toAccount = match(dto.toAccount, context.accounts)
             when {
                 toAccount.isBlank -> addError(
-                    Field.TO_ACCOUNT, Code.MISSING_TO_ACCOUNT, "Destination account is missing."
+                    Field.TO_ACCOUNT,
+                    Code.MISSING_TO_ACCOUNT,
+                    "Destination account is missing."
                 )
 
                 toAccount.isUnknown -> addError(
-                    Field.TO_ACCOUNT, Code.UNKNOWN_TO_ACCOUNT,
+                    Field.TO_ACCOUNT,
+                    Code.UNKNOWN_TO_ACCOUNT,
                     "Unknown account \"${toAccount.raw}\"."
                 )
 
                 account.ref != null && account.ref.id == toAccount.ref?.id -> addError(
-                    Field.TO_ACCOUNT, Code.SAME_ACCOUNT,
+                    Field.TO_ACCOUNT,
+                    Code.SAME_ACCOUNT,
                     "Can't transfer to the same account."
                 )
             }
@@ -191,7 +200,8 @@ class AiImportParser @Inject constructor(
             toAccount = AiNameMatch(raw = null, ref = null)
             if (dto.toAccount.cleaned() != null) {
                 addWarning(
-                    Field.TO_ACCOUNT, Code.UNEXPECTED_FIELD,
+                    Field.TO_ACCOUNT,
+                    Code.UNEXPECTED_FIELD,
                     "\"toAccount\" is only used for transfers and was ignored."
                 )
             }
@@ -201,7 +211,8 @@ class AiImportParser @Inject constructor(
             // A repayment only touches the person's loans (always in the "Loans" category).
             if (dto.category.cleaned() != null) {
                 addWarning(
-                    Field.CATEGORY, Code.UNEXPECTED_FIELD,
+                    Field.CATEGORY,
+                    Code.UNEXPECTED_FIELD,
                     "\"category\" isn't used for repayments and was ignored."
                 )
             }
@@ -211,7 +222,9 @@ class AiImportParser @Inject constructor(
         }
         if (category.isUnknown) {
             addError(
-                Field.CATEGORY, Code.UNKNOWN_CATEGORY, "Unknown category \"${category.raw}\"."
+                Field.CATEGORY,
+                Code.UNKNOWN_CATEGORY,
+                "Unknown category \"${category.raw}\"."
             )
         }
         if (type != AiTransactionType.REPAYMENT) {
@@ -226,7 +239,8 @@ class AiImportParser @Inject constructor(
         val dateTime = parseDateTime(dto.dateTime, context)
         if (dto.dateTime.cleaned() != null && dateTime == null) {
             addWarning(
-                Field.DATE_TIME, Code.INVALID_DATE_TIME,
+                Field.DATE_TIME,
+                Code.INVALID_DATE_TIME,
                 "Couldn't read the date \"${dto.dateTime}\", the current time will be used."
             )
         }
@@ -238,7 +252,8 @@ class AiImportParser @Inject constructor(
                 person = dto.person.cleaned()?.let { resolvePerson(it, context.people) }
                 if (person == null) {
                     addError(
-                        Field.PERSON, Code.MISSING_PERSON,
+                        Field.PERSON,
+                        Code.MISSING_PERSON,
                         if (type == AiTransactionType.BORROWED) {
                             "Who paid for you is missing."
                         } else {
@@ -253,7 +268,8 @@ class AiImportParser @Inject constructor(
                 val sum = splits.fold(BigDecimal.ZERO) { acc, split -> acc + split.amount }
                 if (amount != null && sum > amount) {
                     addError(
-                        Field.SPLITS, Code.SPLITS_EXCEED_TOTAL,
+                        Field.SPLITS,
+                        Code.SPLITS_EXCEED_TOTAL,
                         "Friends' shares ($sum) exceed the total paid ($amount)."
                     )
                 }
@@ -263,14 +279,16 @@ class AiImportParser @Inject constructor(
         }
         if (type != AiTransactionType.SPLIT && !dto.splits.isNullOrEmpty()) {
             addWarning(
-                Field.SPLITS, Code.UNEXPECTED_FIELD,
+                Field.SPLITS,
+                Code.UNEXPECTED_FIELD,
                 "\"splits\" is only used for split transactions and was ignored."
             )
         }
         val usesPerson = type == AiTransactionType.BORROWED || type == AiTransactionType.REPAYMENT
         if (!usesPerson && dto.person.cleaned() != null) {
             addWarning(
-                Field.PERSON, Code.UNEXPECTED_FIELD,
+                Field.PERSON,
+                Code.UNEXPECTED_FIELD,
                 "\"person\" is only used for borrowed and repayment transactions and was ignored."
             )
         }
@@ -301,6 +319,7 @@ class AiImportParser @Inject constructor(
     private fun JsonElement?.rawText(): String? =
         (this as? JsonPrimitive)?.takeIf { it !is JsonNull }?.content?.trim()?.ifEmpty { null }
 
+    @Suppress("LoopWithTooManyJumpStatements") // skip blank/invalid split rows
     private fun validateSplits(
         dtos: List<AiSplitDto>?,
         context: AiImportContext,
@@ -322,7 +341,8 @@ class AiImportParser @Inject constructor(
             val amount = parseAmount(dto.amount)?.takeIf { it.signum() > 0 }
             if (amount == null) {
                 addError(
-                    Field.SPLITS, Code.INVALID_SPLIT_AMOUNT,
+                    Field.SPLITS,
+                    Code.INVALID_SPLIT_AMOUNT,
                     "$name's share must be a number greater than 0."
                 )
                 continue
@@ -362,7 +382,8 @@ class AiImportParser @Inject constructor(
         val matches = candidates.count { it.name.normalizeName() == cleaned.normalizeName() }
         if (matches > 1) {
             warning(
-                field, Code.AMBIGUOUS_NAME,
+                field,
+                Code.AMBIGUOUS_NAME,
                 "More than one match for \"$cleaned\", the first one was used."
             )
         }
@@ -375,6 +396,7 @@ class AiImportParser @Inject constructor(
 
     // region Amount & date parsing
     /** Accepts JSON numbers and plain/US-formatted strings; ambiguous formats (e.g. "1,5") are rejected. */
+    @Suppress("ReturnCount") // one early return per rejected amount format
     private fun parseAmount(element: JsonElement?): BigDecimal? {
         val primitive = element as? JsonPrimitive ?: return null
         if (primitive is JsonNull) return null

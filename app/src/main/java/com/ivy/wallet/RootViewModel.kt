@@ -8,12 +8,14 @@ import com.ivy.base.legacy.SharedPrefs
 import com.ivy.base.legacy.Theme
 import com.ivy.base.legacy.stringRes
 import com.ivy.base.model.TransactionType
+import com.ivy.creditcards.reminder.CreditCardReminderScheduler
 import com.ivy.data.db.dao.read.SettingsDao
 import com.ivy.data.repository.LegalRepository
 import com.ivy.frp.test.TestIdlingResource
 import com.ivy.legacy.IvyWalletCtx
 import com.ivy.legacy.utils.ioThread
 import com.ivy.legacy.utils.readOnly
+import com.ivy.navigation.DeepLinks
 import com.ivy.navigation.DisclaimerScreen
 import com.ivy.navigation.EditTransactionScreen
 import com.ivy.navigation.MainScreen
@@ -43,6 +45,7 @@ class RootViewModel @Inject constructor(
     private val transactionReminderLogic: TransactionReminderLogic,
     private val migrationsManager: MigrationsManager,
     private val legalRepo: LegalRepository,
+    private val creditCardReminderScheduler: CreditCardReminderScheduler,
 ) : ViewModel() {
 
     companion object {
@@ -101,7 +104,26 @@ class RootViewModel @Inject constructor(
         if (!handleSpecialStart(intent)) {
             nav.navigateTo(MainScreen)
             transactionReminderLogic.scheduleReminder()
+            handleDeepLink(intent)
         }
+        // Picks up card edits, backup imports and time-zone changes; no-op without cards.
+        viewModelScope.launch { creditCardReminderScheduler.rescheduleAll() }
+    }
+
+    /**
+     * Opens the screen requested by a launcher shortcut or notification ([DeepLinks]) on top of the
+     * current one, so Back returns Home. Ignored before onboarding is done.
+     */
+    fun handleDeepLink(intent: Intent) {
+        if (!isOnboardingCompleted()) return
+        val screen = DeepLinks.screenFor(
+            target = intent.getStringExtra(DeepLinks.EXTRA_OPEN_SCREEN),
+            creditCardId = intent.getStringExtra(DeepLinks.EXTRA_CREDIT_CARD_ID),
+        ) ?: return
+        // Consume it so a configuration change doesn't open it again.
+        intent.removeExtra(DeepLinks.EXTRA_OPEN_SCREEN)
+        if (nav.currentScreen == null) nav.navigateTo(MainScreen)
+        nav.navigateTo(screen)
     }
 
     @Suppress("SwallowedException")

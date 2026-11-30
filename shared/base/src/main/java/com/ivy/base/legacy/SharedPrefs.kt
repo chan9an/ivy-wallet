@@ -22,12 +22,17 @@ class SharedPrefs @Inject constructor(
         const val APP_LOCK_ENABLED = "lock_app"
         const val START_DATE_OF_MONTH = "start_date_of_month"
         const val SHOW_NOTIFICATIONS = "show_notifications"
+
+        /** Privacy mode / privacy veil: mask money amounts app-wide. Missing = off. Part of the backup. */
         const val HIDE_CURRENT_BALANCE = "hide_current_balance"
         const val HIDE_INCOME = "hide_income"
         const val TRANSFERS_AS_INCOME_EXPENSE = "transfers_as_inc_exp"
 
         /** Global haptic feedback switch. Missing = on. */
         const val HAPTICS_ENABLED = "haptics_enabled"
+
+        /** Turn privacy mode on every time the app is launched. Missing = off. */
+        const val PRIVACY_HIDE_ON_LAUNCH = "privacy_hide_on_launch"
         // ----------------------------- App Settings -----------------------------------------------
 
         // -------------------------------- Customer Journey ----------------------------------------

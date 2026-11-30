@@ -32,8 +32,12 @@ class AiImportSaverTest {
     private val food = AiImportRef(UUID.randomUUID(), "Food", null)
     private val loansCategory = UUID.randomUUID()
     private val context = AiImportContext(
-        accounts = listOf(bank), categories = listOf(food), people = emptyList(), baseCurrency = "INR",
-        now = LocalDateTime.of(2026, 11, 28, 12, 0), zone = ZoneId.of("UTC"),
+        accounts = listOf(bank),
+        categories = listOf(food),
+        people = emptyList(),
+        baseCurrency = "INR",
+        now = LocalDateTime.of(2026, 11, 28, 12, 0),
+        zone = ZoneId.of("UTC"),
     )
 
     private val loanDao = mockk<LoanDao>()
@@ -105,7 +109,9 @@ class AiImportSaverTest {
     @Test
     fun `a failure mid batch rolls back and does not notify`() = runBlocking {
         givenNoLoans()
-        coEvery { writeTransactionDao.saveMany(any<List<TransactionEntity>>()) } throws IllegalStateException("disk full")
+        coEvery {
+            writeTransactionDao.saveMany(any<List<TransactionEntity>>())
+        } throws IllegalStateException("disk full")
 
         val result = saver.save(listOf(splitItem()), context)
 
@@ -120,8 +126,10 @@ class AiImportSaverTest {
         val bad = splitItem().copy(
             issues = listOf(
                 AiImportIssue(
-                    AiImportIssue.Field.ACCOUNT, AiImportIssue.Code.UNKNOWN_ACCOUNT,
-                    AiImportIssue.Severity.ERROR, "unknown",
+                    AiImportIssue.Field.ACCOUNT,
+                    AiImportIssue.Code.UNKNOWN_ACCOUNT,
+                    AiImportIssue.Severity.ERROR,
+                    "unknown",
                 )
             )
         )
@@ -144,7 +152,10 @@ class AiImportSaverTest {
 
         plan.loans.isEmpty() shouldBe true
         plan.loanRecords.single().loanId shouldBe existing.id
-        plan.balanceChanges.single().let { it.before.toInt() shouldBe 10; it.after.toInt() shouldBe 50 }
+        plan.balanceChanges.single().let {
+            it.before.toInt() shouldBe 10
+            it.after.toInt() shouldBe 50
+        }
         Unit
     }
 

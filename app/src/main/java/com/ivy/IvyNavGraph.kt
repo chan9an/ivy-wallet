@@ -9,6 +9,8 @@ import com.ivy.balance.BalanceScreen
 import com.ivy.budgets.BudgetScreen
 import com.ivy.categories.CategoriesScreen
 import com.ivy.contributors.ContributorsScreenImpl
+import com.ivy.creditcards.edit.EditCreditCardScreen
+import com.ivy.creditcards.list.CreditCardsScreen
 import com.ivy.disclaimer.DisclaimerScreenImpl
 import com.ivy.exchangerates.ExchangeRatesScreen
 import com.ivy.features.FeaturesScreenImpl
@@ -26,7 +28,9 @@ import com.ivy.navigation.BudgetScreen
 import com.ivy.navigation.CSVScreen
 import com.ivy.navigation.CategoriesScreen
 import com.ivy.navigation.ContributorsScreen
+import com.ivy.navigation.CreditCardsScreen
 import com.ivy.navigation.DisclaimerScreen
+import com.ivy.navigation.EditCreditCardScreen
 import com.ivy.navigation.EditPlannedScreen
 import com.ivy.navigation.EditTransactionScreen
 import com.ivy.navigation.ExchangeRatesScreen
@@ -86,6 +90,8 @@ fun BoxWithConstraintsScope.IvyNavGraph(screen: Screen?) {
         is CSVScreen -> CSVScreen(screen = screen)
         is AiPasteScreen -> AiPasteScreen(screen = screen)
         is PeopleScreen -> PeopleScreen(screen = screen)
+        is CreditCardsScreen -> CreditCardsScreen(screen = screen)
+        is EditCreditCardScreen -> EditCreditCardScreen(screen = screen)
         FeaturesScreen -> FeaturesScreenImpl()
         AttributionsScreen -> AttributionsScreenImpl()
         ContributorsScreen -> ContributorsScreenImpl()

@@ -75,7 +75,12 @@ class AiImportPlannerTest {
         issues = issues,
     )
 
-    private fun split(amount: String, vararg shares: Pair<String, String>, index: Int = 0, account: AiImportRef = bank) =
+    private fun split(
+        amount: String,
+        vararg shares: Pair<String, String>,
+        index: Int = 0,
+        account: AiImportRef = bank,
+    ) =
         item(AiTransactionType.SPLIT, amount, account = account, splits = shares.toList(), index = index)
 
     private fun borrowed(amount: String, who: String, index: Int = 0) =
@@ -161,7 +166,9 @@ class AiImportPlannerTest {
     fun `transfer between currencies is refused instead of guessing a rate`() {
         val result = planner.plan(
             listOf(item(AiTransactionType.TRANSFER, "50", account = bank, toAccount = usd)),
-            context, emptyList(), loansCategory,
+            context,
+            emptyList(),
+            loansCategory,
         )
         result.leftOrNull().shouldBeInstanceOf<AiPlanError.Unsupported>()
     }
@@ -174,7 +181,9 @@ class AiImportPlannerTest {
                 item(AiTransactionType.EXPENSE, "1", dateTime = LocalDateTime.of(2026, 1, 1, 10, 30)),
                 item(AiTransactionType.EXPENSE, "1", index = 1),
             ),
-            zoned, emptyList(), loansCategory,
+            zoned,
+            emptyList(),
+            loansCategory,
         ).getOrNull()!!
         plan.transactions[0].dateTime shouldBe Instant.parse("2026-01-01T05:00:00Z")
         plan.transactions[1].dateTime shouldBe Instant.parse("2026-11-28T06:30:00Z")
@@ -184,11 +193,15 @@ class AiImportPlannerTest {
     fun `empty and invalid input is rejected`() {
         planner.plan(emptyList(), context, emptyList(), loansCategory).leftOrNull() shouldBe AiPlanError.NothingToImport
         val bad = item(
-            AiTransactionType.EXPENSE, "1", index = 3,
+            AiTransactionType.EXPENSE,
+            "1",
+            index = 3,
             issues = listOf(
                 AiImportIssue(
-                    AiImportIssue.Field.AMOUNT, AiImportIssue.Code.INVALID_AMOUNT,
-                    AiImportIssue.Severity.ERROR, "bad",
+                    AiImportIssue.Field.AMOUNT,
+                    AiImportIssue.Code.INVALID_AMOUNT,
+                    AiImportIssue.Severity.ERROR,
+                    "bad",
                 )
             ),
         )
@@ -262,7 +275,10 @@ class AiImportPlannerTest {
         linked shouldHaveSize 2
         linked[0].loanRecordId shouldBe null
         linked[1].loanRecordId shouldBe record.id
-        plan.balanceChanges.single().let { it.before shouldBeNum "0"; it.after shouldBeNum "700" }
+        plan.balanceChanges.single().let {
+            it.before shouldBeNum "0"
+            it.after shouldBeNum "700"
+        }
     }
 
     @Test
@@ -272,7 +288,10 @@ class AiImportPlannerTest {
         plan.loans.shouldBeEmpty()
         plan.loanRecords.single().loanId shouldBe existing.loan.id
         plan.owedOn(existing.loan.id, listOf(existing)) shouldBeNum "350"
-        plan.balanceChanges.single().let { it.before shouldBeNum "100"; it.after shouldBeNum "350" }
+        plan.balanceChanges.single().let {
+            it.before shouldBeNum "100"
+            it.after shouldBeNum "350"
+        }
     }
 
     @Test
@@ -286,7 +305,10 @@ class AiImportPlannerTest {
         record.loanId shouldBe settled.loan.id
         record.loanRecordType shouldBe LoanRecordType.INCREASE
         plan.owedOn(settled.loan.id, listOf(settled)) shouldBeNum "200.0"
-        plan.balanceChanges.single().let { it.before shouldBeNum "0.0"; it.after shouldBeNum "200.0" }
+        plan.balanceChanges.single().let {
+            it.before shouldBeNum "0.0"
+            it.after shouldBeNum "200.0"
+        }
     }
 
     @Test
@@ -302,9 +324,15 @@ class AiImportPlannerTest {
         decrease.loanId shouldBe iOwe.loan.id
         decrease.loanRecordType shouldBe LoanRecordType.DECREASE
         decrease.amount shouldBe 300.0
-        plan.loans.single().let { it.type shouldBe LoanType.LEND; it.amount shouldBe 100.0 }
+        plan.loans.single().let {
+            it.type shouldBe LoanType.LEND
+            it.amount shouldBe 100.0
+        }
         plan.owedOn(iOwe.loan.id, listOf(iOwe)) shouldBeNum "0.0"
-        plan.balanceChanges.single().let { it.before shouldBeNum "-300"; it.after shouldBeNum "100" }
+        plan.balanceChanges.single().let {
+            it.before shouldBeNum "-300"
+            it.after shouldBeNum "100"
+        }
     }
 
     @Test
@@ -313,7 +341,10 @@ class AiImportPlannerTest {
         val plan = plan(listOf(split("100", "Bob" to "100")), listOf(iOwe))
         plan.loans.shouldBeEmpty()
         plan.loanRecords.single().amount shouldBe 100.0
-        plan.balanceChanges.single().let { it.before shouldBeNum "-300"; it.after shouldBeNum "-200" }
+        plan.balanceChanges.single().let {
+            it.before shouldBeNum "-300"
+            it.after shouldBeNum "-200"
+        }
     }
 
     @Test
@@ -321,7 +352,10 @@ class AiImportPlannerTest {
         val dollars = loan("Alice", LoanType.LEND, 10.0, usd)
         val plan = plan(listOf(split("100", "Alice" to "50")), listOf(dollars))
         plan.loanRecords.shouldBeEmpty()
-        plan.loans.single().let { it.name shouldBe "Alice"; it.accountId shouldBe bank.id }
+        plan.loans.single().let {
+            it.name shouldBe "Alice"
+            it.accountId shouldBe bank.id
+        }
     }
 
     // ---- borrowed ----
@@ -345,7 +379,10 @@ class AiImportPlannerTest {
             it.name shouldBe "Carol"
             it.amount shouldBe 250.0
         }
-        plan.balanceChanges.single().let { it.before shouldBeNum "0"; it.after shouldBeNum "-250" }
+        plan.balanceChanges.single().let {
+            it.before shouldBeNum "0"
+            it.after shouldBeNum "-250"
+        }
     }
 
     @Test
@@ -359,8 +396,14 @@ class AiImportPlannerTest {
         decrease.loanId shouldBe owesMe.loan.id
         decrease.loanRecordType shouldBe LoanRecordType.DECREASE
         decrease.amount shouldBe 100.0
-        plan.loans.single().let { it.type shouldBe LoanType.BORROW; it.amount shouldBe 150.0 }
-        plan.balanceChanges.single().let { it.before shouldBeNum "100"; it.after shouldBeNum "-150" }
+        plan.loans.single().let {
+            it.type shouldBe LoanType.BORROW
+            it.amount shouldBe 150.0
+        }
+        plan.balanceChanges.single().let {
+            it.before shouldBeNum "100"
+            it.after shouldBeNum "-150"
+        }
     }
 
     @Test
@@ -369,15 +412,23 @@ class AiImportPlannerTest {
         val plan = plan(listOf(borrowed("40", "Carol")), listOf(owesMe))
         plan.loans.shouldBeEmpty()
         plan.loanRecords.single().amount shouldBe 40.0
-        plan.balanceChanges.single().let { it.before shouldBeNum "100"; it.after shouldBeNum "60" }
+        plan.balanceChanges.single().let {
+            it.before shouldBeNum "100"
+            it.after shouldBeNum "60"
+        }
     }
 
     @Test
     fun `repeated borrowing is itemised and never rewrites earlier amounts`() {
         val first = item(AiTransactionType.BORROWED, "100", person = "Dan", title = "Lunch", index = 0)
         val second = item(
-            AiTransactionType.BORROWED, "60", person = "DAN", title = "Coffee", note = "rainy",
-            dateTime = LocalDateTime.of(2026, 11, 29, 9, 0), index = 1,
+            AiTransactionType.BORROWED,
+            "60",
+            person = "DAN",
+            title = "Coffee",
+            note = "rainy",
+            dateTime = LocalDateTime.of(2026, 11, 29, 9, 0),
+            index = 1,
         )
         val plan = plan(listOf(first, second))
 
@@ -421,7 +472,10 @@ class AiImportPlannerTest {
             it.accountId shouldBe bank.id
         }
         plan.owedOn(owesMe.loan.id, listOf(owesMe)) shouldBeNum "600"
-        plan.balanceChanges.single().let { it.before shouldBeNum "1000"; it.after shouldBeNum "600" }
+        plan.balanceChanges.single().let {
+            it.before shouldBeNum "1000"
+            it.after shouldBeNum "600"
+        }
         plan.warnings.shouldBeEmpty()
     }
 
@@ -433,7 +487,10 @@ class AiImportPlannerTest {
         plan.transactions.accountDelta(bank.id) shouldBeNum "-200"
         plan.transactions.single().type shouldBe TransactionType.EXPENSE
         plan.loanRecords.single().loanRecordType shouldBe LoanRecordType.DECREASE
-        plan.balanceChanges.single().let { it.before shouldBeNum "-500"; it.after shouldBeNum "-300" }
+        plan.balanceChanges.single().let {
+            it.before shouldBeNum "-500"
+            it.after shouldBeNum "-300"
+        }
         plan.warnings.shouldBeEmpty()
     }
 
@@ -457,8 +514,14 @@ class AiImportPlannerTest {
         plan.transactions.accountDelta(bank.id) shouldBeNum "400"
         plan.transactions shouldHaveSize 2
         plan.loanRecords.single().amount shouldBe 300.0
-        plan.loans.single().let { it.type shouldBe LoanType.BORROW; it.amount shouldBe 100.0 }
-        plan.balanceChanges.single().let { it.before shouldBeNum "300"; it.after shouldBeNum "-100" }
+        plan.loans.single().let {
+            it.type shouldBe LoanType.BORROW
+            it.amount shouldBe 100.0
+        }
+        plan.balanceChanges.single().let {
+            it.before shouldBeNum "300"
+            it.after shouldBeNum "-100"
+        }
         plan.warnings.single().let {
             it.itemIndex shouldBe 0
             it.message shouldContain "only owed you 300"
@@ -473,7 +536,10 @@ class AiImportPlannerTest {
 
         plan.transactions.accountDelta(bank.id) shouldBeNum "-400"
         plan.loans.single().type shouldBe LoanType.LEND
-        plan.balanceChanges.single().let { it.before shouldBeNum "-300"; it.after shouldBeNum "100" }
+        plan.balanceChanges.single().let {
+            it.before shouldBeNum "-300"
+            it.after shouldBeNum "100"
+        }
         plan.warnings.single().message shouldContain "only owed Rahul 300"
     }
 
@@ -482,8 +548,14 @@ class AiImportPlannerTest {
         val plan = plan(listOf(repayment("250", "Nobody")))
 
         plan.transactions.accountDelta(bank.id) shouldBeNum "250"
-        plan.loans.single().let { it.type shouldBe LoanType.BORROW; it.amount shouldBe 250.0 }
-        plan.balanceChanges.single().let { it.before shouldBeNum "0"; it.after shouldBeNum "-250" }
+        plan.loans.single().let {
+            it.type shouldBe LoanType.BORROW
+            it.amount shouldBe 250.0
+        }
+        plan.balanceChanges.single().let {
+            it.before shouldBeNum "0"
+            it.after shouldBeNum "-250"
+        }
         plan.warnings.single().message shouldContain "Nothing is owed"
     }
 
@@ -493,7 +565,10 @@ class AiImportPlannerTest {
         val plan = plan(listOf(repayment("50", "Rahul")), listOf(settled))
 
         plan.warnings.single().message shouldContain "Nothing is owed"
-        plan.balanceChanges.single().let { it.before shouldBeNum "0"; it.after shouldBeNum "-50" }
+        plan.balanceChanges.single().let {
+            it.before shouldBeNum "0"
+            it.after shouldBeNum "-50"
+        }
     }
 
     @Test
@@ -509,7 +584,10 @@ class AiImportPlannerTest {
         plan.loans.single().type shouldBe LoanType.LEND
         plan.loanRecords.single().loanRecordType shouldBe LoanRecordType.DECREASE
         plan.owedOn(plan.loans.single().id) shouldBeNum "0"
-        plan.balanceChanges.single().let { it.before shouldBeNum "0"; it.after shouldBeNum "0" }
+        plan.balanceChanges.single().let {
+            it.before shouldBeNum "0"
+            it.after shouldBeNum "0"
+        }
         // the split took 1000 out, the repayment brought 400 back
         plan.transactions.accountDelta(bank.id) shouldBeNum "-600"
     }
@@ -533,7 +611,10 @@ class AiImportPlannerTest {
             )
         )
         // Alice: owed 300, then I borrow 200 from her -> DECREASE 200, she still owes 100.
-        plan.balanceChanges.first { it.person == "Alice" }.let { it.before shouldBeNum "0"; it.after shouldBeNum "100" }
+        plan.balanceChanges.first { it.person == "Alice" }.let {
+            it.before shouldBeNum "0"
+            it.after shouldBeNum "100"
+        }
         plan.loans.map { it.name } shouldBe listOf("Alice", "Bob")
         plan.transactions.accountDelta(bank.id) shouldBeNum "-900"
         plan.transactions.accountDelta(cash.id) shouldBeNum "-50"

@@ -62,6 +62,7 @@ import com.ivy.navigation.Navigation
 import com.ivy.navigation.TransactionsScreen
 import com.ivy.navigation.navigation
 import com.ivy.ui.R
+import com.ivy.ui.privacy.maskedIfPrivate
 import com.ivy.ui.time.TimeFormatter
 import com.ivy.wallet.domain.data.IvyCurrency
 import com.ivy.wallet.ui.theme.Blue
@@ -212,8 +213,10 @@ fun TransactionCard(
             Text(
                 modifier = Modifier.padding(start = 68.dp),
                 text = "${
-                    transaction.toAmount.toDouble()
-                        .format(IvyCurrency.getDecimalPlaces(toAccountCurrency))
+                    maskedIfPrivate(
+                        transaction.toAmount.toDouble()
+                            .format(IvyCurrency.getDecimalPlaces(toAccountCurrency))
+                    )
                 } $toAccountCurrency",
                 style = UI.typo.nB2.style(
                     color = Gray,
@@ -400,8 +403,8 @@ private fun getTransactionDescription(transaction: Transaction): String? {
     return when {
         transaction.description.isNotNullOrBlank() -> transaction.description!!
         transaction.recurringRuleId != null &&
-                transaction.dueDate == null &&
-                paidFor != null -> {
+            transaction.dueDate == null &&
+            paidFor != null -> {
             stringResource(
                 R.string.bill_paid,
                 paidFor.month.name.lowercase().capitalizeLocal(),

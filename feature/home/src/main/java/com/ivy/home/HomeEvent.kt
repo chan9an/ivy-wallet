@@ -29,4 +29,14 @@ sealed interface HomeEvent {
 
     data object SelectNextMonth : HomeEvent
     data object SelectPreviousMonth : HomeEvent
+
+    data object TogglePrivacyMode : HomeEvent
+
+    /** One-tap shortcuts on the Home canvas. */
+    sealed interface QuickAction : HomeEvent
+    data object OpenAiPaste : QuickAction
+    data object AddExpense : QuickAction
+    data object OpenPeople : QuickAction
+    data object OpenCreditCards : QuickAction
+    data object OpenReports : QuickAction
 }

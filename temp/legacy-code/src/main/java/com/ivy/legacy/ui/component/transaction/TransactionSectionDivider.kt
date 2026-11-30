@@ -27,6 +27,7 @@ import com.ivy.legacy.utils.format
 import com.ivy.legacy.utils.rememberInteractionSource
 import com.ivy.legacy.utils.springBounce
 import com.ivy.ui.R
+import com.ivy.ui.privacy.maskedIfPrivate
 import com.ivy.wallet.ui.theme.Orange
 import com.ivy.wallet.ui.theme.Red
 import com.ivy.wallet.ui.theme.components.IvyDividerDot
@@ -109,7 +110,7 @@ private fun SectionDividerIncomeExpenseRow(
         if (expenses > 0) {
             Text(
                 modifier = Modifier.testTag("upcoming_expense"),
-                text = "${expenses.format(baseCurrency)} $baseCurrency",
+                text = "${maskedIfPrivate(expenses.format(baseCurrency))} $baseCurrency",
                 style = UI.typo.nC.style(
                     fontWeight = FontWeight.ExtraBold,
                     color = UI.colors.pureInverse
@@ -136,7 +137,7 @@ private fun SectionDividerIncomeExpenseRow(
         if (income > 0) {
             Text(
                 modifier = Modifier.testTag("upcoming_income"),
-                text = "${income.format(baseCurrency)} $baseCurrency",
+                text = "${maskedIfPrivate(income.format(baseCurrency))} $baseCurrency",
                 style = UI.typo.nC.style(
                     fontWeight = FontWeight.ExtraBold,
                     color = UI.colors.green

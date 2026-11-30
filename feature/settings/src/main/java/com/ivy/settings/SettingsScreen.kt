@@ -98,6 +98,7 @@ fun BoxWithConstraintsScope.SettingsScreen() {
         hideCurrentBalance = uiState.hideCurrentBalance,
         hideIncome = uiState.hideIncome,
         hapticsEnabled = uiState.hapticsEnabled,
+        privacyHideOnLaunch = uiState.privacyHideOnLaunch,
         progressState = uiState.progressState,
         treatTransfersAsIncomeExpense = uiState.treatTransfersAsIncomeExpense,
         nameLocalAccount = uiState.name,
@@ -127,8 +128,11 @@ fun BoxWithConstraintsScope.SettingsScreen() {
         onSetHideIncome = {
             viewModel.onEvent(SettingsEvent.SetHideIncome(it))
         },
-        onSetHapticsEnabled = {
+        onSetHaptics = {
             viewModel.onEvent(SettingsEvent.SetHapticsEnabled(it))
+        },
+        onSetPrivacyHideOnLaunch = {
+            viewModel.onEvent(SettingsEvent.SetPrivacyHideOnLaunch(it))
         },
         onSetStartDateOfMonth = {
             viewModel.onEvent(SettingsEvent.SetStartDateOfMonth(it))
@@ -164,6 +168,7 @@ private fun BoxWithConstraintsScope.UI(
     hideCurrentBalance: Boolean = false,
     hideIncome: Boolean = false,
     hapticsEnabled: Boolean = true,
+    privacyHideOnLaunch: Boolean = false,
     progressState: Boolean = false,
     treatTransfersAsIncomeExpense: Boolean = false,
     onSetName: (String) -> Unit = {},
@@ -174,7 +179,8 @@ private fun BoxWithConstraintsScope.UI(
     onSetTreatTransfersAsIncExp: (Boolean) -> Unit = {},
     onSetHideCurrentBalance: (Boolean) -> Unit = {},
     onSetHideIncome: (Boolean) -> Unit = {},
-    onSetHapticsEnabled: (Boolean) -> Unit = {},
+    onSetHaptics: (Boolean) -> Unit = {},
+    onSetPrivacyHideOnLaunch: (Boolean) -> Unit = {},
     onSetStartDateOfMonth: (Int) -> Unit = {},
     onDeleteAllUserData: () -> Unit = {},
     onDeleteCloudUserData: () -> Unit = {},
@@ -376,12 +382,22 @@ private fun BoxWithConstraintsScope.UI(
 
             Spacer(Modifier.height(12.dp))
 
+            AppSwitch(
+                lockApp = privacyHideOnLaunch,
+                onSetLockApp = onSetPrivacyHideOnLaunch,
+                text = stringResource(R.string.privacy_hide_on_launch),
+                description = stringResource(R.string.privacy_hide_on_launch_description),
+                icon = R.drawable.ic_hide_m
+            )
+
+            Spacer(Modifier.height(12.dp))
+
             val haptics = LocalAppHaptics.current
             AppSwitch(
                 lockApp = hapticsEnabled,
                 onSetLockApp = { enabled ->
                     if (!enabled) haptics.tick()
-                    onSetHapticsEnabled(enabled)
+                    onSetHaptics(enabled)
                     // The setting is stored by now, so turning it on is felt right away.
                     if (enabled) haptics.success()
                 },

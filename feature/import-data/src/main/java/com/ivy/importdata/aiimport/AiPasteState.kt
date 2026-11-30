@@ -4,35 +4,34 @@ import androidx.compose.runtime.Immutable
 import com.ivy.domain.usecase.aiimport.AiImportIssue
 import com.ivy.domain.usecase.aiimport.AiTransactionType
 import kotlinx.collections.immutable.ImmutableList
-import kotlinx.collections.immutable.persistentListOf
 import java.util.UUID
 
 enum class AiPasteStep { INPUT, PREVIEW, SAVED }
 
 @Immutable
 data class AiPasteState(
-    val step: AiPasteStep = AiPasteStep.INPUT,
+    val step: AiPasteStep,
     // Step 1
-    val input: String = "",
-    val parsing: Boolean = false,
-    val parseError: AiParseErrorUi? = null,
-    val prompt: PromptUi = PromptUi(),
+    val input: String,
+    val parsing: Boolean,
+    val parseError: AiParseErrorUi?,
+    val prompt: PromptUi,
     /** Extra instructions appended to the copied prompt (stored on-device). Empty = default prompt. */
-    val customInstructions: String = "",
+    val customInstructions: String,
     // Step 2
-    val cards: ImmutableList<PreviewCardUi> = persistentListOf(),
-    val accounts: ImmutableList<OptionUi> = persistentListOf(),
-    val categories: ImmutableList<OptionUi> = persistentListOf(),
-    val balances: ImmutableList<BalanceChangeUi> = persistentListOf(),
+    val cards: ImmutableList<PreviewCardUi>,
+    val accounts: ImmutableList<OptionUi>,
+    val categories: ImmutableList<OptionUi>,
+    val balances: ImmutableList<BalanceChangeUi>,
     /** Set when the cards are valid but the batch still can't be planned, e.g. a cross-currency transfer. */
-    val planError: String? = null,
+    val planError: String?,
     /** Non-blocking notes from planning, e.g. a repayment larger than what was owed. */
-    val planWarnings: ImmutableList<String> = persistentListOf(),
+    val planWarnings: ImmutableList<String>,
     // Step 3
-    val canSave: Boolean = false,
-    val saving: Boolean = false,
-    val saveError: String? = null,
-    val saved: SavedUi? = null,
+    val canSave: Boolean,
+    val saving: Boolean,
+    val saveError: String?,
+    val saved: SavedUi?,
 )
 
 @Immutable
@@ -49,15 +48,21 @@ sealed interface AiParseErrorUi {
  */
 @Immutable
 data class PromptUi(
-    val loading: Boolean = false,
-    val textToCopy: String? = null,
-    val copied: Boolean = false,
-)
+    val loading: Boolean,
+    val textToCopy: String?,
+    val copied: Boolean,
+) {
+    companion object {
+        val Idle = PromptUi(loading = false, textToCopy = null, copied = false)
+    }
+}
 
 @Immutable
+@Suppress("DataClassTypedIDs") // account or category id, the UI only echoes it back
 data class OptionUi(val id: UUID, val name: String)
 
 @Immutable
+@Suppress("DataClassTypedIDs") // account or category id, the UI only echoes it back
 data class SelectionUi(
     /** The matched account/category, null if nothing (valid) is selected. */
     val selectedId: UUID?,
@@ -69,6 +74,7 @@ data class SelectionUi(
 data class IssueUi(val field: AiImportIssue.Field, val message: String, val isError: Boolean)
 
 @Immutable
+@Suppress("DataClassTypedIDs") // per-screen list key, not an entity id
 data class SplitUi(
     val id: Int,
     val person: String,

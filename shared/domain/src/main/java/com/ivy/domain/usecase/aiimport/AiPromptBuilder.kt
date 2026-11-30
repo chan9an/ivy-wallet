@@ -29,9 +29,11 @@ class AiPromptBuilder @Inject constructor() {
         appendLine("- Amounts are in the currency of the account used. Never convert currencies.")
         appendLine()
         appendLine("## My accounts (use these exact names)")
-        appendNames(context.accounts.map { ref ->
-            ref.detail?.let { "${ref.name.quoted()} ($it)" } ?: ref.name.quoted()
-        })
+        appendNames(
+            context.accounts.map { ref ->
+                ref.detail?.let { "${ref.name.quoted()} ($it)" } ?: ref.name.quoted()
+            }
+        )
         appendLine()
         appendLine("## My categories (use these exact names)")
         appendNames(context.categories.map { it.name.quoted() })

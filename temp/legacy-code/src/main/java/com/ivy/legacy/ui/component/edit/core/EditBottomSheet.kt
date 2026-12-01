@@ -14,12 +14,15 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -44,11 +47,12 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.ivy.legacy.datamodel.Account
+import com.ivy.base.model.TransactionType
 import com.ivy.design.l0_system.UI
 import com.ivy.design.l0_system.style
 import com.ivy.frp.test.TestingContext
 import com.ivy.legacy.IvyWalletPreview
+import com.ivy.legacy.datamodel.Account
 import com.ivy.legacy.ivyWalletCtx
 import com.ivy.legacy.utils.addKeyboardListener
 import com.ivy.legacy.utils.clickableNoIndication
@@ -60,34 +64,35 @@ import com.ivy.legacy.utils.keyboardOnlyWindowInsets
 import com.ivy.legacy.utils.lerp
 import com.ivy.legacy.utils.navigationBarInsets
 import com.ivy.legacy.utils.onScreenStart
-import com.ivy.legacy.utils.springBounce
-import com.ivy.design.utils.thenIf
-import com.ivy.legacy.utils.verticalSwipeListener
-import com.ivy.base.model.TransactionType
 import com.ivy.legacy.utils.rememberInteractionSource
 import com.ivy.legacy.utils.rememberSwipeListenerState
+import com.ivy.legacy.utils.springBounce
+import com.ivy.legacy.utils.verticalSwipeListener
 import com.ivy.ui.R
+import com.ivy.ui.haptics.HapticKind
+import com.ivy.ui.haptics.hapticOnClick
+import com.ivy.ui.neo.Neo
+import com.ivy.ui.neo.NeoShapes
+import com.ivy.ui.neo.NeoStroke
+import com.ivy.ui.neo.components.NeoChipButton
+import com.ivy.ui.neo.components.NeoLabel
+import com.ivy.ui.neo.components.NeoMath
+import com.ivy.ui.neo.components.StepAmount
+import com.ivy.ui.neo.components.dashedBorder
 import com.ivy.wallet.domain.data.IvyCurrency
-import com.ivy.wallet.ui.theme.Gradient
 import com.ivy.wallet.ui.theme.Green
 import com.ivy.wallet.ui.theme.GreenDark
 import com.ivy.wallet.ui.theme.GreenLight
-import com.ivy.wallet.ui.theme.Ivy
 import com.ivy.wallet.ui.theme.IvyDark
 import com.ivy.wallet.ui.theme.components.ActionsRow
-import com.ivy.wallet.ui.theme.components.BalanceRow
 import com.ivy.wallet.ui.theme.components.CircleButton
-import com.ivy.wallet.ui.theme.components.ItemIconSDefaultIcon
-import com.ivy.wallet.ui.theme.components.IvyButton
 import com.ivy.wallet.ui.theme.components.IvyIcon
-import com.ivy.wallet.ui.theme.findContrastTextColor
 import com.ivy.wallet.ui.theme.modal.DURATION_MODAL_ANIM
 import com.ivy.wallet.ui.theme.modal.ModalSave
 import com.ivy.wallet.ui.theme.modal.ModalSet
 import com.ivy.wallet.ui.theme.modal.edit.AmountModal
 import com.ivy.wallet.ui.theme.toComposeColor
 import kotlinx.coroutines.launch
-import java.util.Locale
 import java.util.UUID
 import kotlin.math.roundToInt
 
@@ -178,11 +183,11 @@ fun BoxWithConstraintsScope.EditBottomSheet(
 //                shadowRadius = 24.dp
 //            )
             .border(
-                width = 2.dp,
-                color = UI.colors.medium,
+                width = NeoStroke.Hairline,
+                color = Neo.colors.hairline,
                 shape = UI.shapes.r2Top
             )
-            .background(UI.colors.pure, UI.shapes.r2Top)
+            .background(Neo.colors.surface, UI.shapes.r2Top)
             .verticalSwipeListener(
                 sensitivity = SWIPE_UP_EXPANDED_THRESHOLD,
                 state = rememberSwipeListenerState(),
@@ -347,7 +352,7 @@ private fun BottomBar(
 //            .gradientCutBackground()
             .padding(bottom = 12.dp)
             .padding(bottom = navBarPadding),
-        lineColor = UI.colors.medium
+        lineColor = Neo.colors.hairline
     ) {
         Spacer(Modifier.width(24.dp))
 
@@ -403,42 +408,14 @@ private fun TransferRowMini(
     ) {
         Spacer(Modifier.width(24.dp))
 
-        val fromColor = fromAccount?.color?.toComposeColor() ?: Ivy
-        val fromContrastColor = findContrastTextColor(fromColor)
-        IvyButton(
-            text = fromAccount?.name ?: "Null",
-            iconStart = R.drawable.ic_accounts,
-            backgroundGradient = Gradient.solid(fromColor),
-            iconTint = fromContrastColor,
-            textStyle = UI.typo.b2.style(
-                color = fromContrastColor,
-                fontWeight = FontWeight.ExtraBold
-            ),
-            padding = 10.dp,
-        ) {
-            onSetExpanded()
-        }
+        NeoChipButton(text = fromAccount?.name ?: "Null", onClick = onSetExpanded)
 
         IvyIcon(
             icon = R.drawable.ic_arrow_right,
-            tint = UI.colors.pureInverse
+            tint = Neo.colors.muted
         )
 
-        val toColor = toAccount?.color?.toComposeColor() ?: Ivy
-        val toContrastColor = findContrastTextColor(toColor)
-        IvyButton(
-            text = toAccount?.name ?: "Null",
-            iconStart = R.drawable.ic_accounts,
-            backgroundGradient = Gradient.solid(toColor),
-            iconTint = toContrastColor,
-            textStyle = UI.typo.b2.style(
-                color = toContrastColor,
-                fontWeight = FontWeight.ExtraBold
-            ),
-            padding = 10.dp,
-        ) {
-            onSetExpanded()
-        }
+        NeoChipButton(text = toAccount?.name ?: "Null", onClick = onSetExpanded)
     }
 
     val transferMiniBottomSpacer = 20 * percentCollapsed
@@ -480,14 +457,7 @@ private fun SheetHeader(
         ) {
             Spacer(Modifier.height(32.dp))
 
-            Text(
-                modifier = Modifier.padding(start = 32.dp),
-                text = label,
-                style = UI.typo.b1.style(
-                    color = UI.colors.pureInverse,
-                    fontWeight = FontWeight.ExtraBold
-                )
-            )
+            NeoLabel(text = label, modifier = Modifier.padding(start = 32.dp))
 
             Spacer(Modifier.height(if (type == TransactionType.TRANSFER) 8.dp else 16.dp))
 
@@ -502,14 +472,7 @@ private fun SheetHeader(
             if (type == TransactionType.TRANSFER) {
                 Spacer(Modifier.height(24.dp))
 
-                Text(
-                    modifier = Modifier.padding(start = 32.dp),
-                    text = stringResource(R.string.to),
-                    style = UI.typo.b1.style(
-                        color = UI.colors.pureInverse,
-                        fontWeight = FontWeight.ExtraBold
-                    )
-                )
+                NeoLabel(text = stringResource(R.string.to), modifier = Modifier.padding(start = 32.dp))
 
                 Spacer(Modifier.height(8.dp))
 
@@ -591,47 +554,26 @@ private fun Account(
     testTag: String,
     onClick: () -> Unit
 ) {
-    val accountColor = account.color.toComposeColor()
-    val textColor =
-        if (selected) findContrastTextColor(accountColor) else UI.colors.pureInverse
-
-    val medium = UI.colors.medium
-    val rFull = UI.shapes.rFull
-
+    val colors = Neo.colors
     Row(
         modifier = Modifier
-            .clip(UI.shapes.rFull)
-            .thenIf(!selected) {
-                border(2.dp, medium, rFull)
-            }
-            .thenIf(selected) {
-                background(accountColor, rFull)
-            }
-            .clickable(onClick = onClick)
+            .heightIn(min = NeoStroke.MinTouch)
+            .clip(NeoShapes.Pill)
+            .background(if (selected) colors.surface2 else colors.surface, NeoShapes.Pill)
+            .border(NeoStroke.Hairline, if (selected) colors.text else colors.hairline, NeoShapes.Pill)
+            .clickable(onClick = hapticOnClick(HapticKind.TICK, onClick))
             .testTag(testTag)
-            .padding(8.dp),
+            .padding(horizontal = 16.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Spacer(Modifier.width(12.dp))
-
-        ItemIconSDefaultIcon(
-            iconName = account.icon,
-            defaultIcon = R.drawable.ic_custom_account_s,
-            tint = textColor
-        )
-
-        Spacer(Modifier.width(4.dp))
-
+        // the account's own color only marks it
+        Box(Modifier.size(AccountDot).background(account.color.toComposeColor(), CircleShape))
+        Spacer(Modifier.width(8.dp))
         Text(
-            modifier = Modifier.padding(vertical = 10.dp),
             text = account.name,
-            style = UI.typo.b2.style(
-                color = textColor,
-                fontWeight = FontWeight.ExtraBold
-            )
+            style = Neo.type.bodyMedium.copy(color = if (selected) colors.text else colors.muted),
+            maxLines = 1,
         )
-
-        Spacer(Modifier.width(24.dp))
     }
 }
 
@@ -641,33 +583,27 @@ private fun AddAccount(
 ) {
     Row(
         modifier = Modifier
-            .clip(UI.shapes.rFull)
-            .border(2.dp, UI.colors.medium, UI.shapes.rFull)
-            .clickable(onClick = onClick)
-            .padding(8.dp),
+            .heightIn(min = NeoStroke.MinTouch)
+            .clip(NeoShapes.Pill)
+            .dashedBorder(Neo.colors.hairlineStrong, radius = 24.dp)
+            .clickable(onClick = hapticOnClick(HapticKind.CLICK, onClick))
+            .padding(horizontal = 16.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Spacer(Modifier.width(12.dp))
-
         IvyIcon(
             icon = R.drawable.ic_plus,
-            tint = UI.colors.pureInverse
+            tint = Neo.colors.muted
         )
-
         Spacer(Modifier.width(4.dp))
-
         Text(
-            modifier = Modifier.padding(vertical = 10.dp),
             text = stringResource(R.string.add_account),
-            style = UI.typo.b2.style(
-                color = UI.colors.pureInverse,
-                fontWeight = FontWeight.ExtraBold
-            )
+            style = Neo.type.bodyMedium.copy(color = Neo.colors.muted),
+            maxLines = 1,
         )
-
-        Spacer(Modifier.width(24.dp))
     }
 }
+
+private val AccountDot = 10.dp
 
 @Composable
 private fun Amount(
@@ -688,7 +624,6 @@ private fun Amount(
     ) {
         val percentCollapsed = 1f - percentExpanded
         val balanceFontSize = lerp(40, 30, percentCollapsed)
-        val currencyFontSize = lerp(30, 18, percentCollapsed)
 
         Spacer(Modifier.width(32.dp))
 
@@ -701,29 +636,20 @@ private fun Amount(
         }
 
         Column {
-            BalanceRow(
+            StepAmount(
                 modifier = Modifier
                     .clickableNoIndication(rememberInteractionSource()) {
                         onShowAmountModal()
                     }
                     .testTag("edit_amount_balance_row"),
-                currency = currency,
-                balance = amount,
-
-                spacerCurrency = 8.dp,
-
-                balanceFontSize = balanceFontSize.sp,
-                currencyFontSize = currencyFontSize.sp,
-
-                currencyUpfront = false
+                amount = amount.toBigDecimal(),
+                prefix = NeoMath.currencySymbol(currency),
+                size = balanceFontSize.sp,
             )
             if (showConvertedAmountText != null) {
                 Text(
                     text = showConvertedAmountText,
-                    style = UI.typo.nB2.style(
-                        color = UI.colors.pureInverse,
-                        fontWeight = FontWeight.SemiBold
-                    )
+                    style = Neo.type.caption.copy(color = Neo.colors.muted)
                 )
             }
         }
@@ -771,22 +697,14 @@ private fun LabelAccountMini(
             ),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Text(
-            text = label,
-            style = UI.typo.nC.style(
-                color = UI.colors.mediumInverse,
-                fontWeight = FontWeight.Medium
-            )
-        )
+        NeoLabel(text = label)
 
         Spacer(Modifier.height(2.dp))
 
         Text(
-            text = account?.name?.toUpperCase(Locale.getDefault()) ?: "",
-            style = UI.typo.nB2.style(
-                color = UI.colors.pureInverse,
-                fontWeight = FontWeight.ExtraBold
-            )
+            text = account?.name.orEmpty(),
+            style = Neo.type.bodyMedium.copy(color = Neo.colors.text),
+            maxLines = 1,
         )
     }
 }

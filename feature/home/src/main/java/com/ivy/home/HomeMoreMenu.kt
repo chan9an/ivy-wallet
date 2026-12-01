@@ -3,8 +3,6 @@ package com.ivy.home
 import androidx.annotation.DrawableRes
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraintsScope
@@ -18,11 +16,12 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Text
+import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -34,21 +33,19 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import com.ivy.base.legacy.Theme
 import com.ivy.design.l0_system.UI
-import com.ivy.design.l0_system.style
 import com.ivy.design.utils.thenIf
 import com.ivy.legacy.Constants
 import com.ivy.legacy.ivyWalletCtx
@@ -76,13 +73,20 @@ import com.ivy.navigation.SearchScreen
 import com.ivy.navigation.SettingsScreen
 import com.ivy.navigation.navigation
 import com.ivy.ui.R
-import com.ivy.wallet.ui.theme.Blue
-import com.ivy.wallet.ui.theme.Gray
-import com.ivy.wallet.ui.theme.components.BufferBattery
+import com.ivy.ui.haptics.HapticKind
+import com.ivy.ui.haptics.hapticOnClick
+import com.ivy.ui.neo.Neo
+import com.ivy.ui.neo.NeoShapes
+import com.ivy.ui.neo.NeoSpace
+import com.ivy.ui.neo.components.DotMatrixBar
+import com.ivy.ui.neo.components.Keycap
+import com.ivy.ui.neo.components.NeoAttributeRow
+import com.ivy.ui.neo.components.NeoCard
+import com.ivy.ui.neo.components.NeoLabel
+import com.ivy.ui.neo.components.NeoMath
+import com.ivy.ui.neo.components.StepAmount
 import com.ivy.wallet.ui.theme.components.CircleButtonFilled
-import com.ivy.wallet.ui.theme.components.IvyIcon
 import com.ivy.wallet.ui.theme.modal.AddModalBackHandling
-import com.ivy.wallet.ui.theme.wallet.AmountCurrencyB1
 import java.util.UUID
 import kotlin.math.roundToInt
 
@@ -129,7 +133,7 @@ fun BoxWithConstraintsScope.MoreMenu(
     )
 
     // Background
-    val colorMedium = UI.colors.medium
+    val colorMedium = Neo.colors.surface
     if (percentExpanded > 0.01f) {
         Canvas(
             modifier = modifier
@@ -271,86 +275,30 @@ private fun ColumnScope.Content(
 private fun SearchButton(
     onClick: () -> Unit
 ) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp)
-            .clip(UI.shapes.rFull)
-            .background(UI.colors.pure)
-            .border(1.dp, Gray, UI.shapes.rFull)
-            .clickable {
-                onClick()
-            },
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Spacer(Modifier.width(12.dp))
-
-        IvyIcon(icon = R.drawable.ic_search)
-
-        Spacer(Modifier.width(12.dp))
-
-        Text(
-            modifier = Modifier.padding(
-                vertical = 12.dp,
-            ),
-            text = stringResource(R.string.search_transactions),
-            style = UI.typo.b2.style(
-                fontWeight = FontWeight.SemiBold,
-                color = UI.colors.pureInverse
-            )
-        )
-
-        Spacer(Modifier.width(16.dp))
-    }
+    NeoAttributeRow(
+        title = stringResource(R.string.search_transactions),
+        icon = R.drawable.ic_search,
+        onClick = onClick,
+        modifier = Modifier.padding(horizontal = NeoSpace.Screen),
+    )
 }
 
 @Composable
 private fun ColumnScope.OpenSource() {
     val uriHandler = LocalUriHandler.current
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp)
-            .clip(UI.shapes.r4)
-            .background(UI.colors.pure)
-            .clickable {
-                openUrl(
-                    uriHandler = uriHandler,
-                    url = Constants.URL_IVY_WALLET_REPO
-                )
-            }
-            .padding(vertical = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Spacer(Modifier.width(16.dp))
-
-        IvyIcon(
-            icon = R.drawable.github_logo
-        )
-
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(start = 16.dp, end = 24.dp)
-        ) {
-            Text(
-                text = stringResource(R.string.ivy_wallet_open_source),
-                style = UI.typo.b2.style(
-                    fontWeight = FontWeight.ExtraBold
-                )
+    NeoAttributeRow(
+        title = stringResource(R.string.ivy_wallet_open_source),
+        icon = R.drawable.github_logo,
+        value = Constants.URL_IVY_WALLET_REPO.removePrefix("https://"),
+        valueColor = Neo.colors.muted,
+        onClick = {
+            openUrl(
+                uriHandler = uriHandler,
+                url = Constants.URL_IVY_WALLET_REPO
             )
-
-            Spacer(Modifier.height(4.dp))
-
-            Text(
-                text = Constants.URL_IVY_WALLET_REPO,
-                style = UI.typo.c.style(
-                    fontWeight = FontWeight.ExtraBold,
-                    color = Blue
-                )
-            )
-        }
-    }
+        },
+        modifier = Modifier.padding(horizontal = NeoSpace.Screen),
+    )
 }
 
 @Composable
@@ -360,47 +308,28 @@ private fun ColumnScope.Buffer(
     balance: Double,
     onBufferClick: () -> Unit
 ) {
-    Row(
+    NeoCard(
         modifier = Modifier
-            .fillMaxWidth()
-            .clickableNoIndication(rememberInteractionSource()) {
-                onBufferClick()
-            }
+            .padding(horizontal = NeoSpace.Screen)
+            .clip(NeoShapes.Card)
+            .clickable(role = Role.Button, onClick = hapticOnClick(HapticKind.CLICK, onBufferClick))
             .testTag("savings_goal_row"),
-        verticalAlignment = Alignment.CenterVertically
+        contentPadding = NeoSpace.X4,
     ) {
-        Spacer(Modifier.width(24.dp))
-
-        Text(
-            text = stringResource(R.string.savings_goal),
-            style = UI.typo.b1.style(
-                color = UI.colors.pureInverse,
-                fontWeight = FontWeight.ExtraBold
-            )
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            NeoLabel(stringResource(R.string.savings_goal), modifier = Modifier.weight(1f))
+            StepAmount(amount = buffer.toBigDecimal(), prefix = NeoMath.currencySymbol(currency))
+        }
+        // how much of the goal the balance already covers
+        DotMatrixBar(
+            fraction = if (buffer > 0) (balance / buffer).toFloat().coerceIn(0f, 1f) else 0f,
+            columns = BufferColumns,
+            rows = 2,
         )
-
-        Spacer(Modifier.weight(1f))
-
-        AmountCurrencyB1(
-            amount = buffer,
-            currency = currency,
-            amountFontWeight = FontWeight.ExtraBold
-        )
-
-        Spacer(Modifier.width(32.dp))
-    }
-
-    Spacer(Modifier.height(12.dp))
-
-    BufferBattery(
-        modifier = Modifier.padding(horizontal = 16.dp),
-        buffer = buffer,
-        currency = currency,
-        balance = balance,
-    ) {
-        onBufferClick()
     }
 }
+
+private const val BufferColumns = 30
 
 @Composable
 private fun QuickAccess(
@@ -410,10 +339,9 @@ private fun QuickAccess(
     Column {
         val nav = navigation()
 
-        Text(
-            modifier = Modifier.padding(start = 24.dp),
+        NeoLabel(
             text = stringResource(R.string.quick_access),
-            style = UI.typo.b2.style()
+            modifier = Modifier.padding(start = NeoSpace.Screen),
         )
 
         Spacer(Modifier.height(16.dp))
@@ -456,18 +384,6 @@ private fun QuickAccess(
                     Theme.AMOLED_DARK -> stringResource(R.string.amoled_mode)
                     Theme.AUTO -> stringResource(R.string.auto_mode)
                 },
-                backgroundColor = when (theme) {
-                    Theme.LIGHT -> UI.colors.pure
-                    Theme.DARK -> UI.colors.pureInverse
-                    Theme.AMOLED_DARK -> UI.colors.pureInverse
-                    Theme.AUTO -> UI.colors.pure
-                },
-                tint = when (theme) {
-                    Theme.LIGHT -> UI.colors.pureInverse
-                    Theme.DARK -> UI.colors.pure
-                    Theme.AMOLED_DARK -> UI.colors.pure
-                    Theme.AUTO -> UI.colors.pureInverse
-                }
             ) {
                 onSwitchTheme()
             }
@@ -582,9 +498,6 @@ internal fun MoreMenuButton(
     @DrawableRes icon: Int,
     label: String,
 
-    backgroundColor: Color = UI.colors.pure,
-    tint: Color = UI.colors.pureInverse,
-    expandPadding: Dp = 14.dp,
     minLabelWidth: Dp = 92.dp,
 
     onClick: () -> Unit
@@ -592,31 +505,31 @@ internal fun MoreMenuButton(
     Column(
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        CircleButtonFilled(
-            icon = icon,
-            backgroundColor = backgroundColor,
-            tint = tint,
-            clickAreaPadding = expandPadding,
-            onClick = onClick
-        )
+        // a keycap: it sinks while pressed
+        Keycap(
+            onClick = onClick,
+            modifier = Modifier.size(KeycapSize),
+            contentDescription = label,
+            haptic = HapticKind.CLICK,
+        ) {
+            Icon(painter = painterResource(icon), contentDescription = null, tint = Neo.colors.text)
+        }
 
         Spacer(Modifier.height(8.dp))
 
-        Text(
+        NeoLabel(
+            text = label,
+            color = Neo.colors.text,
             modifier = Modifier
                 .defaultMinSize(minWidth = minLabelWidth)
                 .clickableNoIndication(rememberInteractionSource()) {
                     onClick()
                 },
-            text = label,
-            style = UI.typo.c.style(
-                color = UI.colors.pureInverse,
-                fontWeight = FontWeight.ExtraBold,
-                textAlign = TextAlign.Center
-            )
         )
     }
 }
+
+private val KeycapSize = 64.dp
 
 @Preview
 @Composable

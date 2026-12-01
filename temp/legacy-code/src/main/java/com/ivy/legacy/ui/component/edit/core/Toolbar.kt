@@ -1,32 +1,23 @@
 package com.ivy.wallet.ui.edit.core
 
-import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.sharp.CopyAll
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButtonDefaults
-import androidx.compose.material3.OutlinedIconButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import com.ivy.base.model.TransactionType
-import com.ivy.design.l0_system.UI
-import com.ivy.design.l0_system.asBrush
 import com.ivy.navigation.navigation
 import com.ivy.ui.R
-import com.ivy.wallet.ui.theme.components.CloseButton
-import com.ivy.wallet.ui.theme.components.DeleteButton
-import com.ivy.wallet.ui.theme.components.IvyOutlinedButton
+import com.ivy.ui.haptics.HapticKind
+import com.ivy.ui.neo.Neo
+import com.ivy.ui.neo.NeoSpace
+import com.ivy.ui.neo.components.NeoChipButton
+import com.ivy.ui.neo.components.NeoIconButton
 import java.util.UUID
 
 @Deprecated("Old design system. Use `:ivy-design` and Material3")
@@ -34,85 +25,53 @@ import java.util.UUID
 fun Toolbar(
     type: TransactionType,
     initialTransactionId: UUID?,
-
     onDeleteTrnModal: () -> Unit,
     onChangeTransactionTypeModal: () -> Unit,
-
     showDuplicateButton: Boolean,
     onDuplicate: () -> Unit,
 ) {
+    val nav = navigation()
     Row(
-        verticalAlignment = Alignment.CenterVertically
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = NeoSpace.Screen),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(NeoSpace.X2),
     ) {
-        Spacer(Modifier.width(24.dp))
-
-        val nav = navigation()
-        CloseButton {
-            nav.back()
-        }
-
+        NeoIconButton(
+            contentDescription = stringResource(R.string.neo_back),
+            icon = R.drawable.ic_back,
+            onClick = { nav.back() },
+            modifier = Modifier.testTag("modal_close_button"),
+        )
         Spacer(Modifier.weight(1f))
-
+        // The type badge opens the type switcher; transfers (and loan records) can't be switched.
         when (type) {
-            TransactionType.INCOME -> {
-                IvyOutlinedButton(
-                    text = stringResource(R.string.income),
-                    iconStart = R.drawable.ic_income
-                ) {
-                    onChangeTransactionTypeModal()
-                }
+            TransactionType.INCOME ->
+                NeoChipButton(text = stringResource(R.string.income), onClick = onChangeTransactionTypeModal)
 
-                Spacer(Modifier.width(12.dp))
-            }
+            TransactionType.EXPENSE ->
+                NeoChipButton(text = stringResource(R.string.expense), onClick = onChangeTransactionTypeModal)
 
-            TransactionType.EXPENSE -> {
-                IvyOutlinedButton(
-                    text = stringResource(R.string.expense),
-                    iconStart = R.drawable.ic_expense
-                ) {
-                    onChangeTransactionTypeModal()
-                }
-
-                Spacer(Modifier.width(12.dp))
-            }
-
-            else -> {
-                // show nothing
-            }
+            else -> Unit
         }
-
         if (initialTransactionId != null) {
             if (showDuplicateButton) {
-                OutlinedIconButton(
-                    modifier = Modifier
-                        .size(48.dp)
-                        .background(Color.Transparent, CircleShape)
-                        .testTag("duplicate_button"),
-                    shape = CircleShape,
-                    colors = IconButtonDefaults.outlinedIconButtonColors()
-                        .copy(contentColor = UI.colors.medium),
-                    border = IconButtonDefaults.outlinedIconButtonBorder(enabled = true)
-                        .copy(width = 2.dp, brush = UI.colors.medium.asBrush()),
-                    onClick = onDuplicate
-                ) {
-                    Icon(
-                        modifier = Modifier.padding(6.dp),
-                        imageVector = Icons.Sharp.CopyAll,
-                        contentDescription = "duplicate_button",
-                        tint = UI.colors.pureInverse
-                    )
-                }
-
-                Spacer(Modifier.width(12.dp))
+                NeoIconButton(
+                    contentDescription = "duplicate_button",
+                    glyph = "⧉",
+                    onClick = onDuplicate,
+                    modifier = Modifier.testTag("duplicate_button"),
+                )
             }
-
-            DeleteButton(
-                hasShadow = false
-            ) {
-                onDeleteTrnModal()
-            }
-
-            Spacer(Modifier.width(24.dp))
+            NeoIconButton(
+                contentDescription = stringResource(R.string.delete),
+                icon = R.drawable.ic_delete,
+                tint = Neo.colors.outflow,
+                haptic = HapticKind.WARNING,
+                onClick = onDeleteTrnModal,
+                modifier = Modifier.testTag("delete_button"),
+            )
         }
     }
 }

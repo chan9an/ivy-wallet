@@ -1,56 +1,49 @@
 package com.ivy.balance
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraintsScope
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.layout.width
-import androidx.compose.material3.Text
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import androidx.compose.ui.zIndex
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.ivy.base.legacy.Theme
-import com.ivy.design.l0_system.UI
-import com.ivy.design.l0_system.style
 import com.ivy.legacy.IvyWalletPreview
 import com.ivy.legacy.data.model.Month
 import com.ivy.legacy.data.model.TimePeriod
-import com.ivy.legacy.utils.format
 import com.ivy.navigation.BalanceScreen
 import com.ivy.navigation.navigation
 import com.ivy.ui.R
-import com.ivy.wallet.ui.theme.Gradient
-import com.ivy.wallet.ui.theme.Gray
-import com.ivy.wallet.ui.theme.Orange
-import com.ivy.wallet.ui.theme.White
-import com.ivy.wallet.ui.theme.components.BalanceRow
-import com.ivy.wallet.ui.theme.components.IvyCircleButton
-import com.ivy.wallet.ui.theme.components.IvyDividerLine
+import com.ivy.ui.neo.Neo
+import com.ivy.ui.neo.NeoShapes
+import com.ivy.ui.neo.NeoSpace
+import com.ivy.ui.neo.NeoStroke
+import com.ivy.ui.neo.components.HeroVeilSquares
+import com.ivy.ui.neo.components.NeoLabel
+import com.ivy.ui.neo.components.NeoMath
+import com.ivy.ui.neo.components.NeoTopBar
+import com.ivy.ui.neo.components.ReceiptLine
+import com.ivy.ui.neo.components.ReceiptStub
+import com.ivy.ui.neo.components.StepAmount
 import com.ivy.wallet.ui.theme.modal.ChoosePeriodModal
 import com.ivy.wallet.ui.theme.modal.ChoosePeriodModalData
 import com.ivy.wallet.ui.theme.wallet.PeriodSelector
-
-val FAB_BUTTON_SIZE = 56.dp
 
 @Composable
 fun BoxWithConstraintsScope.BalanceScreen(screen: BalanceScreen) {
@@ -69,14 +62,22 @@ private fun BoxWithConstraintsScope.UI(
     onEvent: (BalanceEvent) -> Unit = {}
 ) {
     var choosePeriodModal: ChoosePeriodModalData? by remember { mutableStateOf(null) }
+    val nav = navigation()
 
     Column(
         modifier = Modifier
             .fillMaxSize()
+            .background(Neo.colors.canvas)
             .statusBarsPadding()
             .navigationBarsPadding()
+            .verticalScroll(rememberScrollState()),
+        verticalArrangement = Arrangement.spacedBy(NeoSpace.X4),
     ) {
-        Spacer(Modifier.height(20.dp))
+        NeoTopBar(
+            title = stringResource(R.string.current_balance),
+            onBack = { nav.back() },
+            modifier = Modifier.padding(horizontal = NeoSpace.Screen),
+        )
 
         PeriodSelector(
             period = state.period,
@@ -89,34 +90,19 @@ private fun BoxWithConstraintsScope.UI(
             }
         )
 
-        Spacer(Modifier.height(32.dp))
-
         CurrentBalance(
             currency = state.baseCurrencyCode,
-            currentBalance = state.currentBalance
+            currentBalance = state.currentBalance,
+            modifier = Modifier.padding(horizontal = NeoSpace.Screen),
         )
-
-        Spacer(Modifier.height(32.dp))
-
-        IvyDividerLine(
-            modifier = Modifier
-                .padding(horizontal = 24.dp)
-        )
-
-        Spacer(Modifier.height(40.dp))
 
         BalanceAfterPlannedPayments(
             currency = state.baseCurrencyCode,
             currentBalance = state.currentBalance,
             plannedPaymentsAmount = state.plannedPaymentsAmount,
-            balanceAfterPlannedPayments = state.balanceAfterPlannedPayments
+            balanceAfterPlannedPayments = state.balanceAfterPlannedPayments,
+            modifier = Modifier.padding(horizontal = NeoSpace.Screen),
         )
-
-        Spacer(Modifier.weight(1f))
-
-        CloseButton()
-
-        Spacer(Modifier.height(48.dp))
     }
 
     ChoosePeriodModal(
@@ -130,113 +116,64 @@ private fun BoxWithConstraintsScope.UI(
 }
 
 @Composable
-private fun ColumnScope.CurrentBalance(
+private fun CurrentBalance(
     currency: String,
-    currentBalance: Double
+    currentBalance: Double,
+    modifier: Modifier = Modifier,
 ) {
-    Text(
-        modifier = Modifier.align(Alignment.CenterHorizontally),
-        text = stringResource(R.string.current_balance),
-        style = UI.typo.b2.style(
-            color = Gray,
-            fontWeight = FontWeight.ExtraBold
+    val colors = Neo.colors
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(NeoShapes.Hero)
+            .background(colors.hero, NeoShapes.Hero)
+            .border(NeoStroke.Hairline, colors.onDarkHairline, NeoShapes.Hero)
+            .padding(NeoSpace.X5),
+        verticalArrangement = Arrangement.spacedBy(NeoSpace.X2),
+    ) {
+        NeoLabel(stringResource(R.string.current_balance), color = colors.onDarkMuted)
+        StepAmount(
+            amount = currentBalance.toBigDecimal(),
+            prefix = NeoMath.currencySymbol(currency),
+            size = Neo.type.display.fontSize,
+            color = colors.onDarkText,
+            decimalsColor = colors.onDarkMuted,
+            veilSquares = HeroVeilSquares,
         )
-    )
-
-    Spacer(Modifier.height(4.dp))
-
-    BalanceRow(
-        modifier = Modifier.align(Alignment.CenterHorizontally),
-        currency = currency,
-        balance = currentBalance
-    )
+    }
 }
 
+/** The balance once every planned payment is paid, as a receipt: now, the planned total, and the result. */
 @Composable
-private fun ColumnScope.BalanceAfterPlannedPayments(
+private fun BalanceAfterPlannedPayments(
     currency: String,
     currentBalance: Double,
     plannedPaymentsAmount: Double,
-    balanceAfterPlannedPayments: Double
+    balanceAfterPlannedPayments: Double,
+    modifier: Modifier = Modifier,
 ) {
-    Text(
-        modifier = Modifier
-            .padding(horizontal = 32.dp),
-        text = stringResource(R.string.balance_after_payments),
-        style = UI.typo.b2.style(
-            color = Orange,
-            fontWeight = FontWeight.ExtraBold
-        )
-    )
-
-    Spacer(Modifier.height(8.dp))
-
-    Row(
-        modifier = Modifier
-            .fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically
+    val prefix = NeoMath.currencySymbol(currency)
+    ReceiptStub(
+        modifier = modifier,
+        stub = {
+            NeoLabel(stringResource(R.string.balance_after_payments), color = Neo.colors.signalInk)
+            StepAmount(
+                amount = balanceAfterPlannedPayments.toBigDecimal(),
+                prefix = prefix,
+                size = Neo.type.title.fontSize,
+            )
+        },
     ) {
-        Spacer(Modifier.width(32.dp))
-
-        BalanceRow(
-            currency = currency,
-            balance = balanceAfterPlannedPayments,
-
-            balanceFontSize = 30.sp,
-            currencyFontSize = 18.sp,
-
-            currencyUpfront = false
-        )
-
-        Spacer(Modifier.weight(1f))
-
-        Column(
-            horizontalAlignment = Alignment.End,
-        ) {
-            Spacer(Modifier.height(4.dp))
-
-            Text(
-                text = "${currentBalance.format(2)} $currency",
-                style = UI.typo.nC.style(
-                    color = UI.colors.pureInverse,
-                    fontWeight = FontWeight.Normal
-                )
-            )
-
-            Spacer(Modifier.height(2.dp))
-
-            val plusSign = if (plannedPaymentsAmount >= 0) "+" else ""
-            Text(
-                text = "${plusSign}${plannedPaymentsAmount.format(2)} $currency",
-                style = UI.typo.nC.style(
-                    color = UI.colors.pureInverse,
-                    fontWeight = FontWeight.ExtraBold
-                )
-            )
+        ReceiptLine(stringResource(R.string.current_balance)) {
+            StepAmount(amount = currentBalance.toBigDecimal(), prefix = prefix)
         }
-
-        Spacer(Modifier.width(32.dp))
+        ReceiptLine(stringResource(R.string.planned_payments_inline)) {
+            StepAmount(amount = plannedPaymentsAmount.toBigDecimal(), prefix = prefix, signed = true)
+        }
     }
 }
 
-@Composable
-private fun ColumnScope.CloseButton() {
-    val nav = navigation()
-    IvyCircleButton(
-        modifier = Modifier
-            .align(Alignment.CenterHorizontally)
-            .size(FAB_BUTTON_SIZE)
-            .rotate(45f)
-            .zIndex(200f),
-        backgroundPadding = 8.dp,
-        icon = R.drawable.ic_add,
-        backgroundGradient = Gradient.solid(Gray),
-        hasShadow = false,
-        tint = White
-    ) {
-        nav.back()
-    }
-}
+
 
 @Preview
 @Composable

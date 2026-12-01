@@ -1,9 +1,11 @@
 package com.ivy.planned.list
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
@@ -14,26 +16,23 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.ivy.data.model.Category
-import com.ivy.design.l0_system.UI
-import com.ivy.design.l0_system.style
 import com.ivy.legacy.datamodel.Account
 import com.ivy.legacy.datamodel.PlannedPaymentRule
-import com.ivy.legacy.ui.component.transaction.SectionDivider
 import com.ivy.navigation.EditPlannedScreen
 import com.ivy.navigation.Navigation
 import com.ivy.navigation.navigation
 import com.ivy.ui.R
-import com.ivy.wallet.ui.theme.Gray
-import com.ivy.wallet.ui.theme.components.IvyIcon
+import com.ivy.ui.neo.Neo
+import com.ivy.ui.neo.NeoSpace
+import com.ivy.ui.neo.components.NeoEmptyState
+import com.ivy.ui.neo.components.NeoMath
+import com.ivy.ui.neo.components.NeoSectionToggle
+import com.ivy.ui.neo.components.StepAmount
 import kotlinx.collections.immutable.ImmutableList
 import kotlin.math.absoluteValue
 
@@ -61,6 +60,7 @@ fun PlannedPaymentsLazyColumn(
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
+            .background(Neo.colors.canvas)
             .statusBarsPadding()
             .navigationBarsPadding(),
         state = listState
@@ -113,11 +113,11 @@ private fun LazyListScope.plannedPaymentItems(
 ) {
     if (oneTime.isNotEmpty()) {
         item {
-            SectionDivider(
+            PaymentsSection(
                 expanded = oneTimeExpanded,
                 setExpanded = setOneTimeExpanded,
                 title = stringResource(R.string.one_time_payments),
-                titleColor = UI.colors.pureInverse,
+                count = oneTime.size,
                 baseCurrency = currency,
                 income = oneTimeIncome,
                 expenses = oneTimeExpenses.absoluteValue
@@ -144,11 +144,11 @@ private fun LazyListScope.plannedPaymentItems(
 
     if (recurring.isNotEmpty()) {
         item {
-            SectionDivider(
+            PaymentsSection(
                 expanded = recurringExpanded,
                 setExpanded = setRecurringExpanded,
                 title = stringResource(R.string.recurring_payments),
-                titleColor = UI.colors.pureInverse,
+                count = recurring.size,
                 baseCurrency = currency,
                 income = recurringIncome,
                 expenses = recurringExpenses.absoluteValue
@@ -200,39 +200,39 @@ private fun onPlannedPaymentClick(
 
 @Composable
 private fun LazyItemScope.NoPlannedPaymentsEmptyState() {
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp),
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        Spacer(Modifier.height(64.dp))
+    NeoEmptyState(
+        title = stringResource(R.string.no_planned_payments),
+        text = stringResource(R.string.no_planned_payments_description),
+        modifier = Modifier.padding(horizontal = NeoSpace.Screen, vertical = NeoSpace.X4),
+    )
+}
 
-        IvyIcon(
-            icon = R.drawable.ic_planned_payments,
-            tint = Gray
+/** Collapsible group header ("One-time · 3") with the group's income and expenses underneath. */
+@Composable
+private fun PaymentsSection(
+    expanded: Boolean,
+    setExpanded: (Boolean) -> Unit,
+    title: String,
+    count: Int,
+    baseCurrency: String,
+    income: Double,
+    expenses: Double,
+) {
+    val prefix = NeoMath.currencySymbol(baseCurrency)
+    Column(modifier = Modifier.padding(horizontal = NeoSpace.Screen)) {
+        NeoSectionToggle(
+            title = title,
+            count = count,
+            expanded = expanded,
+            onToggle = { setExpanded(!expanded) },
         )
-
-        Spacer(Modifier.height(24.dp))
-
-        Text(
-            text = stringResource(R.string.no_planned_payments),
-            style = UI.typo.b1.style(
-                color = Gray,
-                fontWeight = FontWeight.ExtraBold
-            ),
-            textAlign = TextAlign.Center
-        )
-
-        Spacer(Modifier.height(8.dp))
-
-        Text(
-            text = stringResource(R.string.no_planned_payments_description),
-            style = UI.typo.b2.style(
-                color = Gray,
-                fontWeight = FontWeight.Medium,
-                textAlign = TextAlign.Center
-            )
-        )
+        Row(horizontalArrangement = Arrangement.spacedBy(NeoSpace.X4)) {
+            if (income > 0) {
+                StepAmount(amount = income.toBigDecimal(), prefix = prefix, color = Neo.colors.inflow, signed = true)
+            }
+            if (expenses > 0) {
+                StepAmount(amount = expenses.toBigDecimal().negate(), prefix = prefix, color = Neo.colors.outflow)
+            }
+        }
     }
 }

@@ -2,6 +2,9 @@ package com.ivy.transactions
 
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraintsScope
 import androidx.compose.foundation.layout.Column
@@ -12,17 +15,14 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
@@ -31,9 +31,8 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.dp
 import com.ivy.base.legacy.Theme
 import com.ivy.base.legacy.Transaction
 import com.ivy.base.legacy.TransactionHistoryItem
@@ -43,8 +42,6 @@ import com.ivy.data.model.Category
 import com.ivy.design.api.LocalTimeConverter
 import com.ivy.design.api.LocalTimeFormatter
 import com.ivy.design.api.LocalTimeProvider
-import com.ivy.design.l0_system.UI
-import com.ivy.design.l0_system.style
 import com.ivy.design.utils.thenIf
 import com.ivy.legacy.Constants
 import com.ivy.legacy.IvyWalletPreview
@@ -54,10 +51,7 @@ import com.ivy.legacy.data.model.Month
 import com.ivy.legacy.data.model.TimePeriod
 import com.ivy.legacy.datamodel.Account
 import com.ivy.legacy.ivyWalletCtx
-import com.ivy.legacy.ui.component.IncomeExpensesCards
-import com.ivy.legacy.ui.component.ItemStatisticToolbar
-import com.ivy.legacy.ui.component.transaction.transactions
-import com.ivy.legacy.utils.balancePrefix
+import com.ivy.legacy.ui.component.transaction.neoTransactions
 import com.ivy.legacy.utils.clickableNoIndication
 import com.ivy.legacy.utils.horizontalSwipeListener
 import com.ivy.legacy.utils.rememberInteractionSource
@@ -70,16 +64,22 @@ import com.ivy.navigation.TransactionsScreen
 import com.ivy.navigation.navigation
 import com.ivy.navigation.screenScopedViewModel
 import com.ivy.ui.R
+import com.ivy.ui.haptics.HapticKind
+import com.ivy.ui.haptics.hapticOnClick
+import com.ivy.ui.neo.Neo
+import com.ivy.ui.neo.NeoShapes
+import com.ivy.ui.neo.NeoSpace
+import com.ivy.ui.neo.NeoStroke
+import com.ivy.ui.neo.components.HeroVeilSquares
+import com.ivy.ui.neo.components.NeoChipButton
+import com.ivy.ui.neo.components.NeoIconButton
+import com.ivy.ui.neo.components.NeoLabel
+import com.ivy.ui.neo.components.NeoMath
+import com.ivy.ui.neo.components.NeoTopBar
+import com.ivy.ui.neo.components.StepAmount
 import com.ivy.ui.rememberScrollPositionListState
 import com.ivy.wallet.domain.pure.data.IncomeExpensePair
-import com.ivy.wallet.ui.theme.Gray
 import com.ivy.wallet.ui.theme.GreenDark
-import com.ivy.wallet.ui.theme.components.BalanceRow
-import com.ivy.wallet.ui.theme.components.BalanceRowMedium
-import com.ivy.wallet.ui.theme.components.ItemIconMDefaultIcon
-import com.ivy.wallet.ui.theme.dynamicContrast
-import com.ivy.wallet.ui.theme.findContrastTextColor
-import com.ivy.wallet.ui.theme.isDarkColor
 import com.ivy.wallet.ui.theme.modal.ChoosePeriodModal
 import com.ivy.wallet.ui.theme.modal.ChoosePeriodModalData
 import com.ivy.wallet.ui.theme.modal.DeleteConfirmationModal
@@ -88,7 +88,6 @@ import com.ivy.wallet.ui.theme.modal.edit.AccountModal
 import com.ivy.wallet.ui.theme.modal.edit.AccountModalData
 import com.ivy.wallet.ui.theme.modal.edit.CategoryModal
 import com.ivy.wallet.ui.theme.modal.edit.CategoryModalData
-import com.ivy.wallet.ui.theme.toComposeColor
 import com.ivy.wallet.ui.theme.wallet.PeriodSelector
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
@@ -263,16 +262,15 @@ private fun BoxWithConstraintsScope.UI(
     onChoosePeriodModal: (ChoosePeriodModalData?) -> Unit,
 ) {
     val ivyContext = ivyWalletCtx()
-    val itemColor = (account?.color ?: category?.color?.value)?.toComposeColor() ?: Gray
 
     var categoryModalData: CategoryModalData? by remember { mutableStateOf(null) }
     var accountModalData: AccountModalData? by remember { mutableStateOf(null) }
 
     val swipeListenerState = rememberSwipeListenerState()
-    Column(
+    Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(itemColor)
+            .background(Neo.colors.canvas)
             .thenIf(!initWithTransactions) {
                 horizontalSwipeListener(
                     sensitivity = 150,
@@ -298,9 +296,6 @@ private fun BoxWithConstraintsScope.UI(
             modifier = Modifier
                 .fillMaxSize()
                 .statusBarsPadding()
-                .padding(top = 16.dp)
-                .clip(UI.shapes.r1Top)
-                .background(UI.colors.pure)
                 .testTag("item_stats_lazy_column"),
             state = listState,
         ) {
@@ -312,7 +307,6 @@ private fun BoxWithConstraintsScope.UI(
                     expenses = expenses,
                     currency = currency,
                     baseCurrency = baseCurrency,
-                    itemColor = itemColor,
                     account = account,
                     category = category,
                     balance = balance,
@@ -375,14 +369,13 @@ private fun BoxWithConstraintsScope.UI(
 
             choosePeriodModal(
                 period = period,
-                itemColor = itemColor,
                 initWithTransactions = initWithTransactions,
                 onPreviousMonth = onPreviousMonth,
                 onNextMonth = onNextMonth,
                 onChoosePeriodModal = onChoosePeriodModal
             )
 
-            transactions(
+            neoTransactions(
                 baseData = AppBaseData(
                     baseCurrency,
                     accounts,
@@ -409,10 +402,6 @@ private fun BoxWithConstraintsScope.UI(
                 setOverdueExpanded = setOverdueExpanded,
 
                 history = history,
-                lastItemSpacer = with(density) {
-                    (ivyContext.screenHeight * 0.7f).toDp()
-                },
-
                 onPayOrGet = onPayOrGet,
                 onSkipTransaction = onSkipTransaction,
                 onSkipAllTransactions = {
@@ -428,8 +417,12 @@ private fun BoxWithConstraintsScope.UI(
                         timeFormatter = timeFormatter,
                     )
                 ),
-                shouldShowAccountSpecificColorInTransactions = shouldShowAccountSpecificColorInTransactions
             )
+
+            item {
+                // room to scroll the last rows above the bottom
+                Spacer(Modifier.height(with(density) { (ivyContext.screenHeight * 0.7f).toDp() }))
+            }
         }
     }
 
@@ -478,39 +471,27 @@ private fun BoxWithConstraintsScope.UI(
 
 private fun LazyListScope.choosePeriodModal(
     period: TimePeriod,
-    itemColor: Color,
     initWithTransactions: Boolean,
     onPreviousMonth: () -> Unit,
     onNextMonth: () -> Unit,
     onChoosePeriodModal: (ChoosePeriodModalData?) -> Unit,
 ) {
     item {
-        // Rounded corners top effect
-        Box {
-            Spacer(
-                Modifier
-                    .height(32.dp)
-                    .fillMaxWidth()
-                    .background(itemColor) // itemColor is displayed below the clip
-                    .background(UI.colors.pure, UI.shapes.r1Top)
-            )
-
-            PeriodSelector(
-                modifier = Modifier.padding(top = 16.dp),
-                period = period,
-                onPreviousMonth = { if (!initWithTransactions) onPreviousMonth() },
-                onNextMonth = { if (!initWithTransactions) onNextMonth() },
-                onShowChoosePeriodModal = {
-                    if (!initWithTransactions) {
-                        onChoosePeriodModal(
-                            ChoosePeriodModalData(
-                                period = period
-                            )
+        PeriodSelector(
+            modifier = Modifier.padding(horizontal = NeoSpace.X2),
+            period = period,
+            onPreviousMonth = { if (!initWithTransactions) onPreviousMonth() },
+            onNextMonth = { if (!initWithTransactions) onNextMonth() },
+            onShowChoosePeriodModal = {
+                if (!initWithTransactions) {
+                    onChoosePeriodModal(
+                        ChoosePeriodModalData(
+                            period = period
                         )
-                    }
+                    )
                 }
-            )
-        }
+            }
+        )
     }
 }
 
@@ -583,14 +564,16 @@ private fun BoxWithConstraintsScope.DeleteModals(
     }
 }
 
-@Suppress("LongParameterList")
+/**
+ * Neo header of an account's / category's transactions: the name, edit and delete, the balance on a dark
+ * hero card, this period's expenses and income (tap = chart) and quick adds for that account/category.
+ */
 @Composable
 private fun Header(
     screen: TransactionsScreen,
     history: ImmutableList<TransactionHistoryItem>,
     currency: String,
     baseCurrency: String,
-    itemColor: Color,
     account: Account?,
     category: Category?,
     balance: Double,
@@ -605,223 +588,152 @@ private fun Header(
     showAccountModal: () -> Unit,
     treatTransfersAsIncomeExpense: Boolean = false,
 ) {
-    val contrastColor = findContrastTextColor(itemColor)
-
-    val darkColor = isDarkColor(itemColor)
-    setStatusBarDarkTextCompat(darkText = !darkColor)
+    val nav = navigation()
+    val colors = Neo.colors
+    val canEdit = screen.transactions.none { it.type == TransactionType.TRANSFER }
+    val prefix = NeoMath.currencySymbol(currency)
+    val openChart = { type: TransactionType ->
+        if (account != null) {
+            nav.navigateTo(
+                PieChartStatisticScreen(
+                    type = type,
+                    accountList = persistentListOf(account.id),
+                    filterExcluded = false,
+                    treatTransfersAsIncomeExpense = treatTransfersAsIncomeExpense
+                )
+            )
+        }
+    }
 
     Column(
-        modifier = Modifier.background(itemColor)
+        modifier = Modifier.padding(horizontal = NeoSpace.Screen),
+        verticalArrangement = Arrangement.spacedBy(NeoSpace.X3),
     ) {
-        Spacer(Modifier.height(20.dp))
-
-        val hideEditAndDeleteButtonForAccountTransfer =
-            screen.transactions.none { it.type == TransactionType.TRANSFER }
-
-        ItemStatisticToolbar(
-            contrastColor = contrastColor,
-            onEdit = onEdit,
-            onDelete = onDelete,
-            showEditButton = hideEditAndDeleteButtonForAccountTransfer,
-            showDeleteButton = hideEditAndDeleteButtonForAccountTransfer,
-        )
-
-        Spacer(Modifier.height(24.dp))
-
-        Item(
-            contrastColor = contrastColor,
-            account = account,
-            category = category,
-            showAccountModal = showAccountModal,
-            showCategoryModal = showCategoryModal
-        )
-
-        BalanceRow(
-            modifier = Modifier
-                .padding(start = 32.dp)
-                .testTag("balance")
-                .clickableNoIndication(rememberInteractionSource()) {
-                    onBalanceClick()
-                },
-            textColor = contrastColor,
-            currency = currency,
-            balance = balance,
-            balanceAmountPrefix = if (category != null) {
-                balancePrefix(
-                    income = income,
-                    expenses = expenses
-                )
-            } else {
-                null
-            }
-        )
-
-        if (currency != baseCurrency && balanceBaseCurrency != null) {
-            BalanceRowMedium(
-                modifier = Modifier
-                    .padding(start = 32.dp)
-                    .clickableNoIndication(rememberInteractionSource()) {
-                        onBalanceClick()
-                    },
-                textColor = itemColor.dynamicContrast(),
-                currency = baseCurrency,
-                balance = balanceBaseCurrency,
-                balanceAmountPrefix = if (category != null) {
-                    balancePrefix(
-                        income = income,
-                        expenses = expenses
-                    )
-                } else {
-                    null
-                }
-            )
-        }
-
-        Spacer(Modifier.height(20.dp))
-
-        val nav = navigation()
-        IncomeExpensesCards(
-            history = history,
-            currency = currency,
-            income = income,
-            expenses = expenses,
-
-            hasAddButtons = true,
-
-            itemColor = itemColor,
-            incomeHeaderCardClicked = {
-                if (account != null) {
-                    nav.navigateTo(
-                        PieChartStatisticScreen(
-                            type = TransactionType.INCOME,
-                            accountList = persistentListOf(account.id),
-                            filterExcluded = false,
-                            treatTransfersAsIncomeExpense = treatTransfersAsIncomeExpense
-                        )
-                    )
-                }
+        NeoTopBar(
+            title = account?.name ?: category?.name?.value ?: Constants.CATEGORY_UNSPECIFIED_NAME,
+            overline = when {
+                account != null -> stringResource(R.string.account)
+                category != null -> stringResource(R.string.categories)
+                else -> null
             },
-            expenseHeaderCardClicked = {
-                if (account != null) {
-                    nav.navigateTo(
-                        PieChartStatisticScreen(
-                            type = TransactionType.EXPENSE,
-                            accountList = persistentListOf(account.id),
-                            filterExcluded = false,
-                            treatTransfersAsIncomeExpense = treatTransfersAsIncomeExpense
-                        )
-                    )
-                }
-            }
-        ) { trnType ->
-            nav.navigateTo(
-                EditTransactionScreen(
-                    initialTransactionId = null,
-                    type = trnType,
-                    accountId = account?.id,
-                    categoryId = category?.id?.value
+            onBack = { nav.back() },
+        ) {
+            if (canEdit) {
+                NeoIconButton(
+                    contentDescription = stringResource(R.string.edit),
+                    glyph = "✎",
+                    onClick = if (account != null) showAccountModal else showCategoryModal,
                 )
+                NeoIconButton(
+                    contentDescription = stringResource(R.string.delete),
+                    icon = R.drawable.ic_delete,
+                    tint = colors.outflow,
+                    haptic = HapticKind.WARNING,
+                    onClick = onDelete,
+                )
+            }
+        }
+
+        // the balance, big, on the dark hero card
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(NeoShapes.Hero)
+                .background(colors.hero, NeoShapes.Hero)
+                .border(NeoStroke.Hairline, colors.onDarkHairline, NeoShapes.Hero)
+                .clickableNoIndication(rememberInteractionSource()) { onBalanceClick() }
+                .padding(NeoSpace.X5)
+                .testTag("balance"),
+            verticalArrangement = Arrangement.spacedBy(NeoSpace.X2),
+        ) {
+            NeoLabel(currency, color = colors.onDarkMuted)
+            StepAmount(
+                amount = balance.toBigDecimal(),
+                prefix = prefix,
+                size = Neo.type.display.fontSize,
+                color = colors.onDarkText,
+                decimalsColor = colors.onDarkMuted,
+                signed = category != null,
+                veilSquares = HeroVeilSquares,
+            )
+            if (currency != baseCurrency && balanceBaseCurrency != null) {
+                StepAmount(
+                    amount = balanceBaseCurrency.toBigDecimal(),
+                    prefix = NeoMath.currencySymbol(baseCurrency),
+                    color = colors.onDarkMuted,
+                    decimalsColor = colors.onDarkMuted,
+                )
+            }
+        }
+
+        Row(horizontalArrangement = Arrangement.spacedBy(NeoSpace.X2)) {
+            PeriodCell(
+                label = stringResource(R.string.expenses),
+                amount = expenses,
+                prefix = prefix,
+                color = colors.outflow,
+                onClick = { openChart(TransactionType.EXPENSE) },
+                modifier = Modifier.weight(1f),
+            )
+            PeriodCell(
+                label = stringResource(R.string.income),
+                amount = income,
+                prefix = prefix,
+                color = colors.inflow,
+                onClick = { openChart(TransactionType.INCOME) },
+                modifier = Modifier.weight(1f),
             )
         }
 
-        Spacer(Modifier.height(20.dp))
+        // quick adds for this account / category
+        Row(horizontalArrangement = Arrangement.spacedBy(NeoSpace.X2)) {
+            listOf(
+                TransactionType.EXPENSE to R.string.expense,
+                TransactionType.INCOME to R.string.income,
+                TransactionType.TRANSFER to R.string.transfer,
+            ).forEach { (type, label) ->
+                NeoChipButton(
+                    text = "+ " + stringResource(label),
+                    onClick = {
+                        nav.navigateTo(
+                            EditTransactionScreen(
+                                initialTransactionId = null,
+                                type = type,
+                                accountId = account?.id,
+                                categoryId = category?.id?.value
+                            )
+                        )
+                    },
+                )
+            }
+        }
     }
 }
 
 @Composable
-private fun Item(
-    contrastColor: Color,
-    account: Account?,
-    category: Category?,
-
-    showCategoryModal: () -> Unit,
-    showAccountModal: () -> Unit,
+private fun PeriodCell(
+    label: String,
+    amount: Double,
+    prefix: String,
+    color: Color,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
-    Row(
-        modifier = Modifier
-            .padding(start = 22.dp)
-            .clickableNoIndication(rememberInteractionSource()) {
-                when {
-                    account != null -> {
-                        showAccountModal()
-                    }
-
-                    category != null -> {
-                        showCategoryModal()
-                    }
-                }
-            },
-        verticalAlignment = Alignment.CenterVertically
+    Column(
+        modifier = modifier
+            .clip(NeoShapes.Row)
+            .background(Neo.colors.surface, NeoShapes.Row)
+            .border(NeoStroke.Hairline, Neo.colors.hairline, NeoShapes.Row)
+            .clickable(role = Role.Button, onClick = hapticOnClick(HapticKind.CLICK, onClick))
+            .padding(NeoSpace.X3),
+        verticalArrangement = Arrangement.spacedBy(NeoSpace.X1),
     ) {
-        when {
-            account != null -> {
-                ItemIconMDefaultIcon(
-                    iconName = account.icon,
-                    defaultIcon = R.drawable.ic_custom_account_m,
-                    tint = contrastColor
-                )
-
-                Spacer(Modifier.width(8.dp))
-
-                Text(
-                    text = account.name,
-                    style = UI.typo.b1.style(
-                        color = contrastColor,
-                        fontWeight = FontWeight.ExtraBold
-                    )
-                )
-
-                if (!account.includeInBalance) {
-                    Spacer(Modifier.width(8.dp))
-
-                    Text(
-                        text = stringRes(R.string.excluded),
-                        style = UI.typo.c.style(
-                            color = account.color.toComposeColor().dynamicContrast()
-                        )
-                    )
-                }
-            }
-
-            category != null -> {
-                ItemIconMDefaultIcon(
-                    iconName = category.icon?.id,
-                    defaultIcon = R.drawable.ic_custom_category_m,
-                    tint = contrastColor
-                )
-
-                Spacer(Modifier.width(8.dp))
-
-                Text(
-                    text = category.name.value,
-                    style = UI.typo.b1.style(
-                        color = contrastColor,
-                        fontWeight = FontWeight.ExtraBold
-                    )
-                )
-            }
-
-            else -> {
-                // Unspecified
-                ItemIconMDefaultIcon(
-                    iconName = null,
-                    defaultIcon = R.drawable.ic_custom_category_m,
-                    tint = contrastColor
-                )
-
-                Spacer(Modifier.width(8.dp))
-
-                Text(
-                    text = Constants.CATEGORY_UNSPECIFIED_NAME,
-                    style = UI.typo.b1.style(
-                        color = contrastColor,
-                        fontWeight = FontWeight.ExtraBold
-                    )
-                )
-            }
-        }
+        NeoLabel(label)
+        StepAmount(amount = amount.toBigDecimal(), prefix = prefix, color = color)
     }
 }
+
+
 
 @Preview
 @Composable

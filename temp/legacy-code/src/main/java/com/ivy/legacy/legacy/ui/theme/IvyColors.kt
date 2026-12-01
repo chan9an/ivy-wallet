@@ -13,6 +13,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.core.graphics.ColorUtils
 import com.ivy.design.l0_system.UI
+import com.ivy.ui.neo.NeoDarkColors
 
 @Deprecated("Old design system. Use `:ivy-design` and Material3")
 val White = Color(0xFFFAFAFA)
@@ -84,18 +85,18 @@ val MediumWhite = Color(0xFFEFEEF0)
 val Transparent = Color(0x00000000)
 
 @Deprecated("Old design system. Use `:ivy-design` and Material3")
-val GradientRed = Gradient(Red, Color(0xFFFF99AB))
+val GradientRed = Gradient.solid(NeoDarkColors.outflow)
 
-val GradientPurple = Gradient(Purple, Color(0xFFED3EF7))
-
-@Deprecated("Old design system. Use `:ivy-design` and Material3")
-val GradientGreen = Gradient(Green, Color(0xFF49F2C8))
+val GradientPurple = Gradient.solid(NeoDarkColors.signal)
 
 @Deprecated("Old design system. Use `:ivy-design` and Material3")
-val GradientOrangeRevert = Gradient(Color(0xFFF2CD9E), Orange)
+val GradientGreen = Gradient.solid(NeoDarkColors.inflow)
 
 @Deprecated("Old design system. Use `:ivy-design` and Material3")
-val GradientIvy = Gradient(Ivy, Color(0xFFAA99FF))
+val GradientOrangeRevert = Gradient.solid(NeoDarkColors.signal)
+
+@Deprecated("Old design system. Use `:ivy-design` and Material3")
+val GradientIvy = Gradient.solid(NeoDarkColors.signal)
 
 @Deprecated("Old design system. Use `:ivy-design` and Material3")
 fun Modifier.gradientCutBackgroundTop(

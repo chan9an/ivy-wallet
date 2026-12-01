@@ -29,6 +29,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
@@ -146,10 +147,13 @@ fun TypeBadge(
     text: String,
     modifier: Modifier = Modifier,
     color: Color = Neo.colors.muted,
+    maxLines: Int = Int.MAX_VALUE,
 ) {
     Text(
         text = text.uppercase(),
         style = Neo.type.label.copy(fontSize = BadgeTextSize, color = color),
+        maxLines = maxLines,
+        overflow = TextOverflow.Ellipsis,
         modifier = modifier
             .border(NeoStroke.Hairline, color, NeoShapes.Badge)
             .padding(horizontal = NeoSpace.X2, vertical = BadgeVerticalPadding),

@@ -16,7 +16,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
@@ -24,12 +23,14 @@ import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.ivy.base.model.TransactionType
-import com.ivy.design.l0_system.UI
-import com.ivy.design.l0_system.style
 import com.ivy.legacy.IvyWalletComponentPreview
 import com.ivy.legacy.utils.keyboardVisibleState
 import com.ivy.legacy.utils.selectEndTextFieldValue
 import com.ivy.ui.R
+import com.ivy.ui.haptics.HapticKind
+import com.ivy.ui.haptics.hapticOnClick
+import com.ivy.ui.neo.Neo
+import com.ivy.ui.neo.NeoSpace
 import com.ivy.wallet.domain.deprecated.logic.SUGGESTIONS_LIMIT
 import com.ivy.wallet.ui.theme.components.IvyTitleTextField
 import kotlinx.coroutines.launch
@@ -116,15 +117,11 @@ private fun Suggestion(
     Text(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable {
-                onClick()
-            }
-            .padding(horizontal = 24.dp)
-            .padding(vertical = 12.dp),
+            .clickable(onClick = hapticOnClick(HapticKind.TICK, onClick))
+            .padding(horizontal = NeoSpace.Screen)
+            .padding(vertical = NeoSpace.X3),
         text = suggestion,
-        style = UI.typo.b2.style(
-            fontWeight = FontWeight.Medium
-        )
+        style = Neo.type.bodyMedium.copy(color = Neo.colors.muted)
     )
 }
 

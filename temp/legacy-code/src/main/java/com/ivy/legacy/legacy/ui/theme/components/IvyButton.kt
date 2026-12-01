@@ -25,12 +25,13 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.ivy.design.l0_system.UI
 import com.ivy.design.l0_system.style
+import com.ivy.design.utils.thenIf
 import com.ivy.legacy.IvyWalletComponentPreview
 import com.ivy.legacy.utils.drawColoredShadow
-import com.ivy.design.utils.thenIf
 import com.ivy.ui.R
 import com.ivy.ui.haptics.HapticKind
 import com.ivy.ui.haptics.hapticOnClick
+import com.ivy.ui.neo.Neo
 import com.ivy.wallet.ui.theme.Gradient
 import com.ivy.wallet.ui.theme.GradientIvy
 import com.ivy.wallet.ui.theme.Ivy
@@ -60,6 +61,10 @@ fun IvyButton(
     onClick: () -> Unit
 ) {
     val handleClick = hapticOnClick(haptic, onClick)
+    // The legacy buttons default to white content; on Neo's signal/inflow/outflow fills the ink is `onSignal`.
+    val ink = Neo.colors.onSignal
+    val inkStyle = if (textStyle.color == White) textStyle.copy(color = ink) else textStyle
+    val inkTint = if (iconTint == White) ink else iconTint
     Row(
         modifier = modifier
             .thenIf(enabled && hasGlow) {
@@ -88,7 +93,7 @@ fun IvyButton(
             iconStart != null -> {
                 IconStart(
                     icon = iconStart,
-                    tint = iconTint,
+                    tint = inkTint,
                     iconEdgePadding = iconEdgePadding,
                     iconTextPadding = iconTextPadding
                 )
@@ -115,7 +120,7 @@ fun IvyButton(
                 vertical = padding,
             ),
             text = text,
-            style = textStyle
+            style = inkStyle
         )
 
         if (!wrapContentMode) {
@@ -134,7 +139,7 @@ fun IvyButton(
             iconEnd != null -> {
                 IconEnd(
                     icon = iconEnd,
-                    tint = iconTint,
+                    tint = inkTint,
                     iconEdgePadding = iconEdgePadding,
                     iconTextPadding = iconTextPadding
                 )

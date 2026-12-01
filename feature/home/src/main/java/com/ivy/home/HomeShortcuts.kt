@@ -34,7 +34,7 @@ import com.ivy.ui.neo.components.StepAmount
 import com.ivy.ui.privacy.maskedIfPrivate
 import java.math.BigDecimal
 
-/** The four daily actions; AI Paste is the only one in `signal`. */
+/** The four daily actions; Quick Log (formerly AI Paste) is the only one in `signal`. */
 @Composable
 internal fun HomeQuickActions(
     onEvent: (HomeEvent) -> Unit,

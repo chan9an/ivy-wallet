@@ -38,7 +38,7 @@ fun IvySwitch(
         modifier = modifier
             .width(40.dp)
             .clip(UI.shapes.rFull)
-            .border(2.dp, color, UI.shapes.rFull)
+            .border(1.dp, color, UI.shapes.rFull)
             .clickable {
                 onToggle(!enabled)
             }

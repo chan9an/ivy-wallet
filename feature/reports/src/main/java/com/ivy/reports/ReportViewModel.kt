@@ -13,6 +13,7 @@ import androidx.lifecycle.viewModelScope
 import com.ivy.base.legacy.LegacyTransaction
 import com.ivy.base.legacy.TransactionHistoryItem
 import com.ivy.base.legacy.stringRes
+import com.ivy.base.model.IntervalType
 import com.ivy.base.model.TransactionType
 import com.ivy.base.time.TimeConverter
 import com.ivy.base.time.TimeProvider
@@ -37,6 +38,8 @@ import com.ivy.domain.features.Features
 import com.ivy.domain.usecase.csv.ExportCsvUseCase
 import com.ivy.frp.filterSuspend
 import com.ivy.legacy.IvyWalletCtx
+import com.ivy.legacy.data.model.LastNTimeRange
+import com.ivy.legacy.data.model.TimePeriod
 import com.ivy.legacy.datamodel.Account
 import com.ivy.legacy.datamodel.temp.toLegacy
 import com.ivy.legacy.utils.getISOFormattedDateTime
@@ -117,6 +120,8 @@ class ReportViewModel @Inject constructor(
     private var overdueTransactions by
     mutableStateOf<ImmutableList<LegacyTransaction>>(persistentListOf())
     private var accounts by mutableStateOf<ImmutableList<Account>>(persistentListOf())
+    // Every account, regardless of the filter: the filter overlay and the account chips need them all.
+    private var allAccounts by mutableStateOf<ImmutableList<Account>>(persistentListOf())
     private var upcomingExpanded by mutableStateOf(false)
     private var overdueExpanded by mutableStateOf(false)
     private var loading by mutableStateOf(false)
@@ -128,6 +133,8 @@ class ReportViewModel @Inject constructor(
     private var allTags by mutableStateOf<ImmutableList<Tag>>(persistentListOf())
 
     private var tagSearchJob: Job? = null
+    private var filterJob: Job? = null
+    private var filterRequest = 0
     private val tagSearchDebounceTimeInMills: Long = 500
 
     @Composable
@@ -144,6 +151,7 @@ class ReportViewModel @Inject constructor(
         return ReportScreenState(
             categories = categories,
             accounts = accounts,
+            allAccounts = allAccounts,
             accountIdFilters = accountIdFilters,
             balance = balance,
             baseCurrency = baseCurrency,
@@ -170,6 +178,12 @@ class ReportViewModel @Inject constructor(
     }
 
     override fun onEvent(event: ReportScreenEvent) {
+        if (event is ReportScreenEvent.OnFilter) {
+            // Only the latest filter counts: a slower, older run must not overwrite it or leave the spinner on.
+            filterJob?.cancel()
+            filterJob = viewModelScope.launch(Dispatchers.Default) { setFilter(event.filter) }
+            return
+        }
         viewModelScope.launch(Dispatchers.Default) {
             when (event) {
                 is ReportScreenEvent.OnFilter -> setFilter(event.filter)
@@ -214,12 +228,38 @@ class ReportViewModel @Inject constructor(
     private fun start() {
         viewModelScope.launch(Dispatchers.IO) {
             baseCurrency = baseCurrencyAct(Unit)
-            accounts = accountsAct(Unit)
+            val loadedAccounts = accountsAct(Unit)
+            allAccounts = loadedAccounts
+            // A filter narrows `accounts` to its own subset, so only seed it while nothing is filtered.
+            if (filter == null) accounts = loadedAccounts
             categories =
                 (listOf(unSpecifiedCategory) + categoryRepository.findAll()).toImmutableList()
             allTags = tagRepository.findAll().toImmutableList()
+
+            // Without a filter the screen has nothing to show (the readout, dot columns and scrubber are all
+            // built from the filtered transactions), so open with everything of the last 3 months.
+            if (filter == null && loadedAccounts.isNotEmpty()) {
+                filterJob?.cancel()
+                filterJob = launch { setFilter(defaultFilter(loadedAccounts)) }
+            }
         }
     }
+
+    private fun defaultFilter(allAccounts: List<Account>) = ReportFilter(
+        trnTypes = listOf(TransactionType.INCOME, TransactionType.EXPENSE, TransactionType.TRANSFER),
+        period = TimePeriod(
+            lastNRange = LastNTimeRange(periodN = DEFAULT_PERIOD_MONTHS, periodType = IntervalType.MONTH)
+        ),
+        accounts = allAccounts,
+        categories = categories,
+        currency = baseCurrency,
+        minAmount = null,
+        maxAmount = null,
+        includeKeywords = emptyList(),
+        excludeKeywords = emptyList(),
+        includedTags = emptyList(),
+        excludedTags = emptyList(),
+    )
 
     private suspend fun setFilter(reportFilter: ReportFilter?) {
         scopedIOThread { scope ->
@@ -244,99 +284,103 @@ class ReportViewModel @Inject constructor(
             if (!reportFilter.validate()) return@scopedIOThread
             val tempAccounts = reportFilter.accounts
             val baseCurrency = baseCurrency
+            val request = ++filterRequest
             loading = true
+            try {
+                val transactionsList = filterTransactions(
+                    baseCurrency = baseCurrency,
+                    accounts = tempAccounts,
+                    filter = reportFilter
+                )
 
-            val transactionsList = filterTransactions(
-                baseCurrency = baseCurrency,
-                accounts = tempAccounts,
-                filter = reportFilter
-            )
+                val tempHistory = transactionsList
+                    .sortedByDescending { it.time }
 
-            val tempHistory = transactionsList
-                .sortedByDescending { it.time }
+                val historyWithDateDividers = scope.async {
+                    trnsWithDateDivsAct(
+                        TrnsWithDateDivsAct.Input(
+                            baseCurrency = baseCurrency,
+                            transactions = tempHistory
+                        )
+                    )
+                }
 
-            val historyWithDateDividers = scope.async {
-                trnsWithDateDivsAct(
-                    TrnsWithDateDivsAct.Input(
-                        baseCurrency = baseCurrency,
-                        transactions = tempHistory
+                historyIncomeExpense = calcTrnsIncomeExpenseAct(
+                    CalcTrnsIncomeExpenseAct.Input(
+                        transactions = tempHistory,
+                        accounts = tempAccounts,
+                        baseCurrency = baseCurrency
                     )
                 )
-            }
 
-            historyIncomeExpense = calcTrnsIncomeExpenseAct(
-                CalcTrnsIncomeExpenseAct.Input(
-                    transactions = tempHistory,
-                    accounts = tempAccounts,
-                    baseCurrency = baseCurrency
+                val tempIncome = historyIncomeExpense.income.toDouble() +
+                        if (treatTransfersAsIncExp) historyIncomeExpense.transferIncome.toDouble() else 0.0
+
+                val tempExpenses = historyIncomeExpense.expense.toDouble() +
+                        if (treatTransfersAsIncExp) historyIncomeExpense.transferExpense.toDouble() else 0.0
+
+                val tempBalance = calculateBalance(historyIncomeExpense).toDouble()
+
+                val accountFilterIdList = scope.async { reportFilter.accounts.map { it.id } }
+
+                val timeNowUTC = timeNowUTC()
+
+                // Upcoming
+                val upcomingTransactionsList = transactionsList
+                    .filter {
+                        !it.settled && it.time.atZone(ZoneId.systemDefault()).toLocalDateTime()
+                            .isAfter(timeNowUTC)
+                    }
+                    .sortedBy { it.time }
+                    .toImmutableList()
+
+                val upcomingIncomeExpense = calcTrnsIncomeExpenseAct(
+                    CalcTrnsIncomeExpenseAct.Input(
+                        transactions = upcomingTransactionsList,
+                        accounts = tempAccounts,
+                        baseCurrency = baseCurrency
+                    )
                 )
-            )
-
-            val tempIncome = historyIncomeExpense.income.toDouble() +
-                    if (treatTransfersAsIncExp) historyIncomeExpense.transferIncome.toDouble() else 0.0
-
-            val tempExpenses = historyIncomeExpense.expense.toDouble() +
-                    if (treatTransfersAsIncExp) historyIncomeExpense.transferExpense.toDouble() else 0.0
-
-            val tempBalance = calculateBalance(historyIncomeExpense).toDouble()
-
-            val accountFilterIdList = scope.async { reportFilter.accounts.map { it.id } }
-
-            val timeNowUTC = timeNowUTC()
-
-            // Upcoming
-            val upcomingTransactionsList = transactionsList
-                .filter {
+                // Overdue
+                val overdue = transactionsList.filter {
                     !it.settled && it.time.atZone(ZoneId.systemDefault()).toLocalDateTime()
-                        .isAfter(timeNowUTC)
-                }
-                .sortedBy { it.time }
-                .toImmutableList()
-
-            val upcomingIncomeExpense = calcTrnsIncomeExpenseAct(
-                CalcTrnsIncomeExpenseAct.Input(
-                    transactions = upcomingTransactionsList,
-                    accounts = tempAccounts,
-                    baseCurrency = baseCurrency
+                        .isBefore(timeNowUTC)
+                }.sortedByDescending {
+                    it.time
+                }.toImmutableList()
+                val overdueIncomeExpense = calcTrnsIncomeExpenseAct(
+                    CalcTrnsIncomeExpenseAct.Input(
+                        transactions = overdue,
+                        accounts = tempAccounts,
+                        baseCurrency = baseCurrency
+                    )
                 )
-            )
-            // Overdue
-            val overdue = transactionsList.filter {
-                !it.settled && it.time.atZone(ZoneId.systemDefault()).toLocalDateTime()
-                    .isBefore(timeNowUTC)
-            }.sortedByDescending {
-                it.time
-            }.toImmutableList()
-            val overdueIncomeExpense = calcTrnsIncomeExpenseAct(
-                CalcTrnsIncomeExpenseAct.Input(
-                    transactions = overdue,
-                    accounts = tempAccounts,
-                    baseCurrency = baseCurrency
+
+                setReportValues(
+                    income = tempIncome,
+                    expense = tempExpenses,
+                    upcomingIncomeExpenseTransferPair = upcomingIncomeExpense,
+                    overDueIncomeExpenseTransferPair = overdueIncomeExpense,
+                    history = historyWithDateDividers.await().toImmutableList(),
+                    upcomingTransactions = upcomingTransactionsList.map {
+                        it.toLegacy(transactionMapper)
+                    }.toImmutableList(),
+                    overdueTransactions = overdue.map {
+                        it.toLegacy(transactionMapper)
+                    }.toImmutableList(),
+                    accounts = tempAccounts.toImmutableList(),
+                    reportFilter = reportFilter,
+                    accountIdFilters = accountFilterIdList.await().toImmutableList(),
+                    transactions = transactionsList.map {
+                        it.toLegacy(transactionMapper)
+                    }.toImmutableList(),
+                    balanceValue = tempBalance
                 )
-            )
-
-            setReportValues(
-                income = tempIncome,
-                expense = tempExpenses,
-                upcomingIncomeExpenseTransferPair = upcomingIncomeExpense,
-                overDueIncomeExpenseTransferPair = overdueIncomeExpense,
-                history = historyWithDateDividers.await().toImmutableList(),
-                upcomingTransactions = upcomingTransactionsList.map {
-                    it.toLegacy(transactionMapper)
-                }.toImmutableList(),
-                overdueTransactions = overdue.map {
-                    it.toLegacy(transactionMapper)
-                }.toImmutableList(),
-                accounts = tempAccounts.toImmutableList(),
-                reportFilter = reportFilter,
-                accountIdFilters = accountFilterIdList.await().toImmutableList(),
-                transactions = transactionsList.map {
-                    it.toLegacy(transactionMapper)
-                }.toImmutableList(),
-                balanceValue = tempBalance
-            )
-
-            loading = false
+            } finally {
+                // Never leave the "Generating report" overlay (it swallows every tap) on after a failure
+                // or a cancelled run, but don't switch it off under a newer run either.
+                if (request == filterRequest) loading = false
+            }
         }
     }
 
@@ -647,3 +691,5 @@ class ReportViewModel @Inject constructor(
         }
     }
 }
+
+private const val DEFAULT_PERIOD_MONTHS = 3

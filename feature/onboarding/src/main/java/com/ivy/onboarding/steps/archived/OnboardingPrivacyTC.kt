@@ -221,7 +221,7 @@ private fun SwipeToAgree(
                 horizontal = 32.dp
             )
             .border(
-                width = 2.dp,
+                width = 1.dp,
                 color = if (agreed) Green else UI.colors.medium,
                 shape = UI.shapes.r4
             )

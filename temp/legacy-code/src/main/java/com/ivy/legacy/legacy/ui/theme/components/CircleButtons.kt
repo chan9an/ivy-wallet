@@ -52,7 +52,7 @@ fun CircleButton(
         modifier = modifier
             .clip(CircleShape)
             .background(backgroundColor, CircleShape)
-            .border(2.dp, borderColor, CircleShape)
+            .border(1.dp, borderColor, CircleShape)
             .clickable(onClick = handleClick) // enlarge click area
             .padding(6.dp),
         painter = painterResource(id = icon),

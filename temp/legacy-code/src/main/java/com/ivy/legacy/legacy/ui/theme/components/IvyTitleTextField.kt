@@ -20,7 +20,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
@@ -29,11 +28,11 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import com.ivy.design.l0_system.UI
-import com.ivy.design.l0_system.style
 import com.ivy.legacy.IvyWalletComponentPreview
 import com.ivy.legacy.utils.hideKeyboard
 import com.ivy.legacy.utils.isNotNullOrBlank
+import com.ivy.ui.neo.Neo
+import com.ivy.ui.neo.NeoStroke
 
 @Deprecated("Old design system. Use `:ivy-design` and Material3")
 @Suppress("ParameterNaming")
@@ -42,7 +41,7 @@ fun ColumnScope.IvyTitleTextField(
     modifier: Modifier = Modifier,
     dividerModifier: Modifier = Modifier,
     value: TextFieldValue,
-    textColor: Color = UI.colors.pureInverse,
+    textColor: Color = Neo.colors.text,
     hint: String?,
     visualTransformation: VisualTransformation = VisualTransformation.None,
     keyboardOptions: KeyboardOptions = KeyboardOptions(
@@ -55,6 +54,7 @@ fun ColumnScope.IvyTitleTextField(
     onValueChanged: (TextFieldValue) -> Unit
 ) {
     val isEmpty = value.text.isBlank()
+    val titleStyle = Neo.type.title.copy(color = textColor, textAlign = TextAlign.Start)
 
     Box(
         modifier = modifier,
@@ -62,13 +62,8 @@ fun ColumnScope.IvyTitleTextField(
     ) {
         if (isEmpty && hint.isNotNullOrBlank()) {
             Text(
-                modifier = Modifier,
                 text = hint!!,
-                style = UI.typo.h2.style(
-                    color = UI.colors.gray,
-                    fontWeight = FontWeight.Black,
-                    textAlign = TextAlign.Start
-                ),
+                style = titleStyle.copy(color = Neo.colors.muted),
             )
         }
 
@@ -79,13 +74,9 @@ fun ColumnScope.IvyTitleTextField(
                 .testTag("input_field"),
             value = value,
             onValueChange = onValueChanged,
-            textStyle = UI.typo.h2.style(
-                color = textColor,
-                fontWeight = FontWeight.Black,
-                textAlign = TextAlign.Start
-            ),
+            textStyle = titleStyle,
             singleLine = false,
-            cursorBrush = SolidColor(UI.colors.pureInverse),
+            cursorBrush = SolidColor(Neo.colors.signal),
             visualTransformation = visualTransformation,
             keyboardOptions = keyboardOptions,
             keyboardActions = keyboardActions ?: KeyboardActions(
@@ -101,8 +92,8 @@ fun ColumnScope.IvyTitleTextField(
     Spacer(
         modifier = dividerModifier
             .fillMaxWidth()
-            .height(2.dp)
-            .background(UI.colors.medium, UI.shapes.rFull),
+            .height(NeoStroke.Hairline)
+            .background(Neo.colors.hairline),
     )
 }
 

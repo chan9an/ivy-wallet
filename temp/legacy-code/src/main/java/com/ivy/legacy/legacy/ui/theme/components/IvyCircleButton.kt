@@ -13,12 +13,13 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.ivy.design.l0_system.UI
+import com.ivy.design.utils.thenIf
 import com.ivy.legacy.IvyWalletComponentPreview
 import com.ivy.legacy.utils.drawColoredShadow
-import com.ivy.design.utils.thenIf
 import com.ivy.ui.R
 import com.ivy.ui.haptics.HapticKind
 import com.ivy.ui.haptics.hapticOnClick
+import com.ivy.ui.neo.Neo
 import com.ivy.wallet.ui.theme.Gradient
 import com.ivy.wallet.ui.theme.GradientIvy
 import com.ivy.wallet.ui.theme.GradientRed
@@ -39,6 +40,7 @@ fun IvyCircleButton(
     onClick: () -> Unit
 ) {
     val handleClick = hapticOnClick(haptic, onClick)
+    val ink = if (tint == White) Neo.colors.onSignal else tint
     IvyIcon(
         modifier = modifier
             .thenIf(enabled && hasShadow) {
@@ -66,7 +68,7 @@ fun IvyCircleButton(
             .clickable(onClick = handleClick, enabled = enabled)
             .padding(all = backgroundPadding),
         icon = icon,
-        tint = tint,
+        tint = ink,
         contentDescription = "circle button"
     )
 }

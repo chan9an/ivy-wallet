@@ -1,21 +1,14 @@
 package com.ivy.legacy.ui.component.edit
 
 import androidx.annotation.DrawableRes
-import androidx.compose.foundation.border
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
@@ -23,10 +16,9 @@ import androidx.compose.ui.unit.dp
 import com.ivy.design.l0_system.UI
 import com.ivy.design.l0_system.style
 import com.ivy.legacy.IvyWalletComponentPreview
-import com.ivy.legacy.utils.clickableNoIndication
-import com.ivy.legacy.utils.rememberInteractionSource
 import com.ivy.ui.R
-import com.ivy.wallet.ui.theme.components.IvyIcon
+import com.ivy.ui.neo.NeoSpace
+import com.ivy.ui.neo.components.NeoAttributeCard
 
 @Deprecated("Old design system. Use `:ivy-design` and Material3")
 @Composable
@@ -37,37 +29,14 @@ fun PrimaryAttributeColumn(
     onClick: () -> Unit,
     Content: @Composable ColumnScope.() -> Unit
 ) {
-    Column(
-        modifier = Modifier
-            .padding(horizontal = 16.dp)
-            .fillMaxWidth()
-            .clip(UI.shapes.r4)
-            .border(2.dp, UI.colors.medium, UI.shapes.r4)
-            .clickableNoIndication(rememberInteractionSource(), onClick = onClick),
-    ) {
-        Spacer(modifier = Modifier.height(12.dp))
-
-        Row(
-            modifier = Modifier.padding(horizontal = 16.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            IvyIcon(icon = icon)
-
-            Spacer(Modifier.width(8.dp))
-
-            Text(
-                text = title,
-                style = UI.typo.b2.style(
-                    color = UI.colors.pureInverse,
-                    fontWeight = FontWeight.ExtraBold
-                )
-            )
-
-            TitleRowExtra?.invoke(this)
-        }
-
-        Content()
-    }
+    NeoAttributeCard(
+        title = title,
+        icon = icon,
+        onClick = onClick,
+        titleExtra = TitleRowExtra,
+        content = Content,
+        modifier = Modifier.padding(horizontal = NeoSpace.Screen),
+    )
 }
 
 @Preview

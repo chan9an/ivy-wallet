@@ -3,7 +3,10 @@ package com.ivy.piechart
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraintsScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -15,7 +18,6 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
@@ -27,16 +29,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.ivy.base.model.TransactionType
 import com.ivy.data.model.Category
 import com.ivy.data.model.CategoryId
@@ -46,11 +44,7 @@ import com.ivy.data.model.primitive.NotBlankTrimmedString
 import com.ivy.design.api.LocalTimeConverter
 import com.ivy.design.api.LocalTimeFormatter
 import com.ivy.design.api.LocalTimeProvider
-import com.ivy.design.l0_system.UI
-import com.ivy.design.l0_system.style
-import com.ivy.design.utils.thenIf
 import com.ivy.legacy.ivyWalletCtx
-import com.ivy.legacy.utils.drawColoredShadow
 import com.ivy.legacy.utils.format
 import com.ivy.legacy.utils.horizontalSwipeListener
 import com.ivy.legacy.utils.rememberSwipeListenerState
@@ -60,29 +54,30 @@ import com.ivy.navigation.TransactionsScreen
 import com.ivy.navigation.navigation
 import com.ivy.navigation.screenScopedViewModel
 import com.ivy.ui.R
+import com.ivy.ui.haptics.HapticKind
+import com.ivy.ui.haptics.hapticOnClick
+import com.ivy.ui.neo.Neo
+import com.ivy.ui.neo.NeoShapes
+import com.ivy.ui.neo.NeoSpace
+import com.ivy.ui.neo.NeoStroke
+import com.ivy.ui.neo.components.DotMatrixBar
+import com.ivy.ui.neo.components.HeroVeilSquares
+import com.ivy.ui.neo.components.NeoCard
+import com.ivy.ui.neo.components.NeoChipButton
+import com.ivy.ui.neo.components.NeoIconButton
+import com.ivy.ui.neo.components.NeoLabel
+import com.ivy.ui.neo.components.NeoMath
+import com.ivy.ui.neo.components.StepAmount
 import com.ivy.ui.rememberScrollPositionListState
-import com.ivy.wallet.ui.theme.GradientGreen
-import com.ivy.wallet.ui.theme.Gray
 import com.ivy.wallet.ui.theme.Green
 import com.ivy.wallet.ui.theme.IvyDark
 import com.ivy.wallet.ui.theme.IvyLight
 import com.ivy.wallet.ui.theme.Orange
 import com.ivy.wallet.ui.theme.Red
 import com.ivy.wallet.ui.theme.RedLight
-import com.ivy.wallet.ui.theme.White
-import com.ivy.wallet.ui.theme.components.BalanceRow
-import com.ivy.wallet.ui.theme.components.BalanceRowMini
-import com.ivy.wallet.ui.theme.components.CircleButtonFilledGradient
-import com.ivy.wallet.ui.theme.components.CloseButton
-import com.ivy.wallet.ui.theme.components.ItemIconM
 import com.ivy.wallet.ui.theme.components.ItemIconMDefaultIcon
-import com.ivy.wallet.ui.theme.components.IvyOutlinedButton
-import com.ivy.wallet.ui.theme.findContrastTextColor
-import com.ivy.wallet.ui.theme.gradientExpenses
 import com.ivy.wallet.ui.theme.modal.ChoosePeriodModal
-import com.ivy.wallet.ui.theme.pureBlur
 import com.ivy.wallet.ui.theme.toComposeColor
-import com.ivy.wallet.ui.theme.wallet.AmountCurrencyB1Row
 import kotlinx.collections.immutable.persistentListOf
 import java.util.UUID
 
@@ -124,6 +119,7 @@ private fun BoxWithConstraintsScope.UI(
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
+            .background(Neo.colors.canvas)
             .navigationBarsPadding(),
         state = lazyState
     ) {
@@ -159,32 +155,37 @@ private fun BoxWithConstraintsScope.UI(
         }
 
         item {
-            Spacer(Modifier.height(20.dp))
-
-            Text(
+            Column(
                 modifier = Modifier
-                    .padding(start = 32.dp)
-                    .testTag("piechart_title"),
-                text = if (state.transactionType == TransactionType.EXPENSE) {
-                    stringResource(R.string.expenses)
-                } else {
-                    stringResource(R.string.income)
-                },
-                style = UI.typo.b1.style(
-                    fontWeight = FontWeight.ExtraBold
+                    .padding(horizontal = NeoSpace.Screen, vertical = NeoSpace.X4)
+                    .fillMaxWidth()
+                    .clip(NeoShapes.Hero)
+                    .background(Neo.colors.hero, NeoShapes.Hero)
+                    .border(NeoStroke.Hairline, Neo.colors.onDarkHairline, NeoShapes.Hero)
+                    .padding(NeoSpace.X5),
+                verticalArrangement = Arrangement.spacedBy(NeoSpace.X2),
+            ) {
+                NeoLabel(
+                    text = if (state.transactionType == TransactionType.EXPENSE) {
+                        stringResource(R.string.expenses)
+                    } else {
+                        stringResource(R.string.income)
+                    },
+                    color = Neo.colors.onDarkMuted,
+                    modifier = Modifier.testTag("piechart_title"),
                 )
-            )
-
-            BalanceRow(
-                modifier = Modifier
-                    .padding(start = 32.dp, end = 16.dp)
-                    .testTag("piechart_total_amount")
-                    .alpha(percentExpanded),
-                currency = state.baseCurrency,
-                balance = state.totalAmount,
-                currencyUpfront = false,
-                currencyFontSize = 30.sp
-            )
+                StepAmount(
+                    modifier = Modifier
+                        .testTag("piechart_total_amount")
+                        .alpha(percentExpanded),
+                    amount = state.totalAmount.toBigDecimal(),
+                    prefix = NeoMath.currencySymbol(state.baseCurrency),
+                    size = Neo.type.display.fontSize,
+                    color = Neo.colors.onDarkText,
+                    decimalsColor = Neo.colors.onDarkMuted,
+                    veilSquares = HeroVeilSquares,
+                )
+            }
         }
 
         item {
@@ -263,33 +264,32 @@ private fun Header(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .background(pureBlur())
+            .background(Neo.colors.canvas)
             .statusBarsPadding()
-            .padding(top = 16.dp),
-        verticalAlignment = Alignment.CenterVertically
+            .padding(horizontal = NeoSpace.Screen, vertical = NeoSpace.X3),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(NeoSpace.X2),
     ) {
-        Spacer(Modifier.width(20.dp))
+        NeoIconButton(
+            contentDescription = stringResource(R.string.neo_back),
+            icon = R.drawable.ic_back,
+            onClick = onClose,
+        )
 
-        CloseButton {
-            onClose()
-        }
-
-        // Balance mini row
+        // once the big total scrolls away, the amount moves into the bar
         if (percentExpanded < 1f) {
-            Spacer(Modifier.width(12.dp))
-
-            BalanceRowMini(
-                modifier = Modifier
-                    .alpha(1f - percentExpanded),
-                currency = currency,
-                balance = amount,
+            StepAmount(
+                modifier = Modifier.alpha(1f - percentExpanded),
+                amount = amount.toBigDecimal(),
+                prefix = NeoMath.currencySymbol(currency),
+                color = if (transactionType == TransactionType.EXPENSE) Neo.colors.outflow else Neo.colors.inflow,
             )
         }
 
         if (!showCloseButtonOnly) {
             Spacer(Modifier.weight(1f))
 
-            IvyOutlinedButton(
+            NeoChipButton(
                 modifier = Modifier.horizontalSwipeListener(
                     sensitivity = 75,
                     state = rememberSwipeListenerState(),
@@ -300,47 +300,20 @@ private fun Header(
                         onSelectPreviousMonth()
                     }
                 ),
-                iconStart = R.drawable.ic_calendar,
                 text = period.toDisplayShort(
                     startDateOfMonth = ivyWalletCtx().startDayOfMonth,
                     timeConverter = LocalTimeConverter.current,
                     timeProvider = LocalTimeProvider.current,
                     timeFormatter = LocalTimeFormatter.current,
+                ),
+                onClick = onShowMonthModal,
+            )
 
-                    ),
-            ) {
-                onShowMonthModal()
-            }
-
-            if (percentExpanded > 0f) {
-                Spacer(Modifier.width(12.dp))
-
-                val backgroundGradient = if (transactionType == TransactionType.EXPENSE) {
-                    gradientExpenses()
-                } else {
-                    GradientGreen
-                }
-                CircleButtonFilledGradient(
-                    modifier = Modifier
-                        .thenIf(percentExpanded == 1f) {
-                            drawColoredShadow(backgroundGradient.startColor)
-                        }
-                        .alpha(percentExpanded)
-                        .size(com.ivy.legacy.utils.lerp(1, 40, percentExpanded).dp),
-                    iconPadding = 4.dp,
-                    icon = R.drawable.ic_plus,
-                    backgroundGradient = backgroundGradient,
-                    tint = if (transactionType == TransactionType.EXPENSE) {
-                        UI.colors.pure
-                    } else {
-                        White
-                    }
-                ) {
-                    onAdd(transactionType)
-                }
-            }
-
-            Spacer(Modifier.width(20.dp))
+            NeoIconButton(
+                contentDescription = stringResource(R.string.add),
+                glyph = "+",
+                onClick = { onAdd(transactionType) },
+            )
         }
     }
 }
@@ -357,109 +330,52 @@ private fun CategoryAmountCard(
 ) {
     val category = categoryAmount.category
     val amount = categoryAmount.amount
+    val selectedState = selectedCategory != null && categoryAmount.category == selectedCategory.category
+    val fraction = if (totalAmount != 0.0) (amount / totalAmount).toFloat().coerceIn(0f, 1f) else 0f
+    val colors = Neo.colors
 
-    val categoryColor =
-        category?.color?.value?.toComposeColor() ?: Gray // Unspecified category = Gray
-    val selectedState = when {
-        selectedCategory == null -> {
-            // no selectedCategory
-            false
-        }
-
-        categoryAmount.category == selectedCategory.category -> {
-            // selectedCategory && we're selected
-            true
-        }
-
-        else -> false
-    }
-    val backgroundColor = if (selectedState) categoryColor else UI.colors.medium
-
-    val textColor = findContrastTextColor(
-        backgroundColor = backgroundColor
-    )
-
-    Row(
+    NeoCard(
         modifier = Modifier
-            .padding(horizontal = 16.dp)
-            .fillMaxWidth()
-            .thenIf(selectedState) {
-                drawColoredShadow(backgroundColor)
-            }
-            .clip(UI.shapes.r3)
-            .background(backgroundColor, UI.shapes.r3)
-            .clickable {
-                onClick()
-            }
-            .padding(vertical = 16.dp),
-        verticalAlignment = Alignment.CenterVertically
+            .padding(horizontal = NeoSpace.Screen, vertical = NeoSpace.X1)
+            .clip(NeoShapes.Card)
+            .clickable(role = Role.Button, onClick = hapticOnClick(HapticKind.CLICK, onClick)),
+        borderColor = if (selectedState) colors.signal else colors.hairline,
+        contentPadding = NeoSpace.X4,
     ) {
-        Spacer(Modifier.width(20.dp))
-
-        ItemIconM(
-            modifier = Modifier.background(categoryColor, CircleShape),
-            iconName = category?.icon?.id,
-            tint = findContrastTextColor(categoryColor),
-            iconContentScale = ContentScale.None,
-            Default = {
-                ItemIconMDefaultIcon(
-                    modifier = Modifier.background(categoryColor, CircleShape),
-                    iconName = category?.icon?.id,
-                    defaultIcon = R.drawable.ic_custom_category_m,
-                    tint = findContrastTextColor(categoryColor)
-                )
-            }
-        )
-
-        Spacer(Modifier.width(16.dp))
-
-        Column(
-            modifier = Modifier.weight(1f)
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    modifier = Modifier
-                        .weight(1f)
-                        .padding(end = 16.dp),
-                    text = category?.name?.value ?: stringResource(R.string.unspecified),
-                    style = UI.typo.b2.style(
-                        color = textColor,
-                        fontWeight = FontWeight.Bold,
-                        textAlign = TextAlign.Start
-                    )
-                )
-
-                PercentText(
-                    amount = amount,
-                    totalAmount = totalAmount,
-                    selectedState = selectedState,
-                    contrastColor = textColor
-                )
-
-                Spacer(Modifier.width(24.dp))
-            }
-
-            Spacer(Modifier.height(4.dp))
-
-            AmountCurrencyB1Row(
-                amount = amount,
-                currency = currency,
-                textColor = textColor,
-                amountFontWeight = FontWeight.ExtraBold
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(NeoSpace.X3)) {
+            ItemIconMDefaultIcon(
+                iconName = category?.icon?.id,
+                defaultIcon = R.drawable.ic_custom_category_m,
+                tint = colors.text
             )
+            Text(
+                modifier = Modifier.weight(1f),
+                text = category?.name?.value ?: stringResource(R.string.unspecified),
+                style = Neo.type.section.copy(color = colors.text),
+                maxLines = 1,
+            )
+            // the category's own color (as in the chart) only marks it
+            Box(
+                Modifier
+                    .size(ColorDot)
+                    .background(category?.color?.value?.toComposeColor() ?: colors.muted, CircleShape)
+            )
+        }
+        StepAmount(amount = amount.toBigDecimal(), prefix = NeoMath.currencySymbol(currency))
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(NeoSpace.X3)) {
+            DotMatrixBar(fraction = fraction, columns = BarColumns, rows = 1)
+            PercentText(amount = amount, totalAmount = totalAmount)
         }
     }
 }
+
+private const val BarColumns = 24
+private val ColorDot = 10.dp
 
 @Composable
 private fun PercentText(
     amount: Double,
     totalAmount: Double,
-    selectedState: Boolean,
-    contrastColor: Color
 ) {
     Text(
         text = if (totalAmount != 0.0) {
@@ -467,10 +383,7 @@ private fun PercentText(
         } else {
             stringResource(R.string.percent, "0")
         },
-        style = UI.typo.nB2.style(
-            color = if (selectedState) contrastColor else UI.colors.pureInverse,
-            fontWeight = FontWeight.Normal
-        )
+        style = Neo.type.caption.copy(color = Neo.colors.muted)
     )
 }
 

@@ -1,6 +1,8 @@
 package com.ivy.importdata.csvimport.flow
 
 import android.annotation.SuppressLint
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -8,30 +10,24 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBarsPadding
-import androidx.compose.material3.Button
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.dp
 import com.ivy.data.backup.ImportResult
-import com.ivy.design.l0_system.UI
-import com.ivy.design.l0_system.style
-import com.ivy.importdata.csv.Spacer8
 import com.ivy.legacy.utils.format
 import com.ivy.navigation.CSVScreen
 import com.ivy.navigation.navigation
 import com.ivy.ui.R
-import com.ivy.wallet.ui.theme.GradientIvy
-import com.ivy.wallet.ui.theme.Gray
-import com.ivy.wallet.ui.theme.Green
-import com.ivy.wallet.ui.theme.Red
-import com.ivy.wallet.ui.theme.White
-import com.ivy.wallet.ui.theme.components.BackButton
-import com.ivy.wallet.ui.theme.components.IvyDividerLine
+import com.ivy.ui.neo.Neo
+import com.ivy.ui.neo.NeoSpace
+import com.ivy.ui.neo.components.NeoButton
+import com.ivy.ui.neo.components.NeoCard
+import com.ivy.ui.neo.components.NeoLabel
+import com.ivy.ui.neo.components.NeoTopBar
 import com.ivy.wallet.ui.theme.components.OnboardingButton
 import kotlinx.collections.immutable.persistentListOf
 
@@ -44,48 +40,32 @@ fun ImportResultUI(
     onTryAgain: (() -> Unit)? = null,
     onFinish: () -> Unit,
 ) {
+    val nav = navigation()
+    val importSuccess = result.transactionsImported > 0 &&
+            result.transactionsImported > result.rowsFound / 2
+    val successPercent = if (result.rowsFound > 0) {
+        (result.transactionsImported / result.rowsFound.toDouble()) * 100
+    } else {
+        0.0
+    }
+
     Column(
         modifier = Modifier
             .fillMaxSize()
+            .background(Neo.colors.canvas)
             .systemBarsPadding()
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = NeoSpace.Screen),
+        verticalArrangement = Arrangement.spacedBy(NeoSpace.X4),
     ) {
-        Spacer(Modifier.height(16.dp))
-
-        val nav = navigation()
-        BackButton(
-            modifier = Modifier.padding(start = 20.dp)
-        ) {
-            nav.onBackPressed()
-        }
-
-        Spacer(Modifier.height(24.dp))
-
-        val importSuccess = result.transactionsImported > 0 &&
-                result.transactionsImported > result.rowsFound / 2
-        Text(
-            modifier = Modifier.padding(horizontal = 32.dp),
-            text = if (importSuccess) stringResource(R.string.success) else stringResource(R.string.failure),
-            style = UI.typo.h2.style(
-                fontWeight = FontWeight.Black,
-                color = if (importSuccess) UI.colors.pureInverse else Red
-            )
+        NeoTopBar(
+            title = if (importSuccess) stringResource(R.string.success) else stringResource(R.string.failure),
+            onBack = { nav.onBackPressed() },
         )
-
-        Spacer(Modifier.height(32.dp))
-
-        val successPercent = if (result.rowsFound > 0) {
-            (result.transactionsImported / result.rowsFound.toDouble()) * 100
-        } else {
-            0.0
-        }
 
         SuccessSectionUI(
             result = result,
             successPercent = successPercent,
-        )
-
-        IvyDividerLine(
-            modifier = Modifier.padding(horizontal = 24.dp)
         )
 
         FailedSectionUI(
@@ -93,51 +73,27 @@ fun ImportResultUI(
             successPercent = successPercent,
         )
 
-        // TODO: Implement "See failed imports"
-
         if (!isManualCsvImport) {
-            Spacer(modifier = Modifier.height(16.dp))
-
             Text(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 32.dp),
                 text = stringResource(R.string.csv_import_failed),
-                color = UI.colors.pureInverse,
+                style = Neo.type.body.copy(color = Neo.colors.text),
             )
 
-            Spacer(modifier = Modifier.height(8.dp))
-
-            Button(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(52.dp)
-                    .padding(horizontal = 16.dp),
+            NeoButton(
+                text = stringResource(id = R.string.manual_csv_import),
+                primary = false,
                 onClick = {
                     nav.navigateTo(CSVScreen(launchedFromOnboarding = launchedFromOnboarding))
-                }
-            ) {
-                Text(
-                    text = stringResource(id = R.string.manual_csv_import),
-                    style = UI.typo.b2.style(
-                        fontWeight = FontWeight.Bold,
-                        color = Color.White
-                    )
-                )
-            }
+                },
+                modifier = Modifier.fillMaxWidth(),
+            )
         }
 
         Spacer(Modifier.weight(1f))
 
-        Spacer8()
-
         OnboardingButton(
-            Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp),
+            Modifier.fillMaxWidth(),
             text = stringResource(R.string.finish),
-            textColor = White,
-            backgroundGradient = GradientIvy,
             hasNext = true,
             enabled = true
         ) {
@@ -145,20 +101,15 @@ fun ImportResultUI(
         }
 
         if (onTryAgain != null) {
-            Spacer(Modifier.height(12.dp))
-
-            Button(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 24.dp),
+            NeoButton(
+                text = stringResource(R.string.try_again),
+                primary = false,
                 onClick = onTryAgain,
-                enabled = true
-            ) {
-                Text(text = stringResource(R.string.try_again))
-            }
+                modifier = Modifier.fillMaxWidth(),
+            )
         }
 
-        Spacer(Modifier.height(16.dp))
+        Spacer(Modifier.height(NeoSpace.X4))
     }
 }
 
@@ -167,58 +118,24 @@ private fun SuccessSectionUI(
     result: ImportResult,
     successPercent: Double,
 ) {
-    Column {
+    NeoCard {
+        NeoLabel(stringResource(R.string.imported), color = Neo.colors.inflow)
         Text(
-            modifier = Modifier.padding(horizontal = 32.dp),
-            text = stringResource(R.string.imported),
-            style = UI.typo.b1.style(
-                color = Green,
-                fontWeight = FontWeight.Black
-            )
-        )
-
-        Spacer(Modifier.height(8.dp))
-
-        Text(
-            modifier = Modifier.padding(horizontal = 32.dp),
             text = "${successPercent.format(2)}%",
-            style = UI.typo.nH2.style(
-                fontWeight = FontWeight.Normal
-            )
+            style = Neo.type.display.copy(color = Neo.colors.text),
         )
-
         Text(
-            modifier = Modifier.padding(horizontal = 32.dp),
             text = stringResource(R.string.transactions_imported, result.transactionsImported),
-            style = UI.typo.nB2.style(
-                fontWeight = FontWeight.Bold,
-                color = Gray
-            )
+            style = Neo.type.body.copy(color = Neo.colors.muted),
         )
-
-        Spacer(Modifier.height(4.dp))
-
         Text(
-            modifier = Modifier.padding(horizontal = 32.dp),
             text = stringResource(R.string.accounts_imported, result.accountsImported),
-            style = UI.typo.nB2.style(
-                fontWeight = FontWeight.Bold,
-                color = Gray
-            )
+            style = Neo.type.body.copy(color = Neo.colors.muted),
         )
-
-        Spacer(Modifier.height(4.dp))
-
         Text(
-            modifier = Modifier.padding(horizontal = 32.dp),
             text = stringResource(R.string.categories_imported, result.categoriesImported),
-            style = UI.typo.nB2.style(
-                fontWeight = FontWeight.Bold,
-                color = Gray
-            )
+            style = Neo.type.body.copy(color = Neo.colors.muted),
         )
-
-        Spacer(Modifier.height(32.dp))
     }
 }
 
@@ -227,38 +144,18 @@ private fun FailedSectionUI(
     result: ImportResult,
     successPercent: Double,
 ) {
-    Column {
-        Spacer(Modifier.height(32.dp))
-
+    NeoCard {
+        NeoLabel(stringResource(R.string.failed), color = Neo.colors.outflow)
         Text(
-            modifier = Modifier.padding(horizontal = 32.dp),
-            text = stringResource(R.string.failed),
-            style = UI.typo.b1.style(
-                fontWeight = FontWeight.Black,
-                color = Red
-            )
-        )
-
-        Spacer(Modifier.height(8.dp))
-
-        Text(
-            modifier = Modifier.padding(horizontal = 32.dp),
             text = "${(100 - successPercent).format(2)}%",
-            style = UI.typo.nH2.style(
-                fontWeight = FontWeight.Normal
-            )
+            style = Neo.type.display.copy(color = Neo.colors.text),
         )
-
         Text(
-            modifier = Modifier.padding(horizontal = 32.dp),
             text = stringResource(
                 R.string.rows_from_csv_not_recognized,
                 result.rowsFound - result.transactionsImported
             ),
-            style = UI.typo.nB2.style(
-                fontWeight = FontWeight.Bold,
-                color = Gray
-            )
+            style = Neo.type.body.copy(color = Neo.colors.muted),
         )
     }
 }

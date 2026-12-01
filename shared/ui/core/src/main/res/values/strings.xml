@@ -497,7 +497,7 @@
     <string name="advanced_features">Advanced features</string>
 
     <!-- AI import -->
-    <string name="ai_import">AI import</string>
+    <string name="ai_import">Quick Log</string>
     <string name="ai_import_subtitle">Let an AI turn your notes or receipts into transactions. Nothing leaves your device.</string>
     <string name="ai_import_step_copy">1. Copy the prompt</string>
     <string name="ai_import_step_copy_hint">Paste it into your AI chat together with what you spent, then copy the JSON answer.</string>
@@ -535,7 +535,7 @@
     <string name="ai_import_your_share">Your share: %1$s</string>
     <string name="ai_import_none">None</string>
     <string name="ai_import_remove">Remove</string>
-    <string name="ai_import_title">AI paste</string>
+    <string name="ai_import_title">Quick Log</string>
     <string name="ai_import_step_of">Step %1$d of 3</string>
     <string name="ai_import_step_label_copy">Copy</string>
     <string name="ai_import_step_label_paste">Paste</string>
@@ -602,7 +602,7 @@
     <string name="privacy_hide_amounts">Hide amounts</string>
 
     <!-- Home quick actions -->
-    <string name="home_quick_ai_paste">AI Paste</string>
+    <string name="home_quick_ai_paste">Quick Log</string>
     <string name="home_quick_add_expense">Add expense</string>
     <string name="home_quick_people">People</string>
     <string name="home_quick_credit_cards">Cards</string>
@@ -622,7 +622,7 @@
     <string name="home_choose_period">Choose period</string>
 
     <!-- Launcher shortcuts -->
-    <string name="shortcut_ai_paste">AI Paste Import</string>
+    <string name="shortcut_ai_paste">Quick Log</string>
     <string name="shortcut_people">People &amp; Splits</string>
 
     <!-- Credit cards -->
@@ -764,4 +764,12 @@
     <string name="neo_skip_all">Skip all</string>
     <string name="neo_transfer_title">Transfer</string>
     <string name="neo_due_on">Due %1$s</string>
+    <string name="reports_all_accounts">All</string>
+    <string name="reports_by_account">By account</string>
+    <string name="neo_search_title">Search</string>
+    <string name="budget_spent_label">Spent</string>
+    <string name="budget_left_label">Left</string>
+    <string name="loans_tab_pending">Pending</string>
+    <string name="loans_tab_completed">Completed</string>
+    <string name="neo_left_to_pay_label">Left to pay</string>
 </resources>

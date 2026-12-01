@@ -22,6 +22,9 @@ data class ReportBucket(
     val balanceAfter: BigDecimal,
 )
 
+/** Income and expenses of one account in the report. */
+data class AccountTotals(val accountId: UUID, val income: BigDecimal, val expense: BigDecimal)
+
 /** [category] = the category's id, `null` for uncategorized. */
 data class CategorySpend(val category: UUID?, val amount: BigDecimal)
 
@@ -79,6 +82,18 @@ object ReportBuckets {
             }
             .sortedByDescending { it.amount }
             .take(limit)
+
+    /**
+     * Income and expenses per account (transfers and planned transactions left out), biggest spender first.
+     * Accounts without any movement are not listed.
+     */
+    fun accountTotals(transactions: List<Transaction>): List<AccountTotals> =
+        transactions.filter { it.dateTime != null && it.type != TransactionType.TRANSFER }
+            .groupBy { it.accountId }
+            .map { (accountId, trns) ->
+                AccountTotals(accountId, trns.sumOf(TransactionType.INCOME), trns.sumOf(TransactionType.EXPENSE))
+            }
+            .sortedWith(compareByDescending<AccountTotals> { it.expense }.thenByDescending { it.income })
 
     /** Start of a window of [size] columns that contains [selected], clamped to `0 until count`. */
     fun windowStart(selected: Int, count: Int, size: Int): Int =

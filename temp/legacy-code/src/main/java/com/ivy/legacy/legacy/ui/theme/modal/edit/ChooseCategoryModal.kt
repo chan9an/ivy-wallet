@@ -205,7 +205,7 @@ private fun CategoryButton(
                 onLongClick = onLongClick
             )
             .border(
-                width = 2.dp,
+                width = 1.dp,
                 color = if (selected) UI.colors.pureInverse else UI.colors.medium,
                 shape = UI.shapes.rFull
             )

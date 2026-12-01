@@ -3,10 +3,12 @@ package com.ivy.search
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -23,16 +25,21 @@ import androidx.compose.ui.unit.dp
 import com.ivy.base.legacy.Theme
 import com.ivy.design.utils.IvyComponentPreview
 import com.ivy.legacy.data.AppBaseData
-import com.ivy.legacy.ui.SearchInput
-import com.ivy.legacy.ui.component.transaction.transactions
+import com.ivy.legacy.data.LegacyDueSection
+import com.ivy.legacy.ui.component.transaction.neoTransactions
 import com.ivy.legacy.utils.densityScope
 import com.ivy.legacy.utils.keyboardOnlyWindowInsets
 import com.ivy.legacy.utils.keyboardVisibleState
-import com.ivy.legacy.utils.selectEndTextFieldValue
-import com.ivy.navigation.IvyPreview
 import com.ivy.navigation.SearchScreen
+import com.ivy.navigation.navigation
 import com.ivy.navigation.screenScopedViewModel
 import com.ivy.ui.R
+import com.ivy.ui.neo.Neo
+import com.ivy.ui.neo.NeoPreviewSurface
+import com.ivy.ui.neo.NeoSpace
+import com.ivy.ui.neo.components.NeoTextField
+import com.ivy.ui.neo.components.NeoTopBar
+import com.ivy.wallet.domain.pure.data.IncomeExpensePair
 import com.ivy.wallet.ui.theme.modal.DURATION_MODAL_ANIM
 import kotlinx.collections.immutable.persistentListOf
 
@@ -40,73 +47,81 @@ import kotlinx.collections.immutable.persistentListOf
 fun SearchScreen(screen: SearchScreen) {
     val viewModel: SearchViewModel = screenScopedViewModel()
     val uiState = viewModel.uiState()
+    val nav = navigation()
 
     SearchUi(
         uiState = uiState,
-        onEvent = viewModel::onEvent
+        onEvent = viewModel::onEvent,
+        onBack = { nav.back() },
     )
 }
 
+/**
+ * Neo-Hardware search: a [NeoTextField] and the matching transactions as tinted rows. Every row names the
+ * account it was paid from / received into.
+ */
 @Composable
 private fun SearchUi(
     uiState: SearchState,
-    onEvent: (SearchEvent) -> Unit
+    onEvent: (SearchEvent) -> Unit,
+    onBack: () -> Unit,
 ) {
-    Column(
+    val listState = rememberLazyListState()
+    var searchQuery by remember { mutableStateOf(uiState.searchQuery) }
+
+    LaunchedEffect(uiState.transactions) {
+        // scroll to top when transactions are changed
+        listState.animateScrollToItem(index = 0, scrollOffset = 0)
+    }
+
+    val emptyStateTitle = stringResource(R.string.no_transactions)
+    val emptyStateText = stringResource(R.string.no_transactions_for_query, searchQuery)
+
+    Box(
         modifier = Modifier
             .fillMaxSize()
+            .background(Neo.colors.canvas)
             .systemBarsPadding()
     ) {
-        Spacer(Modifier.height(24.dp))
-
-        val listState = rememberLazyListState()
-
-        var searchQueryTextFieldValue by remember {
-            mutableStateOf(selectEndTextFieldValue(uiState.searchQuery))
-        }
-
-        SearchInput(
-            searchQueryTextFieldValue = searchQueryTextFieldValue,
-            hint = stringResource(R.string.search_transactions),
-            showClearIcon = searchQueryTextFieldValue.text.isNotEmpty(),
-            onSetSearchQueryTextField = {
-                searchQueryTextFieldValue = it
-                onEvent(SearchEvent.Search(it.text))
-            }
-        )
-
-        LaunchedEffect(uiState.transactions) {
-            // scroll to top when transactions are changed
-            listState.animateScrollToItem(index = 0, scrollOffset = 0)
-        }
-
-        Spacer(Modifier.height(16.dp))
-        val emptyStateTitle = stringResource(R.string.no_transactions)
-        val emptyStateText = stringResource(
-            R.string.no_transactions_for_query,
-            searchQueryTextFieldValue.text
-        )
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
-            state = listState
-
+            state = listState,
+            contentPadding = PaddingValues(bottom = NeoSpace.X6),
         ) {
-            transactions(
+            item {
+                NeoTopBar(
+                    title = stringResource(R.string.neo_search_title),
+                    onBack = onBack,
+                    modifier = Modifier.padding(horizontal = NeoSpace.Screen),
+                )
+            }
+            item {
+                NeoTextField(
+                    value = searchQuery,
+                    onValueChange = {
+                        searchQuery = it
+                        onEvent(SearchEvent.Search(it))
+                    },
+                    placeholder = stringResource(R.string.search_transactions),
+                    modifier = Modifier.padding(horizontal = NeoSpace.Screen, vertical = NeoSpace.X2),
+                )
+            }
+            neoTransactions(
                 baseData = AppBaseData(
                     baseCurrency = uiState.baseCurrency,
                     accounts = uiState.accounts,
                     categories = uiState.categories
                 ),
-                upcoming = null,
+                upcoming = NoDueSection,
                 setUpcomingExpanded = { },
-                overdue = null,
+                overdue = NoDueSection,
                 setOverdueExpanded = { },
                 history = uiState.transactions,
                 onPayOrGet = { },
+                onSkipTransaction = { },
+                onSkipAllTransactions = { },
                 emptyStateTitle = emptyStateTitle,
                 emptyStateText = emptyStateText,
-                dateDividerMarginTop = 16.dp,
-                shouldShowAccountSpecificColorInTransactions = uiState.shouldShowAccountSpecificColorInTransactions
             )
 
             item {
@@ -115,20 +130,28 @@ private fun SearchUi(
                     targetValue = densityScope {
                         if (keyboardVisible) keyboardOnlyWindowInsets().bottom.toDp() else 0.dp
                     },
-                    animationSpec = tween(DURATION_MODAL_ANIM)
+                    animationSpec = tween(DURATION_MODAL_ANIM),
+                    label = "keyboard inset",
                 )
 
-                Spacer(Modifier.height(keyboardShownInsetDp))
-                // add keyboard height margin at bototm so the list can scroll to bottom
+                // add keyboard height margin at the bottom so the list can scroll to the end
+                Box(Modifier.height(keyboardShownInsetDp))
             }
         }
     }
 }
 
+/** Search has no planned payments; the shared list wants both sections. */
+private val NoDueSection = LegacyDueSection(
+    trns = persistentListOf(),
+    expanded = false,
+    stats = IncomeExpensePair.zero(),
+)
+
 @Preview
 @Composable
 private fun Preview(isDark: Boolean = false) {
-    IvyPreview(isDark) {
+    NeoPreviewSurface(dark = isDark) {
         SearchUi(
             uiState = SearchState(
                 searchQuery = "",
@@ -138,7 +161,8 @@ private fun Preview(isDark: Boolean = false) {
                 categories = persistentListOf(),
                 shouldShowAccountSpecificColorInTransactions = false
             ),
-            onEvent = {}
+            onEvent = {},
+            onBack = {},
         )
     }
 }
@@ -147,8 +171,7 @@ private fun Preview(isDark: Boolean = false) {
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun SearchUiTest(isDark: Boolean) {
-    val theme = if (isDark) Theme.DARK else Theme.LIGHT
-    IvyComponentPreview(theme = theme) {
+    IvyComponentPreview(theme = if (isDark) Theme.DARK else Theme.LIGHT) {
         Preview(isDark)
     }
 }

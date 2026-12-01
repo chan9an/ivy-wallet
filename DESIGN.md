@@ -42,7 +42,7 @@ Fixed colors on the dark hero, dock and track in both modes: text `#F2F1EC`, mut
 
 Row tints: inflow at 6% alpha, outflow at 4.5% (light: 5% and 3.5%).
 
-**Accent discipline:** `signal` only on primary buttons, the active dock disc, latch thumbs, the dial needle and set-point tick, rocker LEDs, the selected chart column, and the AI Paste quick action. Never on money amounts.
+**Accent discipline:** `signal` only on primary buttons, the active dock disc, latch thumbs, the dial needle and set-point tick, rocker LEDs, the selected chart column, and the Quick Log quick action. Never on money amounts.
 
 ### 1.2 Type (`NeoType.kt`)
 Fonts (OFL, from Google Fonts, add to `res/font`): **Geist** 300/400/500/600/700, **Geist Mono** 400/500, **Doto** 700/900.
@@ -147,13 +147,13 @@ Each component is stateless (state hoisted) and has `@Preview`s for dark and lig
 
 | Screen | Module | Key content |
 |---|---|---|
-| Home | `feature/home` | Header (mono date + mixed-weight greeting), hero `StepAmount` + eye + in/out, 4 `SquircleAction`s (AI Paste in orange → `AiPasteScreen`, Expense, Splits → `PeopleScreen`, Cards), card guardrail card (`DotMatrixBar` 30×3, `DuePill`, "₹X left · ₹Y/day for N days"), two-tile owed / owe summary from `PeopleLedger`, tinted transaction rows, `PillDock`. |
+| Home | `feature/home` | Header (mono date + mixed-weight greeting), hero `StepAmount` + eye + in/out, 4 `SquircleAction`s (Quick Log (formerly AI Paste) in orange → `AiPasteScreen`, Expense, Splits → `PeopleScreen`, Cards), card guardrail card (`DotMatrixBar` 30×3, `DuePill`, "₹X left · ₹Y/day for N days"), two-tile owed / owe summary from `PeopleLedger`, tinted transaction rows, `PillDock`. |
 | Cards | **new** `feature/cards` | `CardDeck`, statement card (amount, min due 5%, `DuePill`, utilization `DotMatrixBar` 32×2 + Doto %), guardrail card (`SegmentedPill` cap/due + `AnalogDialSelector` + 3-cell stats: spent / left / per day), 2 `RockerSwitch` rows, `SlideToSettle` "Slide to pay ₹X bill". |
 | People | `feature/loans/people` (exists) | Bento: tall dark hero "Owed to you" + "You owe" + "Net" with a 12-dot ratio. "Show settled (N)" `RockerSwitch`. Expandable person cards: total / paid / remaining, 24-dot repaid bar + Doto %, history rows, `SlideToSettle` "Slide to settle ₹X with Name" (records the repayment with the existing LoanDetails logic), "All square" state with Undo. |
-| AI Paste | `feature/import-data/aiimport` (exists) | 3-step indicator, Copy AI Prompt (orange, 56dp) → "Prompt copied" state, collapsible customizer (existing `AiPromptSettings`), paste box, preview cards restyled (`TypeBadge`, 44dp fields, 2-column grids, friend rows, read-only "Your share", issues in `outflow`), "Balances with people" `BalanceChip` rows, bottom "Save all N" + "N ledger entries · saved together or not at all". **Restyle only: keep `AiPasteViewModel` as is.** |
+| Quick Log (was AI Paste) | `feature/import-data/aiimport` (exists) | 3-step indicator, Copy AI Prompt (orange, 56dp) → "Prompt copied" state, collapsible customizer (existing `AiPromptSettings`), paste box, preview cards restyled (`TypeBadge`, 44dp fields, 2-column grids, friend rows, read-only "Your share", issues in `outflow`), "Balances with people" `BalanceChip` rows, bottom "Save all N" + "N ledger entries · saved together or not at all". **Restyle only: keep `AiPasteViewModel` as is.** |
 | Reports | `feature/reports` | D/W `SegmentedPill`, dark readout card (date, `StepAmount`, balance after, vs average %, prev/next), `DotMatrixColumns`, `VernierScrubber` wired to the same selected index, 3-cell summary, category rows with 34-dot bars. |
 
-Replace `MainBottomBar` with `PillDock`. Screens pushed on top (AI Paste, details) don't show the dock.
+Replace `MainBottomBar` with `PillDock`. Screens pushed on top (Quick Log, details) don't show the dock.
 
 ---
 
@@ -174,6 +174,6 @@ Recommended: a new Room entity `credit_card_settings` (`accountId` PK → accoun
 ## 6. Phases and checks
 1. Tokens + fonts + `NeoTheme` + previews. Run `./gradlew :shared:ui:core:assembleDebug detekt`.
 2. Components 1–11 with previews and unit tests for the pure math: amount split, dial angle↔value, dot heat ramp, vernier snapping.
-3. Restyle Home, People, AI Paste, Reports, plus `PillDock`. Run `./gradlew testDebugUnitTest detekt`, then check by hand on a device in both modes.
+3. Restyle Home, People, Quick Log, Reports, plus `PillDock`. Run `./gradlew testDebugUnitTest detekt`, then check by hand on a device in both modes.
 4. Credit-card data (section 4) + the Cards screen.
 5. Wire haptics (section 1.4) and verify on a real device.

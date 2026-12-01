@@ -4,6 +4,7 @@ import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraintsScope
@@ -12,10 +13,12 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -34,6 +37,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -179,6 +183,14 @@ private fun BoxWithConstraintsScope.UI(
                 }
             } else {
                 item {
+                    AccountChips(
+                        allAccounts = state.allAccounts,
+                        filter = state.filter,
+                        onFilter = { onEventHandler(ReportScreenEvent.OnFilter(filter = it)) },
+                        modifier = Modifier.padding(horizontal = NeoSpace.Screen),
+                    )
+                }
+                item {
                     SpendExplorer(
                         transactions = state.transactions,
                         prefix = prefix,
@@ -246,11 +258,19 @@ private fun BoxWithConstraintsScope.UI(
                         modifier = Modifier.padding(horizontal = NeoSpace.Screen),
                     )
                 }
+                item {
+                    AccountBreakdown(
+                        transactions = state.transactions,
+                        accounts = state.allAccounts,
+                        prefix = prefix,
+                        modifier = Modifier.padding(horizontal = NeoSpace.Screen, vertical = NeoSpace.X4),
+                    )
+                }
                 neoTransactions(
                     baseData = AppBaseData(
                         baseCurrency = state.baseCurrency,
                         categories = state.categories,
-                        accounts = state.accounts,
+                        accounts = state.allAccounts,
                     ),
                     upcoming = LegacyDueSection(
                         trns = state.upcomingTransactions,
@@ -311,7 +331,7 @@ private fun BoxWithConstraintsScope.UI(
     FilterOverlay(
         visible = state.filterOverlayVisible,
         baseCurrency = state.baseCurrency,
-        accounts = state.accounts,
+        accounts = state.allAccounts,
         categories = state.categories,
         filter = state.filter,
         allTags = state.allTags,
@@ -560,6 +580,109 @@ private fun CategoryBars(
                     dot = CategoryDot,
                     gap = CategoryGap,
                 )
+            }
+        }
+    }
+}
+
+/** One tap per account: toggles it in the report's filter (at least one stays selected). */
+@Composable
+private fun AccountChips(
+    allAccounts: ImmutableList<Account>,
+    filter: ReportFilter,
+    onFilter: (ReportFilter) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    if (allAccounts.size < 2) return
+    val selected = filter.accounts.map { it.id }.toSet()
+    Row(
+        modifier = modifier.horizontalScroll(rememberScrollState()),
+        horizontalArrangement = Arrangement.spacedBy(NeoSpace.X2),
+    ) {
+        AccountChip(
+            label = stringResource(R.string.reports_all_accounts),
+            selected = selected.size == allAccounts.size,
+            onClick = { onFilter(filter.copy(accounts = allAccounts.toList())) },
+        )
+        allAccounts.forEach { account ->
+            AccountChip(
+                label = account.name,
+                selected = account.id in selected,
+                onClick = {
+                    val next = allAccounts.filter {
+                        if (it.id == account.id) account.id !in selected else it.id in selected
+                    }
+                    if (next.isNotEmpty()) onFilter(filter.copy(accounts = next))
+                },
+            )
+        }
+    }
+}
+
+@Composable
+private fun AccountChip(label: String, selected: Boolean, onClick: () -> Unit) {
+    val colors = Neo.colors
+    Box(
+        modifier = Modifier
+            .heightIn(min = NeoStroke.MinTouch)
+            .clip(CircleShape)
+            .clickable(role = Role.Button, onClick = hapticOnClick(HapticKind.TICK, onClick))
+            .semantics { this.selected = selected },
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            text = label.uppercase(),
+            style = Neo.type.label.copy(color = if (selected) colors.text else colors.muted),
+            maxLines = 1,
+            modifier = Modifier
+                .background(if (selected) colors.surface2 else Color.Transparent, CircleShape)
+                .border(NeoStroke.Hairline, if (selected) colors.hairlineStrong else colors.hairline, CircleShape)
+                .padding(horizontal = NeoSpace.X3, vertical = NeoSpace.X2),
+        )
+    }
+}
+
+/** Income and spending per account of the report, with a 34-dot bar relative to the biggest spender. */
+@Composable
+private fun AccountBreakdown(
+    transactions: ImmutableList<Transaction>,
+    accounts: ImmutableList<Account>,
+    prefix: String,
+    modifier: Modifier = Modifier,
+) {
+    val totals = remember(transactions) { ReportBuckets.accountTotals(transactions) }
+    if (totals.isEmpty()) return
+    val max = totals.maxOf { it.expense }
+    NeoCard(modifier = modifier) {
+        Text(
+            text = neoHeading(stringResource(R.string.reports_by_account)),
+            style = Neo.type.section.copy(color = Neo.colors.text),
+        )
+        totals.forEach { item ->
+            val name = accounts.firstOrNull { it.id == item.accountId }?.name.orEmpty()
+            Column(verticalArrangement = Arrangement.spacedBy(NeoSpace.X1)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        text = name,
+                        style = Neo.type.bodyMedium.copy(color = Neo.colors.text),
+                        modifier = Modifier.weight(1f),
+                        maxLines = 1,
+                    )
+                    StepAmount(amount = item.expense, prefix = prefix)
+                }
+                DotMatrixBar(
+                    fraction = if (max.signum() == 0) 0f else item.expense.toFloat() / max.toFloat(),
+                    columns = CategoryDots,
+                    rows = 1,
+                    dot = CategoryDot,
+                    gap = CategoryGap,
+                )
+                if (item.income.signum() > 0) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        NeoLabel(stringResource(R.string.income), modifier = Modifier.weight(1f))
+                        StepAmount(amount = item.income, color = Neo.colors.inflow, prefix = prefix)
+                    }
+                }
             }
         }
     }

@@ -36,6 +36,7 @@ import com.ivy.data.model.Category
 import com.ivy.data.model.Tag
 import com.ivy.data.model.TagId
 import com.ivy.design.api.LocalTimeConverter
+import com.ivy.design.api.LocalTimeProvider
 import com.ivy.design.l0_system.Orange
 import com.ivy.design.l0_system.UI
 import com.ivy.design.l0_system.style
@@ -55,6 +56,8 @@ import com.ivy.navigation.IvyPreview
 import com.ivy.navigation.navigation
 import com.ivy.navigation.screenScopedViewModel
 import com.ivy.ui.R
+import com.ivy.ui.neo.components.NeoAccountChip
+import com.ivy.ui.neo.components.NeoAccountStrip
 import com.ivy.wallet.domain.data.CustomExchangeRateState
 import com.ivy.wallet.domain.data.IvyCurrency
 import com.ivy.wallet.domain.deprecated.logic.model.CreateAccountData
@@ -67,6 +70,7 @@ import com.ivy.wallet.ui.edit.core.Toolbar
 import com.ivy.wallet.ui.theme.components.AddPrimaryAttributeButton
 import com.ivy.wallet.ui.theme.components.ChangeTransactionTypeModal
 import com.ivy.wallet.ui.theme.components.CustomExchangeRateCard
+import com.ivy.wallet.ui.theme.modal.DateTimeWheelsModal
 import com.ivy.wallet.ui.theme.modal.DeleteModal
 import com.ivy.wallet.ui.theme.modal.ModalAdd
 import com.ivy.wallet.ui.theme.modal.ModalCheck
@@ -83,6 +87,7 @@ import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.ImmutableSet
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.persistentSetOf
+import kotlinx.collections.immutable.toImmutableList
 import java.time.Instant
 import java.time.LocalDateTime
 import java.time.ZoneOffset
@@ -123,11 +128,8 @@ fun BoxWithConstraintsScope.EditTransactionScreen(screen: EditTransactionScreen)
         tags = uiState.tags,
         transactionAssociatedTags = uiState.transactionAssociatedTags,
         hasChanges = uiState.hasChanges,
-        onSetDate = {
-            viewModel.onEvent(EditTransactionViewEvent.OnChangeDate)
-        },
-        onSetTime = {
-            viewModel.onEvent(EditTransactionViewEvent.OnChangeTime)
+        onDateTimeChange = {
+            viewModel.onEvent(EditTransactionViewEvent.OnDateTimeChanged(it))
         },
         onTitleChange = {
             viewModel.onEvent(EditTransactionViewEvent.OnTitleChanged(it))
@@ -216,8 +218,7 @@ private fun BoxWithConstraintsScope.UI(
     onAccountChange: (Account) -> Unit,
     onToAccountChange: (Account) -> Unit,
     onDueDateChange: (LocalDateTime?) -> Unit,
-    onSetDate: () -> Unit,
-    onSetTime: () -> Unit,
+    onDateTimeChange: (LocalDateTime) -> Unit,
     onSetTransactionType: (TransactionType) -> Unit,
 
     onCreateCategory: (CreateCategoryData) -> Unit,
@@ -245,6 +246,7 @@ private fun BoxWithConstraintsScope.UI(
     var amountModalShown by remember { mutableStateOf(false) }
     var exchangeRateAmountModalShown by remember { mutableStateOf(false) }
     var accountChangeModal by remember { mutableStateOf(false) }
+    var dateTimeModalVisible by remember { mutableStateOf(false) }
     val waitModalVisible by remember(backgroundProcessing) {
         mutableStateOf(backgroundProcessing)
     }
@@ -275,6 +277,20 @@ private fun BoxWithConstraintsScope.UI(
         scrollState.animateScrollTo(scrollInt)
     }
 
+    // Switching account is the same everywhere (strip up front and the bottom sheet): a loan only
+    // accepts accounts of its own currency after a confirmation.
+    val selectAccount: (Account) -> Unit = { picked ->
+        if (loanData.isLoan && account?.currency != picked.currency) {
+            selectedAcc = picked
+            accountChangeModal = true
+        } else {
+            onAccountChange(picked)
+        }
+    }
+    val accountChips = remember(accounts) {
+        accounts.map { NeoAccountChip(id = it.id, name = it.name, detail = it.currency) }.toImmutableList()
+    }
+
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -299,7 +315,30 @@ private fun BoxWithConstraintsScope.UI(
             onDuplicate = onDuplicate
         )
 
-        Spacer(Modifier.height(32.dp))
+        Spacer(Modifier.height(16.dp))
+
+        // Account-first: which account or card this is paid from / received into is one tap, up front.
+        NeoAccountStrip(
+            label = when (transactionType) {
+                TransactionType.INCOME -> stringResource(R.string.add_money_to)
+                TransactionType.EXPENSE -> stringResource(R.string.pay_with)
+                TransactionType.TRANSFER -> stringResource(R.string.from)
+            },
+            chips = accountChips,
+            selectedId = account?.id,
+            onSelect = { id -> accounts.firstOrNull { it.id == id }?.let(selectAccount) },
+        )
+        if (transactionType == TransactionType.TRANSFER) {
+            Spacer(Modifier.height(12.dp))
+            NeoAccountStrip(
+                label = stringResource(R.string.to),
+                chips = accountChips,
+                selectedId = toAccount?.id,
+                onSelect = { id -> accounts.firstOrNull { it.id == id }?.let(onToAccountChange) },
+            )
+        }
+
+        Spacer(Modifier.height(24.dp))
 
         Title(
             type = transactionType,
@@ -380,8 +419,8 @@ private fun BoxWithConstraintsScope.UI(
         TransactionDateTime(
             dateTime = dateTime,
             dueDateTime = dueDate,
-            onEditDate = onSetDate,
-            onEditTime = onSetTime,
+            onEditDate = { dateTimeModalVisible = true },
+            onEditTime = { dateTimeModalVisible = true },
         )
 
         if (transactionType == TransactionType.TRANSFER && customExchangeRateState.showCard) {
@@ -498,14 +537,7 @@ private fun BoxWithConstraintsScope.UI(
                 titleFocus.requestFocus()
             }
         },
-        onSelectedAccountChanged = {
-            if (loanData.isLoan && account?.currency != it.currency) {
-                selectedAcc = it
-                accountChangeModal = true
-            } else {
-                onAccountChange(it)
-            }
-        },
+        onSelectedAccountChanged = selectAccount,
         onToAccountChanged = onToAccountChange,
         onAddNewAccount = {
             accountModalData = AccountModalData(
@@ -515,6 +547,17 @@ private fun BoxWithConstraintsScope.UI(
     )
 
     // Modals
+    val timeConverter = LocalTimeConverter.current
+    val timeProvider = LocalTimeProvider.current
+    val dateTimeModalId = remember(screen.initialTransactionId) { UUID.randomUUID() }
+    DateTimeWheelsModal(
+        id = dateTimeModalId,
+        visible = dateTimeModalVisible,
+        initial = with(timeConverter) { (dateTime ?: timeProvider.utcNow()).toLocalDateTime() },
+        dismiss = { dateTimeModalVisible = false },
+        onPicked = onDateTimeChange,
+    )
+
     ChooseCategoryModal(
         visible = chooseCategoryModalVisible,
         initialCategory = category,
@@ -698,8 +741,7 @@ private fun BoxWithConstraintsScope.Preview(isDark: Boolean = false) {
             onDelete = {},
             onDuplicate = {},
             onCreateAccount = { },
-            onSetDate = {},
-            onSetTime = {},
+            onDateTimeChange = {},
             onSetTransactionType = {}
         )
     }

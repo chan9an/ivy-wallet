@@ -3,18 +3,17 @@ package com.ivy.onboarding.steps
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraintsScope
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Text
@@ -25,12 +24,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.ivy.data.model.Category
@@ -38,8 +35,6 @@ import com.ivy.data.model.CategoryId
 import com.ivy.data.model.primitive.ColorInt
 import com.ivy.data.model.primitive.IconAsset
 import com.ivy.data.model.primitive.NotBlankTrimmedString
-import com.ivy.design.l0_system.UI
-import com.ivy.design.l0_system.style
 import com.ivy.legacy.IvyWalletPreview
 import com.ivy.legacy.utils.toLowerCaseLocal
 import com.ivy.navigation.navigation
@@ -47,20 +42,21 @@ import com.ivy.onboarding.components.OnboardingProgressSlider
 import com.ivy.onboarding.components.OnboardingToolbar
 import com.ivy.onboarding.components.Suggestions
 import com.ivy.ui.R
+import com.ivy.ui.neo.Neo
+import com.ivy.ui.neo.NeoSpace
+import com.ivy.ui.neo.components.NeoAttributeRow
+import com.ivy.ui.neo.components.NeoLabel
+import com.ivy.ui.neo.neoHeading
 import com.ivy.wallet.domain.deprecated.logic.model.CreateCategoryData
-import com.ivy.wallet.ui.theme.GradientIvy
 import com.ivy.wallet.ui.theme.Green
 import com.ivy.wallet.ui.theme.Ivy
-import com.ivy.wallet.ui.theme.IvyDark
 import com.ivy.wallet.ui.theme.Orange
 import com.ivy.wallet.ui.theme.OrangeLight
 import com.ivy.wallet.ui.theme.Red
 import com.ivy.wallet.ui.theme.RedLight
-import com.ivy.wallet.ui.theme.White
 import com.ivy.wallet.ui.theme.components.GradientCutBottom
-import com.ivy.wallet.ui.theme.components.ItemIconSDefaultIcon
 import com.ivy.wallet.ui.theme.components.OnboardingButton
-import com.ivy.wallet.ui.theme.findContrastTextColor
+import com.ivy.wallet.ui.theme.components.getCustomIconIdS
 import com.ivy.wallet.ui.theme.modal.edit.CategoryModal
 import com.ivy.wallet.ui.theme.modal.edit.CategoryModalData
 import com.ivy.wallet.ui.theme.toComposeColor
@@ -100,12 +96,10 @@ fun BoxWithConstraintsScope.OnboardingCategories(
                 Spacer(Modifier.height(8.dp))
 
                 Text(
-                    modifier = Modifier.padding(horizontal = 32.dp),
-                    text = stringResource(R.string.add_categories),
-                    style = UI.typo.h2.style(
-                        fontWeight = FontWeight.Black
-                    )
-                )
+                modifier = Modifier.padding(horizontal = NeoSpace.Screen),
+                text = neoHeading(stringResource(R.string.add_categories)),
+                style = Neo.type.title.copy(color = Neo.colors.text)
+            )
 
 //                PremiumInfo(
 //                    itemLabelPlural = "categories",
@@ -126,7 +120,6 @@ fun BoxWithConstraintsScope.OnboardingCategories(
                         modifier = Modifier.align(Alignment.CenterHorizontally),
                         selectedStep = 3,
                         stepsCount = 4,
-                        selectedColor = IvyDark
                     )
 
                     Spacer(Modifier.height(48.dp))
@@ -147,12 +140,9 @@ fun BoxWithConstraintsScope.OnboardingCategories(
                     Spacer(Modifier.height(20.dp))
                 }
 
-                Text(
-                    modifier = Modifier.padding(horizontal = 32.dp),
+                NeoLabel(
                     text = stringResource(R.string.suggestions),
-                    style = UI.typo.b1.style(
-                        fontWeight = FontWeight.ExtraBold
-                    )
+                    modifier = Modifier.padding(horizontal = NeoSpace.Screen)
                 )
 
                 Spacer(Modifier.height(16.dp))
@@ -191,8 +181,6 @@ fun BoxWithConstraintsScope.OnboardingCategories(
                 .padding(bottom = 20.dp),
 
             text = stringResource(R.string.finish),
-            textColor = White,
-            backgroundGradient = GradientIvy,
             hasNext = false,
             enabled = true
         ) {
@@ -231,44 +219,22 @@ private fun CategoryCard(
     category: Category,
     onClick: () -> Unit
 ) {
-    val categoryColor = category.color.value.toComposeColor()
-
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp)
-            .clip(UI.shapes.r3)
-            .background(UI.colors.medium, UI.shapes.r3)
-            .clickable {
-                onClick()
-            },
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Spacer(Modifier.width(20.dp))
-
-        ItemIconSDefaultIcon(
-            modifier = Modifier
-                .background(categoryColor, CircleShape),
+    NeoAttributeRow(
+        title = category.name.value,
+        icon = getCustomIconIdS(
             iconName = category.icon?.id,
-            defaultIcon = R.drawable.ic_custom_category_s,
-            tint = findContrastTextColor(categoryColor)
-        )
-
-        Spacer(Modifier.width(16.dp))
-
-        Text(
-            modifier = Modifier
-                .padding(start = 16.dp, end = 24.dp)
-                .padding(vertical = 24.dp),
-            text = category.name.value,
-            style = UI.typo.b2.style(
-                fontWeight = FontWeight.Bold
-            )
-        )
-
-        Spacer(Modifier.width(24.dp))
-    }
+            defaultIcon = R.drawable.ic_custom_category_s
+        ),
+        onClick = onClick,
+        modifier = Modifier.padding(horizontal = NeoSpace.Screen),
+        trailing = {
+            // the category's own color only marks it
+            Box(Modifier.size(ColorDot).background(category.color.value.toComposeColor(), CircleShape))
+        },
+    )
 }
+
+private val ColorDot = 10.dp
 
 @ExperimentalFoundationApi
 @Preview

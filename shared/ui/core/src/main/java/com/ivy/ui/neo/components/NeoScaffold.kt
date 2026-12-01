@@ -98,6 +98,7 @@ fun NeoButton(
     enabled: Boolean = true,
     height: Dp = NeoStroke.MinTouch,
     haptic: HapticKind? = HapticKind.CLICK,
+    @DrawableRes icon: Int? = null,
 ) {
     val colors = Neo.colors
     Box(
@@ -111,14 +112,23 @@ fun NeoButton(
             .padding(horizontal = NeoSpace.X5, vertical = NeoSpace.X3),
         contentAlignment = Alignment.Center,
     ) {
-        Text(
-            text = text,
-            style = Neo.type.bodyMedium.copy(
-                color = if (primary) colors.onSignal else colors.text,
-                textAlign = TextAlign.Center,
-            ),
-            maxLines = 1,
-        )
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(NeoSpace.X2)) {
+            if (icon != null) {
+                Icon(
+                    painter = painterResource(icon),
+                    contentDescription = null,
+                    tint = if (primary) colors.onSignal else colors.text,
+                )
+            }
+            Text(
+                text = text,
+                style = Neo.type.bodyMedium.copy(
+                    color = if (primary) colors.onSignal else colors.text,
+                    textAlign = TextAlign.Center,
+                ),
+                maxLines = 1,
+            )
+        }
     }
 }
 

@@ -4,8 +4,8 @@ import androidx.annotation.DrawableRes
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraintsScope
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -17,32 +17,27 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.font.FontWeight.Companion.Bold
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import com.ivy.design.l0_system.UI
-import com.ivy.design.l0_system.style
 import com.ivy.importdata.csvimport.flow.ImportSteps
 import com.ivy.legacy.domain.deprecated.logic.csv.model.ImportType
 import com.ivy.legacy.utils.drawColoredShadow
 import com.ivy.navigation.navigation
 import com.ivy.onboarding.components.OnboardingToolbar
 import com.ivy.ui.R
-import com.ivy.wallet.ui.theme.GradientIvy
-import com.ivy.wallet.ui.theme.Gray
-import com.ivy.wallet.ui.theme.White
+import com.ivy.ui.neo.Neo
+import com.ivy.ui.neo.NeoSpace
+import com.ivy.ui.neo.components.NeoAttributeRow
+import com.ivy.ui.neo.components.NeoLabel
+import com.ivy.ui.neo.components.SplitFlapCounter
+import com.ivy.ui.neo.neoHeading
 import com.ivy.wallet.ui.theme.components.GradientCutBottom
-import com.ivy.wallet.ui.theme.components.IvyDividerLine
 import com.ivy.wallet.ui.theme.components.IvyIcon
 import com.ivy.wallet.ui.theme.components.OnboardingButton
 
@@ -58,6 +53,7 @@ fun BoxWithConstraintsScope.ImportInstructions(
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
+            .background(Neo.colors.canvas)
             .statusBarsPadding()
             .navigationBarsPadding()
     ) {
@@ -72,49 +68,30 @@ fun BoxWithConstraintsScope.ImportInstructions(
         }
 
         item {
-            Spacer(Modifier.height(8.dp))
-
             Text(
-                modifier = Modifier.padding(start = 32.dp),
-                text = stringResource(R.string.how_to_import),
-                style = UI.typo.h2.style(
-                    fontWeight = FontWeight.Black
-                )
+                modifier = Modifier.padding(horizontal = NeoSpace.Screen),
+                text = neoHeading(stringResource(R.string.how_to_import)),
+                style = Neo.type.title.copy(color = Neo.colors.text),
             )
 
-            Spacer(Modifier.height(8.dp))
-
-            Text(
-                modifier = Modifier.padding(start = 32.dp),
+            NeoLabel(
                 text = stringResource(R.string.open),
-                style = UI.typo.b2.style(
-                    color = Gray,
-                    fontWeight = Bold
-                )
+                modifier = Modifier.padding(start = NeoSpace.Screen, top = NeoSpace.X2),
             )
 
-            Spacer(Modifier.height(24.dp))
+            Spacer(Modifier.height(NeoSpace.X5))
 
             App(
                 importType = importType
             )
 
-            Spacer(Modifier.height(24.dp))
-
-            IvyDividerLine(
-                modifier = Modifier.padding(horizontal = 32.dp)
-            )
+            Spacer(Modifier.height(NeoSpace.X5))
         }
 
         item {
-            Spacer(Modifier.height(24.dp))
-
-            Text(
-                modifier = Modifier.padding(start = 32.dp),
+            NeoLabel(
                 text = stringResource(R.string.steps),
-                style = UI.typo.b1.style(
-                    fontWeight = FontWeight.Black
-                )
+                modifier = Modifier.padding(start = NeoSpace.Screen, top = NeoSpace.X2, bottom = NeoSpace.X3),
             )
 
             importType.ImportSteps(onUploadClick = onUploadClick)
@@ -206,47 +183,14 @@ fun InstructionButton(
 
     onClick: () -> Unit
 ) {
-    Row(
-        modifier = modifier
-            .clip(UI.shapes.r3)
-            .background(UI.colors.medium, UI.shapes.r3)
-            .clickable {
-                onClick()
-            }
-            .padding(vertical = 16.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Spacer(Modifier.width(16.dp))
-
-        if (icon != null) {
-            IvyIcon(
-                modifier = Modifier.background(UI.colors.pure, CircleShape),
-                icon = icon,
-                tint = Color.Unspecified
-            )
-        }
-
-        Spacer(Modifier.width(if (icon != null) 24.dp else 12.dp))
-
-        Column {
-            Text(
-                text = caption,
-                style = UI.typo.c.style(
-                    color = Gray,
-                    fontWeight = Bold
-                )
-            )
-
-            Spacer(Modifier.height(2.dp))
-
-            Text(
-                text = text,
-                style = UI.typo.b2.style(
-                    fontWeight = Bold
-                )
-            )
-        }
-    }
+    NeoAttributeRow(
+        title = text,
+        icon = icon,
+        value = caption.uppercase(),
+        valueColor = Neo.colors.muted,
+        onClick = onClick,
+        modifier = modifier,
+    )
 }
 
 @Composable
@@ -266,10 +210,8 @@ fun UploadFileStep(
     OnboardingButton(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp),
+            .padding(horizontal = NeoSpace.Screen),
         text = btnTitle,
-        textColor = White,
-        backgroundGradient = GradientIvy,
         hasNext = false,
         iconStart = R.drawable.ic_upload
     ) {
@@ -285,42 +227,27 @@ fun StepTitle(
     description: String? = null,
 ) {
     Row(
-        verticalAlignment = Alignment.CenterVertically
+        modifier = Modifier.padding(horizontal = NeoSpace.Screen),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(NeoSpace.X3),
     ) {
-        Spacer(Modifier.width(24.dp))
+        // the step number on a split-flap cell
+        SplitFlapCounter(value = number, minDigits = 1)
 
         Text(
-            modifier = Modifier
-                .size(24.dp)
-                .background(UI.colors.medium, CircleShape),
-            text = number.toString(),
-            style = UI.typo.nB2.style(
-                fontWeight = Bold,
-                textAlign = TextAlign.Center
-            )
-        )
-
-        Text(
-            modifier = Modifier
-                .weight(1f)
-                .padding(start = 8.dp, end = 32.dp),
+            modifier = Modifier.weight(1f),
             text = title,
-            style = UI.typo.b2.style(
-                fontWeight = Bold
-            )
+            style = Neo.type.bodyMedium.copy(color = Neo.colors.text),
         )
     }
 
     if (description != null) {
-        Spacer(Modifier.height(4.dp))
+        Spacer(Modifier.height(NeoSpace.X1))
 
         Text(
-            modifier = Modifier.padding(horizontal = 24.dp),
+            modifier = Modifier.padding(horizontal = NeoSpace.Screen),
             text = description,
-            style = UI.typo.c.style(
-                fontWeight = Bold,
-                color = Gray
-            )
+            style = Neo.type.caption.copy(color = Neo.colors.muted),
         )
     }
 }
@@ -333,7 +260,7 @@ private fun App(
 
     Row(
         modifier = Modifier
-            .padding(horizontal = 32.dp)
+            .padding(horizontal = NeoSpace.Screen)
             .clickable {
                 rootScreen.openGooglePlayAppPage(
                     appId = importType.appId()
@@ -353,9 +280,7 @@ private fun App(
 
         Text(
             text = importType.appName(),
-            style = UI.typo.b2.style(
-                fontWeight = Bold
-            )
+            style = Neo.type.bodyMedium.copy(color = Neo.colors.text)
         )
     }
 }

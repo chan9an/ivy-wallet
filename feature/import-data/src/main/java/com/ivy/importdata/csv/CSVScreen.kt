@@ -17,11 +17,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextField
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -29,23 +25,26 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.ivy.design.l0_system.UI
-import com.ivy.design.l0_system.colorAs
-import com.ivy.design.l0_system.style
 import com.ivy.design.utils.thenIf
 import com.ivy.importdata.csvimport.flow.ImportProcessing
 import com.ivy.importdata.csvimport.flow.ImportResultUI
 import com.ivy.navigation.CSVScreen
 import com.ivy.onboarding.viewmodel.OnboardingViewModel
 import com.ivy.ui.R
+import com.ivy.ui.haptics.HapticKind
+import com.ivy.ui.neo.Neo
+import com.ivy.ui.neo.NeoShapes
+import com.ivy.ui.neo.NeoSpace
+import com.ivy.ui.neo.NeoStroke
+import com.ivy.ui.neo.components.NeoButton
+import com.ivy.ui.neo.components.NeoLabel
+import com.ivy.ui.neo.components.NeoTextField
+import com.ivy.ui.neo.neoHeading
 import kotlin.math.abs
 
 @Composable
@@ -90,10 +89,11 @@ private fun ImportUI(
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
+            .background(Neo.colors.canvas)
             .systemBarsPadding(),
         contentPadding = PaddingValues(
-            horizontal = 8.dp,
-            vertical = 16.dp,
+            horizontal = NeoSpace.X4,
+            vertical = NeoSpace.X4,
         )
     ) {
         item(key = "import_btn") {
@@ -108,8 +108,7 @@ private fun ImportUI(
                 Spacer8()
                 Text(
                     text = stringResource(R.string.warning_import_csv_file).trimIndent(),
-                    style = UI.typo.c.colorAs(UI.colors.red),
-                    fontWeight = FontWeight.Bold,
+                    style = Neo.type.caption.copy(color = Neo.colors.outflow, fontWeight = FontWeight.Bold),
                 )
             } else {
                 Spacer8()
@@ -117,8 +116,7 @@ private fun ImportUI(
                 Text(
                     modifier = Modifier.padding(horizontal = 8.dp),
                     text = stringResource(R.string.import_a_csv_file_to_continue),
-                    style = UI.typo.b2,
-                    fontWeight = FontWeight.SemiBold,
+                    style = Neo.type.bodyMedium.copy(color = Neo.colors.text),
                 )
             }
         }
@@ -144,24 +142,15 @@ private fun ImportButton(
     onFilePick: (Uri) -> Unit,
 ) {
     val ivyContext = com.ivy.legacy.ivyWalletCtx()
-    Button(
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(48.dp),
+    NeoButton(
+        text = stringResource(R.string.import_csv_file),
         onClick = {
             ivyContext.openFile {
                 onFilePick(it)
             }
-        }
-    ) {
-        Text(
-            text = stringResource(R.string.import_csv_file),
-            style = UI.typo.b2.style(
-                fontWeight = FontWeight.Bold,
-                color = Color.White
-            ),
-        )
-    }
+        },
+        modifier = Modifier.fillMaxWidth(),
+    )
 }
 
 fun LazyListScope.spacer8() {
@@ -219,18 +208,20 @@ private fun CSVCell(
     header: Boolean,
     even: Boolean,
 ) {
-    val medium = UI.colors.medium
+    val colors = Neo.colors
     Text(
         modifier = Modifier
             .width(140.dp)
-            .border(1.dp, UI.colors.pureInverse)
+            .border(NeoStroke.Hairline, colors.hairline)
             .thenIf(even) {
-                this.background(medium)
+                this.background(colors.surface)
             }
             .padding(all = 4.dp),
         text = text.ifEmpty { " " },
-        style = UI.typo.nB1,
-        fontWeight = if (header) FontWeight.Bold else FontWeight.Normal,
+        style = Neo.type.caption.copy(
+            color = if (header) colors.text else colors.muted,
+            fontWeight = if (header) FontWeight.Bold else FontWeight.Normal,
+        ),
         overflow = TextOverflow.Ellipsis,
         maxLines = 1,
     )
@@ -249,24 +240,24 @@ private fun <M> LazyListScope.mappingRow(
             modifier = Modifier
                 .fillMaxWidth()
                 .border(
-                    width = 2.dp,
+                    width = NeoStroke.Hairline,
                     color = when {
-                        mapping.required && !status.success -> UI.colors.red
-                        status.success -> UI.colors.green
-                        else -> UI.colors.medium
+                        mapping.required && !status.success -> Neo.colors.outflow
+                        status.success -> Neo.colors.inflow
+                        else -> Neo.colors.hairline
                     },
-                    shape = RoundedCornerShape(4.dp),
+                    shape = NeoShapes.Row,
                 )
-                .padding(vertical = 8.dp, horizontal = 8.dp)
+                .padding(NeoSpace.X3)
         ) {
             Text(
                 text = mapping.ivyColumn,
-                style = UI.typo.b1.colorAs(UI.colors.primary),
+                style = Neo.type.section.copy(color = Neo.colors.text),
             )
             Spacer(modifier = Modifier.height(4.dp))
-            Text(text = mapping.helpInfo, style = UI.typo.c.colorAs(UI.colors.gray))
+            Text(text = mapping.helpInfo, style = Neo.type.caption.copy(color = Neo.colors.muted))
             Spacer8()
-            Text(text = "Choose a matching CSV column:", style = UI.typo.b2)
+            NeoLabel("Choose a matching CSV column:")
             Spacer(modifier = Modifier.height(4.dp))
             Row(
                 modifier = Modifier
@@ -306,14 +297,13 @@ private fun <M> LazyListScope.mappingRow(
 fun LazyListScope.sectionDivider(text: String) {
     item {
         Spacer(modifier = Modifier.height(24.dp))
-        Text(text = text, style = UI.typo.b1)
+        Text(text = neoHeading(text), style = Neo.type.section.copy(color = Neo.colors.text))
         Text(
             text = """
                 Match the CSV column with the appropriate Ivy type.
                 If the parsing is successful the border will turn green.
             """.trimIndent(),
-            style = UI.typo.nB2,
-            color = UI.colors.gray
+            style = Neo.type.caption.copy(color = Neo.colors.muted)
         )
         Spacer8()
     }
@@ -395,19 +385,22 @@ private fun AmountMetadata(
     multiplier: Int,
     onMetaChange: (Int) -> Unit,
 ) {
-    Text(text = "Multiplier", style = UI.typo.nB2)
+    NeoLabel("Multiplier")
     Row(verticalAlignment = Alignment.CenterVertically) {
-        Button(onClick = {
-            onMetaChange(
-                when {
-                    multiplier < 0 -> multiplier * 10
-                    multiplier == 1 -> -10
-                    else -> multiplier / 10
-                }
-            )
-        }) {
-            Text(text = "/10")
-        }
+        NeoButton(
+            text = "/10",
+            primary = false,
+            height = 40.dp,
+            onClick = {
+                onMetaChange(
+                    when {
+                        multiplier < 0 -> multiplier * 10
+                        multiplier == 1 -> -10
+                        else -> multiplier / 10
+                    }
+                )
+            },
+        )
         Spacer8(horizontal = true)
         Text(
             text = when {
@@ -415,22 +408,24 @@ private fun AmountMetadata(
                 multiplier > 1 -> "*${abs(multiplier)}"
                 else -> "None"
             },
-            style = UI.typo.nB2,
-            color = UI.colors.primary,
+            style = Neo.type.bodyMedium.copy(color = Neo.colors.signalInk),
         )
         Spacer8(horizontal = true)
-        Button(onClick = {
-            onMetaChange(
-                when {
-                    multiplier == -10 -> 1
-                    multiplier == -1 -> 10
-                    multiplier > 0 -> multiplier * 10
-                    else -> multiplier / 10
-                }
-            )
-        }) {
-            Text(text = "*10")
-        }
+        NeoButton(
+            text = "*10",
+            primary = false,
+            height = 40.dp,
+            onClick = {
+                onMetaChange(
+                    when {
+                        multiplier == -10 -> 1
+                        multiplier == -1 -> 10
+                        multiplier > 0 -> multiplier * 10
+                        else -> multiplier / 10
+                    }
+                )
+            },
+        )
     }
 }
 
@@ -460,7 +455,7 @@ private fun TypeMetadata(
         }
     )
     Spacer8()
-    Text(text = "(optional)", style = UI.typo.c)
+    NeoLabel("(optional)")
     LabelContainsField(
         label = "Transfer",
         value = metadata.transfer ?: "",
@@ -477,20 +472,17 @@ fun LabelContainsField(
     onValueChange: (String) -> Unit,
 ) {
     Row(verticalAlignment = Alignment.CenterVertically) {
-        Text(text = label, color = UI.colors.primary, style = UI.typo.nB1)
-        Text(text = " contains ", style = UI.typo.c)
+        Text(text = label, style = Neo.type.bodyMedium.copy(color = Neo.colors.signalInk))
+        Text(text = " contains ", style = Neo.type.caption.copy(color = Neo.colors.muted))
         Spacer8(horizontal = true)
-        var textField by remember {
-            // move the cursor at the end of the text
-            mutableStateOf(TextFieldValue(value, TextRange(value.length)))
-        }
-        TextField(
+        var textField by remember { mutableStateOf(value) }
+        NeoTextField(
             value = textField,
             onValueChange = {
                 textField = it
-                onValueChange(it.text)
+                onValueChange(it)
             },
-            singleLine = true
+            modifier = Modifier.weight(1f),
         )
     }
 }
@@ -501,7 +493,7 @@ private fun DateMetadataUI(
     metadata: DateMetadata,
     onEvent: (CSVEvent) -> Unit,
 ) {
-    Text(text = "Which is first in the format?")
+    NeoLabel("Which is first in the format?")
     Row {
         EnabledButton(
             enabled = metadata == DateMetadata.DateFirst,
@@ -527,16 +519,14 @@ private fun EnabledButton(
     enabled: Boolean,
     onClick: () -> Unit,
 ) {
-    Button(
-        colors = if (enabled) {
-            ButtonDefaults.buttonColors()
-        } else {
-            ButtonDefaults.outlinedButtonColors()
-        },
-        onClick = onClick
-    ) {
-        Text(text = text)
-    }
+    // the chosen column is the filled one
+    NeoButton(
+        text = text,
+        primary = enabled,
+        onClick = onClick,
+        height = 40.dp,
+        haptic = HapticKind.TICK,
+    )
 }
 // endregion
 
@@ -642,23 +632,12 @@ private fun LazyListScope.continueButton(
     item {
         Spacer8()
         Spacer8()
-        Button(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(48.dp),
+        NeoButton(
+            text = stringResource(R.string.import_csv_continue),
             enabled = enabled,
-            onClick = {
-                onEvent(CSVEvent.Continue)
-            }
-        ) {
-            Text(
-                text = stringResource(R.string.import_csv_continue),
-                style = UI.typo.b2.style(
-                    fontWeight = FontWeight.Bold,
-                    color = Color.White
-                ),
-            )
-        }
+            onClick = { onEvent(CSVEvent.Continue) },
+            modifier = Modifier.fillMaxWidth(),
+        )
         Spacer8()
         Spacer8()
     }

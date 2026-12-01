@@ -1,29 +1,32 @@
 package com.ivy.exchangerates.component
 
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowForward
-import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.dp
-import com.ivy.design.l0_system.UI
-import com.ivy.design.l0_system.style
-import com.ivy.design.l1_buildingBlocks.SpacerHor
-import com.ivy.design.l1_buildingBlocks.SpacerWeight
 import com.ivy.exchangerates.data.RateUi
 import com.ivy.legacy.IvyWalletComponentPreview
 import com.ivy.legacy.utils.format
-import com.ivy.wallet.ui.theme.components.DeleteButton
+import com.ivy.ui.R
+import com.ivy.ui.haptics.HapticKind
+import com.ivy.ui.haptics.hapticOnClick
+import com.ivy.ui.neo.Neo
+import com.ivy.ui.neo.NeoShapes
+import com.ivy.ui.neo.NeoSpace
+import com.ivy.ui.neo.components.NeoCard
+import com.ivy.ui.neo.components.NeoIconButton
+import com.ivy.ui.neo.components.NeoLabel
 
 @Composable
 fun RateItem(
@@ -32,21 +35,17 @@ fun RateItem(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    Row(
+    NeoCard(
         modifier = modifier
-            .padding(
-                horizontal = 16.dp
-            )
-            .clickable(onClick = onClick)
-            .border(2.dp, UI.colors.medium, UI.shapes.r4)
-
+            .padding(horizontal = NeoSpace.Screen)
+            .clip(NeoShapes.Card)
+            .clickable(role = Role.Button, onClick = hapticOnClick(HapticKind.CLICK, onClick)),
+        contentPadding = NeoSpace.X4,
     ) {
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 12.dp),
-            verticalAlignment = Alignment.CenterVertically
-
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(NeoSpace.X4)
         ) {
             val currencyValue: Double = 1.0
             RateColumn(
@@ -55,12 +54,8 @@ fun RateItem(
                 value = currencyValue.format(currencyCode = rate.from)
             )
 
-            SpacerHor(width = 16.dp)
-            Icon(
-                imageVector = Icons.Filled.ArrowForward,
-                contentDescription = "arrow to next"
-            )
-            SpacerHor(width = 16.dp)
+            Text(text = "→", style = Neo.type.section.copy(color = Neo.colors.muted))
+
             RateColumn(
                 label = "Buy",
                 rate = rate.to,
@@ -68,8 +63,14 @@ fun RateItem(
             )
 
             if (onDelete != null) {
-                SpacerWeight(weight = 1f)
-                DeleteButton(onClick = onDelete)
+                Spacer(Modifier.weight(1f))
+                NeoIconButton(
+                    contentDescription = stringResource(R.string.delete),
+                    icon = R.drawable.ic_delete,
+                    tint = Neo.colors.outflow,
+                    haptic = HapticKind.WARNING,
+                    onClick = onDelete,
+                )
             }
         }
     }
@@ -78,24 +79,9 @@ fun RateItem(
 @Composable
 private fun RateColumn(label: String, rate: String, value: String) {
     Column {
-        Text(
-            text = label,
-            style = UI.typo.c.style(
-                fontWeight = FontWeight.Normal
-            )
-        )
-        Text(
-            text = rate,
-            style = UI.typo.nB1.style(
-                fontWeight = FontWeight.ExtraBold
-            )
-        )
-        Text(
-            text = value,
-            style = UI.typo.nB2.style(
-                fontWeight = FontWeight.Normal
-            )
-        )
+        NeoLabel(label)
+        Text(text = rate, style = Neo.type.section.copy(color = Neo.colors.text))
+        Text(text = value, style = Neo.type.caption.copy(color = Neo.colors.muted))
     }
 }
 

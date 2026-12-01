@@ -56,7 +56,7 @@ fun IvyOutlinedButton(
                 onClick = handleClick,
             )
             .defaultMinSize(minWidth, minHeight)
-            .border(2.dp, borderColor, UI.shapes.rFull)
+            .border(1.dp, borderColor, UI.shapes.rFull)
             .thenIf(solidBackground) {
                 background(pure, rFull)
             },
@@ -111,7 +111,7 @@ fun IvyOutlinedButtonFillMaxWidth(
             .clickable(
                 onClick = handleClick,
             )
-            .border(2.dp, borderColor, UI.shapes.rFull)
+            .border(1.dp, borderColor, UI.shapes.rFull)
             .thenIf(solidBackground) {
                 background(pure, rFull)
             },

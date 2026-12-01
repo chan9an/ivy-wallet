@@ -6,9 +6,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableDoubleStateOf
@@ -20,7 +18,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.ivy.data.model.Category
@@ -28,9 +25,6 @@ import com.ivy.data.model.CategoryId
 import com.ivy.data.model.primitive.ColorInt
 import com.ivy.data.model.primitive.IconAsset
 import com.ivy.data.model.primitive.NotBlankTrimmedString
-import com.ivy.design.l0_system.UI
-import com.ivy.design.l0_system.style
-import com.ivy.domain.legacy.ui.theme.components.ListItem
 import com.ivy.legacy.IvyWalletPreview
 import com.ivy.legacy.datamodel.Account
 import com.ivy.legacy.datamodel.Budget
@@ -38,10 +32,14 @@ import com.ivy.legacy.legacy.ui.theme.modal.ModalNameInput
 import com.ivy.legacy.utils.isNotNullOrBlank
 import com.ivy.legacy.utils.selectEndTextFieldValue
 import com.ivy.ui.R
+import com.ivy.ui.neo.components.KeycapItem
+import com.ivy.ui.neo.components.KeycapMultiGrid
+import com.ivy.ui.neo.components.NeoLabel
 import com.ivy.wallet.domain.deprecated.logic.model.CreateBudgetData
 import com.ivy.wallet.ui.theme.Green
 import com.ivy.wallet.ui.theme.Purple1Dark
 import com.ivy.wallet.ui.theme.Red3Light
+import com.ivy.wallet.ui.theme.components.getCustomIconIdS
 import com.ivy.wallet.ui.theme.modal.DeleteModal
 import com.ivy.wallet.ui.theme.modal.IvyModal
 import com.ivy.wallet.ui.theme.modal.ModalAddSave
@@ -49,7 +47,7 @@ import com.ivy.wallet.ui.theme.modal.ModalAmountSection
 import com.ivy.wallet.ui.theme.modal.ModalDelete
 import com.ivy.wallet.ui.theme.modal.ModalTitle
 import com.ivy.wallet.ui.theme.modal.edit.AmountModal
-import com.ivy.wallet.ui.theme.toComposeColor
+import kotlinx.collections.immutable.toImmutableList
 import java.util.UUID
 
 @Deprecated("Old design system. Use `:ivy-design` and Material3")
@@ -221,47 +219,37 @@ private fun CategoriesRow(
 
     onSetBudgetCategoryIds: (List<UUID>) -> Unit,
 ) {
-    Text(
-        modifier = Modifier.padding(start = 32.dp),
+    NeoLabel(
         text = determineBudgetType(budgetCategoryIds.size),
-        style = UI.typo.b1.style(
-            fontWeight = FontWeight.Medium,
-            color = UI.colors.pureInverse
-        )
+        modifier = Modifier.padding(start = 32.dp),
     )
 
     Spacer(Modifier.height(16.dp))
 
-    LazyRow(
-        modifier = Modifier.testTag("budget_categories_row")
-    ) {
-        item {
-            Spacer(Modifier.width(24.dp))
-        }
-
-        items(items = categories) { category ->
-            ListItem(
-                icon = category.icon?.id,
-                defaultIcon = R.drawable.ic_custom_category_s,
-                text = category.name.value,
-                selectedColor = category.color.value.toComposeColor().takeIf {
-                    budgetCategoryIds.contains(category.id.value)
-                }
-            ) { selected ->
-                if (selected) {
-                    // remove category
-                    onSetBudgetCategoryIds(budgetCategoryIds.filter { it != category.id.value })
-                } else {
-                    // add category
-                    onSetBudgetCategoryIds(budgetCategoryIds.plus(category.id.value))
-                }
-            }
-        }
-
-        item {
-            Spacer(Modifier.width(24.dp))
-        }
-    }
+    val items = categories.map { category ->
+        KeycapItem(
+            id = category.id.value.toString(),
+            label = category.name.value,
+            icon = getCustomIconIdS(
+                iconName = category.icon?.id,
+                defaultIcon = R.drawable.ic_custom_category_s
+            ),
+        )
+    }.toImmutableList()
+    // tactile keycaps: every selected category stays pressed down
+    KeycapMultiGrid(
+        items = items,
+        selectedIds = budgetCategoryIds.map { it.toString() }.toSet(),
+        onToggle = { id ->
+            val uuid = UUID.fromString(id)
+            onSetBudgetCategoryIds(
+                if (uuid in budgetCategoryIds) budgetCategoryIds.filter { it != uuid } else budgetCategoryIds + uuid
+            )
+        },
+        modifier = Modifier
+            .padding(horizontal = 24.dp)
+            .testTag("budget_categories_row"),
+    )
 }
 
 @Preview

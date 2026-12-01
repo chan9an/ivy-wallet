@@ -315,7 +315,7 @@ fun IvyLineChart(
             .fillMaxWidth()
             .height(height)
             .clip(UI.shapes.r2)
-            .border(2.dp, Gray, UI.shapes.r2),
+            .border(1.dp, Gray, UI.shapes.r2),
         title = title,
         allValues = allValues,
         xLabel = xLabel,

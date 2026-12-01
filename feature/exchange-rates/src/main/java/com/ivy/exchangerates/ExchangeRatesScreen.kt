@@ -1,9 +1,15 @@
 package com.ivy.exchangerates
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraintsScope
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
@@ -15,24 +21,25 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.ivy.base.legacy.Theme
-import com.ivy.design.l0_system.UI
-import com.ivy.design.l0_system.style
-import com.ivy.design.l1_buildingBlocks.ColumnRoot
-import com.ivy.design.l1_buildingBlocks.DividerW
-import com.ivy.design.l1_buildingBlocks.SpacerHor
 import com.ivy.design.l1_buildingBlocks.SpacerVer
 import com.ivy.exchangerates.component.RateItem
 import com.ivy.exchangerates.data.RateUi
 import com.ivy.exchangerates.modal.AddRateModal
 import com.ivy.legacy.IvyWalletPreview
-import com.ivy.legacy.ui.SearchInput
-import com.ivy.legacy.utils.selectEndTextFieldValue
 import com.ivy.navigation.navigation
+import com.ivy.ui.R
+import com.ivy.ui.neo.Neo
+import com.ivy.ui.neo.NeoSpace
+import com.ivy.ui.neo.components.NeoButton
+import com.ivy.ui.neo.components.NeoLabel
+import com.ivy.ui.neo.components.NeoTextField
+import com.ivy.ui.neo.components.NeoTopBar
 import com.ivy.wallet.ui.theme.modal.edit.AmountModal
 import kotlinx.collections.immutable.persistentListOf
 import java.util.UUID
@@ -69,14 +76,35 @@ private fun BoxWithConstraintsScope.UI(
         amountModalVisible = true
     }
 
-    ColumnRoot {
-        SpacerVer(height = 16.dp)
-        SearchField(onSearch = { onEvent(RatesEvent.Search(it)) })
-        SpacerVer(height = 4.dp)
-        LazyColumn {
+    var addRateModalVisible by remember {
+        mutableStateOf(false)
+    }
+
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(Neo.colors.canvas)
+    ) {
+        LazyColumn(
+            modifier = Modifier
+                .fillMaxSize()
+                .systemBarsPadding(),
+            contentPadding = PaddingValues(bottom = ListBottomClearance),
+            verticalArrangement = Arrangement.spacedBy(NeoSpace.X2),
+        ) {
+            item {
+                NeoTopBar(
+                    title = stringResource(R.string.exchange_rates),
+                    onBack = { nav.back() },
+                    modifier = Modifier.padding(horizontal = NeoSpace.Screen),
+                )
+                SearchField(
+                    onSearch = { onEvent(RatesEvent.Search(it)) },
+                    modifier = Modifier.padding(horizontal = NeoSpace.Screen),
+                )
+            }
             ratesSection(text = "Manual")
             items(items = state.manual) { rate ->
-                SpacerVer(height = 4.dp)
                 RateItem(
                     rate = rate,
                     onDelete = { onEvent(RatesEvent.RemoveOverride(rate)) },
@@ -85,27 +113,23 @@ private fun BoxWithConstraintsScope.UI(
             }
             ratesSection(text = "Automatic")
             items(items = state.automatic) { rate ->
-                SpacerVer(height = 4.dp)
                 RateItem(
                     rate = rate,
                     onDelete = null,
                     onClick = { onRateClick(rate) }
                 )
             }
-            item(key = "last_item_spacer") {
-                SpacerVer(height = 480.dp)
-            }
         }
-    }
 
-    var addRateModalVisible by remember {
-        mutableStateOf(false)
+        NeoButton(
+            text = stringResource(R.string.add_manual_exchange_rate),
+            onClick = { addRateModalVisible = true },
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .navigationBarsPadding()
+                .padding(bottom = NeoSpace.X5),
+        )
     }
-
-    ExchangeRatesBottomBar(
-        onClose = { nav.back() },
-        onAddRate = { addRateModalVisible = true }
-    )
 
     AddRateModal(
         visible = addRateModalVisible,
@@ -133,10 +157,7 @@ private fun BoxWithConstraintsScope.UI(
                         .fillMaxWidth()
                         .padding(horizontal = 16.dp),
                     text = "${it.from}-${it.to}",
-                    style = UI.typo.nH2.style(
-                        textAlign = TextAlign.Center,
-                        color = UI.colors.primary
-                    )
+                    style = Neo.type.section.copy(color = Neo.colors.signalInk, textAlign = TextAlign.Center)
                 )
             }
         },
@@ -152,39 +173,32 @@ private fun LazyListScope.ratesSection(
     text: String
 ) {
     item {
-        SpacerVer(height = 24.dp)
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            DividerW()
-            SpacerHor(width = 16.dp)
-            Text(
-                text = text,
-                style = UI.typo.h2
-            )
-            SpacerHor(width = 16.dp)
-            DividerW()
-        }
+        NeoLabel(
+            text = text,
+            modifier = Modifier.padding(start = NeoSpace.Screen, top = NeoSpace.X4),
+        )
     }
 }
 
 @Composable
 private fun SearchField(
     onSearch: (String) -> Unit,
+    modifier: Modifier = Modifier,
 ) {
-    var searchQueryTextFieldValue by remember {
-        mutableStateOf(selectEndTextFieldValue(""))
-    }
+    var query by remember { mutableStateOf("") }
 
-    SearchInput(
-        searchQueryTextFieldValue = searchQueryTextFieldValue,
-        hint = "Search currency",
-        focus = false,
-        showClearIcon = searchQueryTextFieldValue.text.isNotEmpty(),
-        onSetSearchQueryTextField = {
-            searchQueryTextFieldValue = it
-            onSearch(it.text)
-        }
+    NeoTextField(
+        value = query,
+        onValueChange = {
+            query = it
+            onSearch(it)
+        },
+        placeholder = "Search currency",
+        modifier = modifier,
     )
 }
+
+private val ListBottomClearance = 120.dp
 
 @Preview
 @Composable

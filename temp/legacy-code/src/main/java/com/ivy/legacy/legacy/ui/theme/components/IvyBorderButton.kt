@@ -50,7 +50,7 @@ fun IvyBorderButton(
         modifier = modifier
             .clip(UI.shapes.rFull)
             .border(
-                width = 2.dp,
+                width = 1.dp,
                 brush = if (enabled) {
                     backgroundGradient.asHorizontalBrush()
                 } else {

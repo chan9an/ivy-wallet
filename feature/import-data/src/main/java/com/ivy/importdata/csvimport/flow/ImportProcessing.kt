@@ -2,10 +2,8 @@ package com.ivy.importdata.csvimport.flow
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBarsPadding
@@ -14,16 +12,16 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import com.ivy.design.l0_system.UI
-import com.ivy.design.l0_system.style
 import com.ivy.legacy.IvyWalletPreview
 import com.ivy.ui.R
-import com.ivy.wallet.ui.theme.GradientGreen
-import com.ivy.wallet.ui.theme.Gray
-import com.ivy.wallet.ui.theme.components.IvyDividerLine
+import com.ivy.ui.neo.Neo
+import com.ivy.ui.neo.NeoSpace
+import com.ivy.ui.neo.components.DotMatrixBar
+import com.ivy.ui.neo.components.NeoLabel
+import com.ivy.ui.neo.components.SplitFlapCounter
+import com.ivy.ui.neo.neoHeading
 
 @Composable
 fun ImportProcessing(
@@ -32,83 +30,47 @@ fun ImportProcessing(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .systemBarsPadding(),
+            .background(Neo.colors.canvas)
+            .systemBarsPadding()
+            .padding(horizontal = NeoSpace.Screen),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Spacer(Modifier.height(80.dp))
 
         Text(
-            text = stringResource(R.string.please_wait),
-            style = UI.typo.h2.style(
-                fontWeight = FontWeight.Black
-            )
+            text = neoHeading(stringResource(R.string.please_wait)),
+            style = Neo.type.title.copy(color = Neo.colors.text),
         )
 
-        Spacer(Modifier.height(8.dp))
+        Spacer(Modifier.height(NeoSpace.X6))
 
-        Text(
-            text = "$progressPercent%",
-            style = UI.typo.b2.style(
-                color = Gray,
-                fontWeight = FontWeight.Bold
-            )
+        // the progress as a split-flap tally
+        SplitFlapCounter(
+            value = progressPercent.coerceIn(0, MaxPercent),
+            minDigits = 3,
+            description = "$progressPercent%",
         )
 
-        Spacer(Modifier.height(24.dp))
+        Spacer(Modifier.weight(1f))
 
-        IvyDividerLine(
-            modifier = Modifier.padding(horizontal = 24.dp)
+        NeoLabel(stringResource(R.string.importing_the_csv_file))
+
+        Spacer(Modifier.height(NeoSpace.X4))
+
+        DotMatrixBar(
+            fraction = progressPercent.coerceIn(0, MaxPercent) / MaxPercent.toFloat(),
+            columns = BarColumns,
+            rows = 2,
         )
 
-        Spacer(modifier = Modifier.weight(1f))
-
-        Text(
-            text = stringResource(R.string.importing_the_csv_file),
-            style = UI.typo.b2.style(
-                fontWeight = FontWeight.Bold
-            )
-        )
-
-        Spacer(Modifier.height(16.dp))
-
-        ProgressBar(
-            progressPercent = progressPercent
-        )
-
-        Spacer(Modifier.height(32.dp))
+        Spacer(Modifier.height(NeoSpace.X8))
     }
 }
 
-@Composable
-private fun ProgressBar(
-    progressPercent: Int
-) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(32.dp)
-            .padding(horizontal = 24.dp)
-            .background(UI.colors.medium, UI.shapes.rFull),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        if (progressPercent > 0) {
-            Spacer(
-                modifier = Modifier
-                    .weight(progressPercent.toFloat())
-                    .height(32.dp)
-                    .background(GradientGreen.asHorizontalBrush(), UI.shapes.rFull),
-            )
-        }
+private const val MaxPercent = 100
+private const val BarColumns = 30
 
-        val uncompletedPercent = 100 - progressPercent
-        if (uncompletedPercent > 0) {
-            Spacer(
-                modifier = Modifier
-                    .weight(uncompletedPercent.toFloat())
-            )
-        }
-    }
-}
+
 
 @Preview
 @Composable

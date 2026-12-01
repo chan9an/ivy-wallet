@@ -46,7 +46,7 @@
                 <action android:name="ivy.wallet.intent.action.add_transaction" />
                 <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
-            <!-- Launcher shortcuts that open a screen (AI Paste, People, Reports); see DeepLinks. -->
+            <!-- Launcher shortcuts that open a screen (Quick Log, People, Reports); see DeepLinks. -->
             <intent-filter>
                 <action android:name="ivy.wallet.intent.action.open_screen" />
                 <category android:name="android.intent.category.DEFAULT" />

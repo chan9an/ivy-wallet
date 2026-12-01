@@ -88,6 +88,29 @@ class ReportBucketsTest {
     }
 
     @Test
+    fun `account totals split income and spending per account, biggest spender first`() {
+        val card = UUID.randomUUID()
+        val all = transactions + listOf(
+            trn(TransactionType.EXPENSE, 4000, "2026-11-06").copy(accountId = card),
+            trn(TransactionType.INCOME, 100, "2026-11-06").copy(accountId = card),
+        )
+
+        val totals = ReportBuckets.accountTotals(all)
+
+        totals.map { it.accountId } shouldBe listOf(card, account)
+        totals[0].expense.toInt() shouldBe 4000
+        totals[0].income.toInt() shouldBe 100
+        // the transfer and the planned transaction are not counted
+        totals[1].expense.toInt() shouldBe 2100
+        totals[1].income.toInt() shouldBe 5000
+    }
+
+    @Test
+    fun `account totals of nothing is empty`() {
+        ReportBuckets.accountTotals(emptyList()) shouldBe emptyList()
+    }
+
+    @Test
     fun `no dated transactions means no buckets`() {
         ReportBuckets.build(emptyList(), BucketMode.DAY, toDate) shouldBe emptyList()
     }

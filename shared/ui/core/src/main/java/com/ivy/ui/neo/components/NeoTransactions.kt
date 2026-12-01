@@ -41,6 +41,8 @@ data class NeoTransactionRowUi(
     val amount: BigDecimal,
     val currencyPrefix: String,
     val flow: MoneyFlow,
+    /** The account the money moved through (a transfer's source). Shown as a pill on every row. */
+    val accountLabel: String? = null,
 )
 
 /** A tinted list row (inflow 6 %, outflow 4.5 % in dark), radius 18, hairline. Optional trailing [actions]. */
@@ -72,8 +74,23 @@ fun NeoTransactionRow(
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text(text = row.title, style = Neo.type.bodyMedium.copy(color = colors.text), maxLines = 1)
-                if (row.subtitle.isNotBlank()) {
-                    Text(text = row.subtitle, style = Neo.type.caption.copy(color = colors.muted), maxLines = 1)
+                if (row.accountLabel != null || row.subtitle.isNotBlank()) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(NeoSpace.X2),
+                    ) {
+                        row.accountLabel?.let {
+                            TypeBadge(text = it, maxLines = 1, modifier = Modifier.weight(1f, fill = false))
+                        }
+                        if (row.subtitle.isNotBlank()) {
+                            Text(
+                                text = row.subtitle,
+                                style = Neo.type.caption.copy(color = colors.muted),
+                                maxLines = 1,
+                                modifier = Modifier.weight(1f, fill = false),
+                            )
+                        }
+                    }
                 }
             }
             StepAmount(
@@ -155,16 +172,16 @@ private fun RowSamples() {
     Column(verticalArrangement = Arrangement.spacedBy(NeoSpace.X2)) {
         NeoDateHeader("Today", BigDecimal("-1240.50"), "₹")
         NeoTransactionRow(
-            NeoTransactionRowUi("1", "Groceries", "Food · HDFC Card", BigDecimal("1240.50"), "₹", MoneyFlow.OUT),
+            NeoTransactionRowUi("1", "Groceries", "Food", BigDecimal("1240.50"), "₹", MoneyFlow.OUT, "HDFC Regalia"),
             onClick = {},
         )
         NeoTransactionRow(
-            NeoTransactionRowUi("2", "Salary", "Income · Bank", BigDecimal("85000"), "₹", MoneyFlow.IN),
+            NeoTransactionRowUi("2", "Salary", "Income", BigDecimal("85000"), "₹", MoneyFlow.IN, "HDFC Savings"),
             onClick = {},
         )
         NeoSectionToggle("Upcoming", count = 2, expanded = true, onToggle = {})
         NeoTransactionRow(
-            NeoTransactionRowUi("3", "Rent", "Due 1 Dec · Bank", BigDecimal("22000"), "₹", MoneyFlow.OUT),
+            NeoTransactionRowUi("3", "Rent", "Due 1 Dec", BigDecimal("22000"), "₹", MoneyFlow.OUT, "HDFC Savings"),
             onClick = {},
             actions = {
                 NeoChipButton("Pay", onClick = {})

@@ -41,7 +41,7 @@ fun ListItem(
         modifier = Modifier
             .clip(UI.shapes.rFull)
             .thenIf(selectedColor == null) {
-                border(2.dp, medium, rFull)
+                border(1.dp, medium, rFull)
             }
             .thenIf(selectedColor != null) {
                 background(selectedColor!!, rFull)

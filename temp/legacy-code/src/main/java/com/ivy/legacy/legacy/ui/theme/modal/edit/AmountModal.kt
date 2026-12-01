@@ -4,6 +4,8 @@ import android.annotation.SuppressLint
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.BoxWithConstraintsScope
@@ -16,7 +18,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentHeight
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -25,7 +26,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
@@ -53,7 +53,10 @@ import com.ivy.legacy.utils.onScreenStart
 import com.ivy.ui.R
 import com.ivy.ui.haptics.HapticKind
 import com.ivy.ui.haptics.hapticOnClick
-import com.ivy.wallet.ui.theme.Red
+import com.ivy.ui.neo.Neo
+import com.ivy.ui.neo.NeoShapes
+import com.ivy.ui.neo.NeoStroke
+import com.ivy.ui.neo.components.keycapModifier
 import com.ivy.wallet.ui.theme.components.IvyIcon
 import com.ivy.wallet.ui.theme.modal.IvyModal
 import com.ivy.wallet.ui.theme.modal.ModalPositiveButton
@@ -191,35 +194,39 @@ fun BoxWithConstraintsScope.AmountModal(
     )
 }
 
+/** The keypad's readout tube: the entered amount in big display type with the currency as a mono label. */
 @SuppressLint("ComposeModifierMissing")
 @Composable
 fun AmountCurrency(
     amount: String,
     currency: String,
 ) {
+    val colors = Neo.colors
     Row(
-        modifier = Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 24.dp)
+            .background(colors.hero, NeoShapes.Hero)
+            .border(NeoStroke.Hairline, colors.onDarkHairline, NeoShapes.Hero)
+            .padding(horizontal = 20.dp, vertical = 16.dp),
+        verticalAlignment = Alignment.Bottom
     ) {
-        Spacer(Modifier.weight(1f))
-
         Text(
+            modifier = Modifier.weight(1f),
             text = amount.ifBlank { "0" },
-            style = UI.typo.nH2.style(
-                fontWeight = FontWeight.Bold,
-                color = UI.colors.pureInverse
-            )
+            style = Neo.type.display.copy(
+                color = if (amount.isBlank()) colors.onDarkMuted else colors.onDarkText,
+                fontSize = 40.sp,
+            ),
+            maxLines = 1,
         )
-        Spacer(Modifier.width(4.dp))
-        Text(
-            text = currency,
-            style = UI.typo.nH2.style(
-                fontWeight = FontWeight.Normal,
-                color = UI.colors.pureInverse
+        if (currency.isNotBlank()) {
+            Text(
+                modifier = Modifier.padding(start = 8.dp, bottom = 6.dp),
+                text = currency.uppercase(),
+                style = Neo.type.label.copy(color = colors.onDarkMuted),
             )
-        )
-
-        Spacer(Modifier.weight(1f))
+        }
     }
 }
 
@@ -423,7 +430,7 @@ fun AmountKeyboard(
                 .padding(all = 24.dp)
                 .testTag("key_del"),
             icon = R.drawable.ic_backspace,
-            tint = Red
+            tint = Neo.colors.outflow
         )
 
         FourthRowExtra?.invoke(this)
@@ -474,24 +481,24 @@ fun KeypadCircleButton(
     )
 }
 
+/** A key of the mechanical keypad: a raised keycap (see `Keycap`) that sinks while pressed and ticks. */
 @SuppressLint("ComposableModifierFactory", "ModifierFactoryExtensionFunction")
 @Composable
 private fun circleButtonModifier(
     size: Dp = 80.dp,
     onClick: () -> Unit,
 ): Modifier {
-    // every keypad press (digits, decimal point, backspace) is a light tick
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
     val handleClick = hapticOnClick(HapticKind.TICK, onClick)
     return Modifier
-        .size(size)
-        .clip(CircleShape)
-        .clickable(
-            onClick = handleClick
-        )
-        .background(UI.colors.pure, UI.shapes.rFull)
-        .border(2.dp, UI.colors.medium, UI.shapes.rFull)
+        .size(width = size, height = size * KeyHeightRatio)
+        .then(keycapModifier(pressed = pressed))
+        .clickable(interactionSource = interaction, indication = null, onClick = handleClick)
         .wrapContentHeight()
 }
+
+private const val KeyHeightRatio = 0.78f
 
 @Preview
 @Composable

@@ -5,6 +5,7 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -15,9 +16,11 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -42,6 +45,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import com.ivy.design.l0_system.UI
 import com.ivy.design.utils.rememberInteractionSource
+import com.ivy.design.utils.thenIf
 import com.ivy.legacy.IvyWalletPreview
 import com.ivy.legacy.ivyWalletCtx
 import com.ivy.legacy.utils.addKeyboardListener
@@ -51,13 +55,14 @@ import com.ivy.legacy.utils.hideKeyboard
 import com.ivy.legacy.utils.keyboardOnlyWindowInsets
 import com.ivy.legacy.utils.navigationBarInsets
 import com.ivy.legacy.utils.onScreenStart
-import com.ivy.design.utils.thenIf
 import com.ivy.navigation.Navigation
 import com.ivy.navigation.navigation
+import com.ivy.ui.neo.Neo
+import com.ivy.ui.neo.NeoSpace
+import com.ivy.ui.neo.NeoStroke
 import com.ivy.wallet.ui.theme.components.ActionsRow
 import com.ivy.wallet.ui.theme.components.CloseButton
 import com.ivy.wallet.ui.theme.gradientCutBackgroundTop
-import com.ivy.wallet.ui.theme.mediumBlur
 import java.util.UUID
 import kotlin.math.roundToInt
 
@@ -117,7 +122,7 @@ fun BoxScope.IvyModal(
             modifier = Modifier
                 .fillMaxSize()
                 .alpha(blurAlpha)
-                .background(mediumBlur())
+                .background(Neo.colors.canvas.copy(alpha = ScrimAlpha))
                 .testTag("modal_outside_blur")
                 .clickable(
                     onClick = {
@@ -152,7 +157,8 @@ fun BoxScope.IvyModal(
                 .fillMaxWidth()
                 .statusBarsPadding()
                 .padding(top = 24.dp)
-                .background(UI.colors.pure, UI.shapes.r2Top)
+                .background(Neo.colors.surface, UI.shapes.r2Top)
+                .border(NeoStroke.Hairline, Neo.colors.hairline, UI.shapes.r2Top)
                 .consumeClicks(rememberInteractionSource())
                 .thenIf(scrollState != null) {
                     verticalScroll(scrollState!!)
@@ -164,6 +170,8 @@ fun BoxScope.IvyModal(
                 visible = visible,
                 dismiss = dismiss
             )
+
+            ModalHandle()
 
             Content()
 
@@ -194,6 +202,27 @@ fun BoxScope.IvyModal(
         )
     }
 }
+
+/** The grab handle of a Neo sheet: a short rim-colored bar centered at the top. */
+@Composable
+private fun ModalHandle() {
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(top = NeoSpace.X3, bottom = NeoSpace.X1),
+        contentAlignment = Alignment.Center,
+    ) {
+        Box(
+            Modifier
+                .size(width = HandleWidth, height = HandleHeight)
+                .background(Neo.colors.hairlineStrong, CircleShape)
+        )
+    }
+}
+
+private const val ScrimAlpha = 0.85f
+private val HandleWidth = 36.dp
+private val HandleHeight = 4.dp
 
 @Deprecated("Old design system. Use `:ivy-design` and Material3")
 @Composable

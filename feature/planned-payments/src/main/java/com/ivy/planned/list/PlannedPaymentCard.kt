@@ -1,28 +1,23 @@
 package com.ivy.planned.list
 
 import android.annotation.SuppressLint
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyItemScope
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.ivy.base.model.TransactionType
@@ -32,13 +27,10 @@ import com.ivy.data.model.IntervalType
 import com.ivy.data.model.primitive.ColorInt
 import com.ivy.data.model.primitive.NotBlankTrimmedString
 import com.ivy.design.api.LocalTimeConverter
-import com.ivy.design.l0_system.UI
-import com.ivy.design.l0_system.style
 import com.ivy.legacy.IvyWalletPreview
 import com.ivy.legacy.datamodel.Account
 import com.ivy.legacy.datamodel.PlannedPaymentRule
 import com.ivy.legacy.forDisplay
-import com.ivy.legacy.ui.component.transaction.TypeAmountCurrency
 import com.ivy.legacy.utils.formatDateOnly
 import com.ivy.legacy.utils.formatDateOnlyWithYear
 import com.ivy.legacy.utils.isNotNullOrBlank
@@ -47,15 +39,18 @@ import com.ivy.legacy.utils.uppercaseLocal
 import com.ivy.navigation.TransactionsScreen
 import com.ivy.navigation.navigation
 import com.ivy.ui.R
+import com.ivy.ui.haptics.HapticKind
+import com.ivy.ui.haptics.hapticOnClick
+import com.ivy.ui.neo.Neo
+import com.ivy.ui.neo.NeoSpace
+import com.ivy.ui.neo.components.NeoChipButton
+import com.ivy.ui.neo.components.NeoLabel
+import com.ivy.ui.neo.components.NeoMath
+import com.ivy.ui.neo.components.ReceiptStub
+import com.ivy.ui.neo.components.StepAmount
 import com.ivy.wallet.ui.theme.Blue
-import com.ivy.wallet.ui.theme.Gradient
 import com.ivy.wallet.ui.theme.Green
 import com.ivy.wallet.ui.theme.Orange
-import com.ivy.wallet.ui.theme.components.IvyButton
-import com.ivy.wallet.ui.theme.components.IvyIcon
-import com.ivy.wallet.ui.theme.components.getCustomIconIdS
-import com.ivy.wallet.ui.theme.findContrastTextColor
-import com.ivy.wallet.ui.theme.toComposeColor
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import java.time.LocalDateTime
@@ -71,65 +66,58 @@ fun LazyItemScope.PlannedPaymentCard(
     plannedPayment: PlannedPaymentRule,
     onClick: (PlannedPaymentRule) -> Unit,
 ) {
-    Spacer(Modifier.height(12.dp))
-
-    Column(
+    val account = accounts.find { it.id == plannedPayment.accountId }
+    val currency = account?.currency ?: baseCurrency
+    val colors = Neo.colors
+    ReceiptStub(
         modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp)
-            .clip(UI.shapes.r4)
-            .clickable {
-                if (accounts.find { it.id == plannedPayment.accountId } != null) {
-                    onClick(plannedPayment)
-                }
-            }
-            .background(UI.colors.medium, UI.shapes.r4)
-            .testTag("planned_payment_card")
+            .padding(horizontal = NeoSpace.Screen, vertical = NeoSpace.X2)
+            .clickable(
+                role = Role.Button,
+                onClick = hapticOnClick(HapticKind.CLICK) {
+                    if (account != null) onClick(plannedPayment)
+                },
+            )
+            .testTag("planned_payment_card"),
+        stub = {
+            RuleTextRow(
+                oneTime = plannedPayment.oneTime,
+                startDate = with(LocalTimeConverter.current) {
+                    plannedPayment.startDate?.toLocalDateTime()
+                },
+                intervalN = plannedPayment.intervalN,
+                intervalType = plannedPayment.intervalType
+            )
+        },
     ) {
-        val currency = accounts.find { it.id == plannedPayment.accountId }?.currency ?: baseCurrency
-
-        Spacer(Modifier.height(20.dp))
-
         PlannedPaymentHeaderRow(
             plannedPayment = plannedPayment,
             categories = categories,
             accounts = accounts
         )
 
-        Spacer(Modifier.height(16.dp))
-
-        RuleTextRow(
-            oneTime = plannedPayment.oneTime,
-            startDate = with(LocalTimeConverter.current) {
-                plannedPayment.startDate?.toLocalDateTime()
-            },
-            intervalN = plannedPayment.intervalN,
-            intervalType = plannedPayment.intervalType
-        )
-
         if (plannedPayment.title.isNotNullOrBlank()) {
-            Spacer(Modifier.height(8.dp))
-
             Text(
-                modifier = Modifier.padding(horizontal = 24.dp),
                 text = plannedPayment.title!!,
-                style = UI.typo.b1.style(
-                    fontWeight = FontWeight.ExtraBold,
-                    color = UI.colors.pureInverse
-                )
+                style = Neo.type.section.copy(color = colors.text),
             )
         }
 
-        Spacer(Modifier.height(20.dp))
-
-        TypeAmountCurrency(
-            transactionType = plannedPayment.type,
-            dueDate = null,
-            currency = currency,
-            amount = plannedPayment.amount
+        val amount = plannedPayment.amount.toBigDecimal()
+        StepAmount(
+            amount = when (plannedPayment.type) {
+                TransactionType.EXPENSE -> amount.negate()
+                else -> amount
+            },
+            signed = plannedPayment.type == TransactionType.INCOME,
+            prefix = NeoMath.currencySymbol(currency),
+            size = Neo.type.title.fontSize,
+            color = when (plannedPayment.type) {
+                TransactionType.INCOME -> colors.inflow
+                TransactionType.EXPENSE -> colors.outflow
+                TransactionType.TRANSFER -> colors.text
+            },
         )
-
-        Spacer(Modifier.height(24.dp))
     }
 }
 
@@ -143,74 +131,45 @@ private fun PlannedPaymentHeaderRow(
 
     if (plannedPayment.type != TransactionType.TRANSFER) {
         Row(
-            verticalAlignment = Alignment.CenterVertically
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(NeoSpace.X2),
         ) {
-            Spacer(Modifier.width(20.dp))
-
-            IvyIcon(
-                modifier = Modifier
-                    .background(UI.colors.pure, CircleShape),
-                icon = R.drawable.ic_planned_payments,
-                tint = UI.colors.pureInverse
-            )
-
-            Spacer(Modifier.width(12.dp))
-
             val category =
                 plannedPayment.categoryId?.let { targetId -> categories.find { it.id.value == targetId } }
             if (category != null) {
-                IvyButton(
-                    iconTint = findContrastTextColor(category.color.value.toComposeColor()),
-                    iconStart = getCustomIconIdS(
-                        category.icon?.id,
-                        R.drawable.ic_custom_category_s
-                    ),
+                NeoChipButton(
                     text = category.name.value,
-                    backgroundGradient = Gradient.solid(category.color.value.toComposeColor()),
-                    textStyle = UI.typo.c.style(
-                        color = findContrastTextColor(category.color.value.toComposeColor()),
-                        fontWeight = FontWeight.ExtraBold
-                    ),
-                    padding = 8.dp,
-                    iconEdgePadding = 10.dp
-                ) {
-                    nav.navigateTo(
-                        TransactionsScreen(
-                            accountId = null,
-                            categoryId = category.id.value
+                    onClick = {
+                        nav.navigateTo(
+                            TransactionsScreen(
+                                accountId = null,
+                                categoryId = category.id.value
+                            )
                         )
-                    )
-                }
-
-                Spacer(Modifier.width(12.dp))
+                    },
+                )
             }
 
             val account = accounts.find { it.id == plannedPayment.accountId }
-            IvyButton(
-                backgroundGradient = Gradient.solid(UI.colors.pure),
+            NeoChipButton(
                 text = account?.name ?: stringResource(R.string.deleted),
-                iconTint = UI.colors.pureInverse,
-                iconStart = getCustomIconIdS(account?.icon, R.drawable.ic_custom_account_s),
-                textStyle = UI.typo.c.style(
-                    color = UI.colors.pureInverse,
-                    fontWeight = FontWeight.ExtraBold
-                ),
-                padding = 8.dp,
-                iconEdgePadding = 10.dp
-            ) {
-                account?.let {
-                    nav.navigateTo(
-                        TransactionsScreen(
-                            accountId = account.id,
-                            categoryId = null
+                color = Neo.colors.muted,
+                onClick = {
+                    account?.let {
+                        nav.navigateTo(
+                            TransactionsScreen(
+                                accountId = account.id,
+                                categoryId = null
+                            )
                         )
-                    )
-                }
-            }
+                    }
+                },
+            )
         }
     }
 }
 
+/** The schedule line on the receipt's stub: "Planned for 12 Dec 2026" or "Starts 12 Dec · Repeats every 1 month". */
 @Composable
 private fun RuleTextRow(
     oneTime: Boolean,
@@ -218,55 +177,18 @@ private fun RuleTextRow(
     intervalN: Int?,
     intervalType: IntervalType?
 ) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Spacer(Modifier.width(24.dp))
-
-        if (oneTime) {
-            Text(
-                text = stringResource(R.string.planned_for_uppercase),
-                style = UI.typo.nC.style(
-                    color = Orange,
-                    fontWeight = FontWeight.SemiBold
-                )
-            )
-            Text(
-                modifier = Modifier.padding(bottom = 1.dp),
-                text = startDate?.toLocalDate()?.formatDateOnlyWithYear()?.uppercaseLocal()
-                    ?: stringResource(R.string.null_text),
-                style = UI.typo.nC.style(
-                    color = Orange,
-                    fontWeight = FontWeight.ExtraBold
-                )
-            )
-        } else {
-            val startDateFormatted = startDate?.toLocalDate()?.formatDateOnly()?.uppercaseLocal()
-            Text(
-                text = stringResource(R.string.starts_date, startDateFormatted ?: ""),
-                style = UI.typo.nC.style(
-                    color = Orange,
-                    fontWeight = FontWeight.SemiBold
-                )
-            )
-            val intervalTypeFormatted = intervalType?.forDisplay(intervalN ?: 0)?.uppercaseLocal()
-            Text(
-                modifier = Modifier.padding(bottom = 1.dp),
-                text = stringResource(
-                    R.string.repeats_every,
-                    intervalN ?: 0,
-                    intervalTypeFormatted ?: ""
-                ),
-                style = UI.typo.nC.style(
-                    color = Orange,
-                    fontWeight = FontWeight.ExtraBold
-                )
-            )
-        }
-
-        Spacer(Modifier.width(24.dp))
+    val text = if (oneTime) {
+        stringResource(R.string.planned_for_uppercase) +
+            (startDate?.toLocalDate()?.formatDateOnlyWithYear()?.uppercaseLocal()
+                ?: stringResource(R.string.null_text))
+    } else {
+        val startDateFormatted = startDate?.toLocalDate()?.formatDateOnly()?.uppercaseLocal()
+        val intervalTypeFormatted = intervalType?.forDisplay(intervalN ?: 0)?.uppercaseLocal()
+        stringResource(R.string.starts_date, startDateFormatted ?: "") +
+            " · " +
+            stringResource(R.string.repeats_every, intervalN ?: 0, intervalTypeFormatted ?: "")
     }
+    NeoLabel(text = text, color = Neo.colors.signalInk)
 }
 
 @Preview

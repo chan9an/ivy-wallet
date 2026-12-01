@@ -132,7 +132,7 @@ private fun MonthButton(
             .clip(UI.shapes.rFull)
             .clickable(onClick = onClick)
             .thenIf(!selected) {
-                border(2.dp, medium, rFull)
+                border(1.dp, medium, rFull)
             }
             .thenIf(selected) {
                 background(

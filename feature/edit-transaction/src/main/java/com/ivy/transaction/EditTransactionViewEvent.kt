@@ -46,6 +46,7 @@ sealed interface EditTransactionViewEvent {
     data class OnAccountChanged(val newAccount: Account) : EditTransactionViewEvent
     data class OnToAccountChanged(val newAccount: Account) : EditTransactionViewEvent
     data class OnDueDateChanged(val newDueDate: LocalDateTime?) : EditTransactionViewEvent
+    data class OnDateTimeChanged(val newDateTime: LocalDateTime) : EditTransactionViewEvent
     data object OnChangeDate : EditTransactionViewEvent
     data object OnChangeTime : EditTransactionViewEvent
     data class OnSetTransactionType(val newTransactionType: TransactionType) :

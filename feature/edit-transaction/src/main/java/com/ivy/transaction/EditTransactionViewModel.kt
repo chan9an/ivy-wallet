@@ -326,6 +326,7 @@ class EditTransactionViewModel @Inject constructor(
 
             is EditTransactionViewEvent.OnDueDateChanged -> onDueDateChanged(event.newDueDate)
             EditTransactionViewEvent.OnPayPlannedPayment -> onPayPlannedPayment()
+            is EditTransactionViewEvent.OnDateTimeChanged -> handleDateTimeChanged(event.newDateTime)
             is EditTransactionViewEvent.OnChangeDate -> handleChangeDate()
             is EditTransactionViewEvent.OnChangeTime -> handleChangeTime()
             is EditTransactionViewEvent.OnSetTransactionType ->
@@ -537,6 +538,15 @@ class EditTransactionViewModel @Inject constructor(
         dueDate = newDueDateUtc
 
         saveIfEditMode()
+    }
+
+    /** Date and time set together (thumbwheel sheet); the picker based events below stay for other callers. */
+    private fun handleDateTimeChanged(newDateTime: LocalDateTime) {
+        loadedTransaction = loadedTransaction().copy(
+            date = newDateTime.toLocalDate(),
+            time = newDateTime.toLocalTime(),
+        )
+        updateDateTime(newDateTime)
     }
 
     private fun handleChangeDate() {

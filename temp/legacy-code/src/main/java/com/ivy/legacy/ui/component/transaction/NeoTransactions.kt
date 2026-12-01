@@ -166,11 +166,12 @@ private fun Transaction.toRowUi(baseData: AppBaseData): NeoTransactionRowUi {
     val transferTitle = stringResource(R.string.neo_transfer_title)
     val title = title?.takeIf { it.isNotBlank() }
         ?: if (type == TransactionType.TRANSFER) transferTitle else category ?: account?.name.orEmpty()
+    // The account is its own pill on the row (see accountLabel), so the subtitle only has the rest.
     val subtitle = if (type == TransactionType.TRANSFER) {
         val to = baseData.accounts.firstOrNull { it.id == toAccountId }?.name.orEmpty()
-        "${account?.name.orEmpty()} → $to"
+        "→ $to"
     } else {
-        listOfNotNull(category?.takeIf { it != title }, account?.name).joinToString(" · ")
+        category?.takeIf { it != title }.orEmpty()
     }
     val dueLabel = due?.let { stringResource(R.string.neo_due_on, it.format(ShortDate)) }
     return NeoTransactionRowUi(
@@ -179,6 +180,7 @@ private fun Transaction.toRowUi(baseData: AppBaseData): NeoTransactionRowUi {
         subtitle = dueLabel?.let { "$it · $subtitle" } ?: subtitle,
         amount = amount.abs(),
         currencyPrefix = NeoMath.currencySymbol(currency),
+        accountLabel = account?.name?.takeIf { it.isNotBlank() },
         flow = when (type) {
             TransactionType.INCOME -> MoneyFlow.IN
             TransactionType.EXPENSE -> MoneyFlow.OUT

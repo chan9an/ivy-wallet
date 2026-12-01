@@ -3,33 +3,34 @@ package com.ivy.accounts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraintsScope
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.ivy.base.legacy.Theme
 import com.ivy.data.model.Account
 import com.ivy.data.model.AccountId
@@ -41,26 +42,32 @@ import com.ivy.design.l0_system.UI
 import com.ivy.design.l0_system.style
 import com.ivy.legacy.IvyWalletPreview
 import com.ivy.legacy.data.model.AccountData
-import com.ivy.legacy.utils.clickableNoIndication
 import com.ivy.legacy.utils.horizontalSwipeListener
-import com.ivy.legacy.utils.rememberInteractionSource
 import com.ivy.legacy.utils.rememberSwipeListenerState
 import com.ivy.navigation.TransactionsScreen
 import com.ivy.navigation.navigation
 import com.ivy.navigation.screenScopedViewModel
 import com.ivy.ui.R
+import com.ivy.ui.haptics.HapticKind
+import com.ivy.ui.haptics.hapticOnClick
+import com.ivy.ui.neo.Neo
+import com.ivy.ui.neo.NeoShapes
+import com.ivy.ui.neo.NeoSpace
+import com.ivy.ui.neo.NeoStroke
+import com.ivy.ui.neo.components.NeoCard
+import com.ivy.ui.neo.components.NeoIconButton
+import com.ivy.ui.neo.components.NeoLabel
+import com.ivy.ui.neo.components.NeoMath
+import com.ivy.ui.neo.components.NeoTopBar
+import com.ivy.ui.neo.components.StepAmount
+import com.ivy.ui.neo.components.TypeBadge
 import com.ivy.ui.rememberScrollPositionListState
 import com.ivy.wallet.ui.theme.Green
 import com.ivy.wallet.ui.theme.GreenLight
-import com.ivy.wallet.ui.theme.components.BalanceRow
-import com.ivy.wallet.ui.theme.components.BalanceRowMini
-import com.ivy.wallet.ui.theme.components.ItemIconSDefaultIcon
-import com.ivy.wallet.ui.theme.components.ReorderButton
 import com.ivy.wallet.ui.theme.components.ReorderModalSingleType
-import com.ivy.wallet.ui.theme.dynamicContrast
-import com.ivy.wallet.ui.theme.findContrastTextColor
 import com.ivy.wallet.ui.theme.toComposeColor
 import kotlinx.collections.immutable.persistentListOf
+import java.math.BigDecimal
 import java.util.UUID
 
 @Composable
@@ -74,6 +81,10 @@ fun BoxWithConstraintsScope.AccountsTab() {
     )
 }
 
+/**
+ * Neo-Hardware accounts overview: every account (bank, cash, credit card) as a hairline card with its live
+ * balance, currency and this month's money in and out. Tapping a card opens that account's transactions.
+ */
 @Composable
 private fun BoxWithConstraintsScope.UI(
     state: AccountsState,
@@ -90,91 +101,70 @@ private fun BoxWithConstraintsScope.UI(
                 ?: 0
         )
     }
-    LazyColumn(
+    val prefix = NeoMath.currencySymbol(state.baseCurrency)
+    Box(
         modifier = Modifier
             .fillMaxSize()
-            .statusBarsPadding()
-            .navigationBarsPadding()
-            .horizontalSwipeListener(
-                sensitivity = 200,
-                state = rememberSwipeListenerState(),
-                onSwipeLeft = {
-                    ivyContext.selectMainTab(com.ivy.legacy.data.model.MainTab.HOME)
-                },
-                onSwipeRight = {
-                    ivyContext.selectMainTab(com.ivy.legacy.data.model.MainTab.HOME)
-                }
-            ),
-        state = listState
+            .background(Neo.colors.canvas)
     ) {
-        item {
-            Spacer(Modifier.height(32.dp))
-
-            Row(
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Spacer(Modifier.width(24.dp))
-
-                Column {
-                    Text(
-                        text = stringResource(R.string.accounts),
-                        style = UI.typo.b1.style(
-                            color = UI.colors.pureInverse,
-                            fontWeight = FontWeight.ExtraBold
-                        )
+        LazyColumn(
+            modifier = Modifier
+                .fillMaxSize()
+                .statusBarsPadding()
+                .navigationBarsPadding()
+                .horizontalSwipeListener(
+                    sensitivity = 200,
+                    state = rememberSwipeListenerState(),
+                    onSwipeLeft = {
+                        ivyContext.selectMainTab(com.ivy.legacy.data.model.MainTab.HOME)
+                    },
+                    onSwipeRight = {
+                        ivyContext.selectMainTab(com.ivy.legacy.data.model.MainTab.HOME)
+                    }
+                ),
+            state = listState,
+            contentPadding = PaddingValues(bottom = ListBottomClearance),
+            verticalArrangement = Arrangement.spacedBy(NeoSpace.X3),
+        ) {
+            item {
+                NeoTopBar(
+                    title = stringResource(R.string.accounts),
+                    modifier = Modifier.padding(horizontal = NeoSpace.Screen),
+                ) {
+                    NeoIconButton(
+                        contentDescription = stringResource(R.string.reorder),
+                        icon = R.drawable.ic_reorder,
+                        onClick = { onEvent(AccountsEvent.OnReorderModalVisible(reorderVisible = true)) },
+                        modifier = Modifier.testTag("reorder_button"),
                     )
                 }
-
-                Spacer(Modifier.weight(1f))
-
-                ReorderButton {
-                    onEvent(
-                        AccountsEvent.OnReorderModalVisible(reorderVisible = true)
-                    )
-                }
-
-                Spacer(Modifier.width(24.dp))
             }
             if (!state.hideTotalBalance) {
-                Column {
-                    Spacer(Modifier.height(16.dp))
-                    IncomeExpensesRow(
-                        currency = state.baseCurrency,
-                        incomeLabel = stringResource(id = R.string.total_balance),
-                        income = state.totalBalanceWithoutExcluded.toDoubleOrNull() ?: 0.00,
-                        expensesLabel = stringResource(id = R.string.total_balance_excluded),
-                        expenses = state.totalBalanceWithExcluded.toDoubleOrNull() ?: 0.00
+                item {
+                    TotalsRow(
+                        state = state,
+                        prefix = prefix,
+                        modifier = Modifier.padding(horizontal = NeoSpace.Screen),
                     )
                 }
-                Spacer(Modifier.height(16.dp))
             }
-        }
-        items(state.accountsData) {
-            Spacer(Modifier.height(16.dp))
-            AccountCard(
-                baseCurrency = state.baseCurrency,
-                accountData = it,
-                compactModeEnabled = state.compactAccountsModeEnabled,
-                onBalanceClick = {
+            items(state.accountsData, key = { it.account.id.value }) { accountData ->
+                val open = {
                     nav.navigateTo(
                         TransactionsScreen(
-                            accountId = it.account.id.value,
+                            accountId = accountData.account.id.value,
                             categoryId = null
                         )
                     )
                 }
-            ) {
-                nav.navigateTo(
-                    TransactionsScreen(
-                        accountId = it.account.id.value,
-                        categoryId = null
-                    )
+                AccountCard(
+                    baseCurrency = state.baseCurrency,
+                    accountData = accountData,
+                    compactModeEnabled = state.compactAccountsModeEnabled,
+                    onClick = open,
+                    modifier = Modifier.padding(horizontal = NeoSpace.Screen),
                 )
             }
-        }
-
-        item {
-            Spacer(Modifier.height(150.dp)) // scroll hack
         }
     }
 
@@ -202,138 +192,132 @@ private fun BoxWithConstraintsScope.UI(
     }
 }
 
+/** Total balance, and the total including accounts excluded from the balance. */
+@Composable
+private fun TotalsRow(
+    state: AccountsState,
+    prefix: String,
+    modifier: Modifier = Modifier,
+) {
+    Row(modifier = modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(NeoSpace.X2)) {
+        TotalCell(
+            label = stringResource(R.string.total_balance),
+            amount = state.totalBalanceWithoutExcluded.toBigDecimalOrNull() ?: BigDecimal.ZERO,
+            prefix = prefix,
+            modifier = Modifier.weight(1f),
+        )
+        TotalCell(
+            label = stringResource(R.string.total_balance_excluded),
+            amount = state.totalBalanceWithExcluded.toBigDecimalOrNull() ?: BigDecimal.ZERO,
+            prefix = prefix,
+            modifier = Modifier.weight(1f),
+        )
+    }
+}
+
+@Composable
+private fun TotalCell(
+    label: String,
+    amount: BigDecimal,
+    prefix: String,
+    modifier: Modifier = Modifier,
+) {
+    Column(
+        modifier = modifier
+            .clip(NeoShapes.Row)
+            .background(Neo.colors.surface, NeoShapes.Row)
+            .border(NeoStroke.Hairline, Neo.colors.hairline, NeoShapes.Row)
+            .padding(NeoSpace.X3),
+        verticalArrangement = Arrangement.spacedBy(NeoSpace.X1),
+    ) {
+        NeoLabel(label)
+        StepAmount(amount = amount, prefix = prefix, size = Neo.type.section.fontSize)
+    }
+}
+
 @Composable
 private fun AccountCard(
     baseCurrency: String,
     accountData: AccountData,
     compactModeEnabled: Boolean,
-    onBalanceClick: () -> Unit,
-    onClick: () -> Unit
-) {
-    Column(
-        modifier = Modifier
-            .padding(horizontal = 16.dp)
-            .fillMaxWidth()
-            .clip(UI.shapes.r4)
-            .border(2.dp, UI.colors.medium, UI.shapes.r4)
-            .clickable(
-                onClick = onClick
-            )
-    ) {
-        val account = accountData.account
-        val contrastColor = findContrastTextColor(account.color.value.toComposeColor())
-        val currency = account.asset.code
-
-        AccountHeader(
-            accountData = accountData,
-            currency = currency,
-            baseCurrency = baseCurrency,
-            contrastColor = contrastColor,
-            onBalanceClick = onBalanceClick
-        )
-
-        if (!compactModeEnabled) {
-            Spacer(Modifier.height(12.dp))
-
-            IncomeExpensesRow(
-                currency = currency,
-                incomeLabel = stringResource(R.string.month_income),
-                income = accountData.monthlyIncome,
-                expensesLabel = stringResource(R.string.month_expenses),
-                expenses = accountData.monthlyExpenses
-            )
-
-            Spacer(Modifier.height(12.dp))
-        }
-    }
-}
-
-@Composable
-private fun AccountHeader(
-    accountData: AccountData,
-    currency: String,
-    baseCurrency: String,
-    contrastColor: Color,
-    onBalanceClick: () -> Unit
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     val account = accountData.account
-
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .background(account.color.value.toComposeColor(), UI.shapes.r4Top)
+    val currency = account.asset.code
+    val prefix = NeoMath.currencySymbol(currency)
+    NeoCard(
+        modifier = modifier
+            .clip(NeoShapes.Card)
+            .clickable(role = Role.Button, onClick = hapticOnClick(HapticKind.CLICK, onClick)),
+        contentPadding = NeoSpace.X4,
     ) {
-        Spacer(Modifier.height(16.dp))
-
         Row(
-            verticalAlignment = Alignment.CenterVertically
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(NeoSpace.X2),
         ) {
-            Spacer(Modifier.width(20.dp))
-
-            ItemIconSDefaultIcon(
-                iconName = account.icon?.id,
-                defaultIcon = R.drawable.ic_custom_account_s,
-                tint = contrastColor
+            // the account's own color is user data: it only marks the account, it never tints the card
+            Box(
+                modifier = Modifier
+                    .size(AccountDot)
+                    .background(account.color.value.toComposeColor(), CircleShape)
             )
-
-            Spacer(Modifier.width(8.dp))
-
             Text(
                 text = account.name.value,
-                style = UI.typo.b1.style(
-                    color = contrastColor,
-                    fontWeight = FontWeight.ExtraBold
-                )
+                style = Neo.type.section.copy(color = Neo.colors.text),
+                maxLines = 1,
+                modifier = Modifier.weight(1f),
             )
-
             if (!account.includeInBalance) {
-                Spacer(Modifier.width(8.dp))
+                TypeBadge(text = stringResource(R.string.excluded))
+            }
+            TypeBadge(text = currency)
+        }
 
-                Text(
-                    text = stringResource(R.string.excluded),
-                    style = UI.typo.c.style(
-                        color = account.color.value.toComposeColor().dynamicContrast()
-                    )
+        StepAmount(amount = accountData.balance.toBigDecimal(), prefix = prefix, size = Neo.type.title.fontSize)
+
+        val baseBalance = accountData.balanceBaseCurrency
+        if (currency != baseCurrency && baseBalance != null) {
+            Row(
+                modifier = Modifier.testTag("baseCurrencyEquivalent"),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(NeoSpace.X2),
+            ) {
+                StepAmount(
+                    amount = baseBalance.toBigDecimal(),
+                    prefix = NeoMath.currencySymbol(baseCurrency),
+                    size = Neo.type.caption.fontSize,
+                    color = Neo.colors.muted,
                 )
+                NeoLabel(baseCurrency)
             }
         }
 
-        Spacer(Modifier.height(4.dp))
-
-        BalanceRow(
-            modifier = Modifier
-                .align(Alignment.CenterHorizontally)
-                .clickableNoIndication(rememberInteractionSource()) {
-                    onBalanceClick()
-                },
-            textColor = contrastColor,
-            currency = currency,
-            balance = accountData.balance,
-
-            balanceFontSize = 30.sp,
-            currencyFontSize = 30.sp,
-
-            currencyUpfront = false
-        )
-
-        if (currency != baseCurrency && accountData.balanceBaseCurrency != null) {
-            BalanceRowMini(
-                modifier = Modifier
-                    .align(Alignment.CenterHorizontally)
-                    .clickableNoIndication(rememberInteractionSource()) {
-                        onBalanceClick()
-                    }
-                    .testTag("baseCurrencyEquivalent"),
-                textColor = account.color.value.toComposeColor().dynamicContrast(),
-                currency = baseCurrency,
-                balance = accountData.balanceBaseCurrency!!,
-                currencyUpfront = false
-            )
+        if (!compactModeEnabled) {
+            Row(horizontalArrangement = Arrangement.spacedBy(NeoSpace.X4)) {
+                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(NeoSpace.X1)) {
+                    NeoLabel(stringResource(R.string.month_income))
+                    StepAmount(
+                        amount = accountData.monthlyIncome.toBigDecimal(),
+                        prefix = prefix,
+                        color = Neo.colors.inflow,
+                    )
+                }
+                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(NeoSpace.X1)) {
+                    NeoLabel(stringResource(R.string.month_expenses))
+                    StepAmount(
+                        amount = accountData.monthlyExpenses.toBigDecimal(),
+                        prefix = prefix,
+                        color = Neo.colors.outflow,
+                    )
+                }
+            }
         }
-
-        Spacer(Modifier.height(16.dp))
     }
 }
+
+private val ListBottomClearance = 150.dp
+private val AccountDot = 10.dp
 
 @Preview
 @Composable

@@ -149,7 +149,7 @@ private fun SearchInput(
             .fillMaxWidth()
             .padding(horizontal = 16.dp)
             .clip(UI.shapes.rFull)
-            .border(2.dp, UI.colors.mediumInverse, UI.shapes.rFull)
+            .border(1.dp, UI.colors.mediumInverse, UI.shapes.rFull)
             .clickable {
                 inputFocus.requestFocus()
             },

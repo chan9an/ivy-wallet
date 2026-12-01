@@ -22,7 +22,10 @@ data class ReportScreenState(
     val upcomingTransactions: ImmutableList<com.ivy.base.legacy.Transaction> = persistentListOf(),
     val overdueTransactions: ImmutableList<com.ivy.base.legacy.Transaction> = persistentListOf(),
     val categories: ImmutableList<Category> = persistentListOf(),
+    /** The accounts of the current filter (what the numbers are built from). */
     val accounts: ImmutableList<Account> = persistentListOf(),
+    /** Every account, whatever the filter says: for the filter overlay and the account chips. */
+    val allAccounts: ImmutableList<Account> = persistentListOf(),
     val upcomingExpanded: Boolean = false,
     val overdueExpanded: Boolean = false,
     val filter: ReportFilter? = null,

@@ -360,7 +360,7 @@ private fun IntervalFromToDate(
             .padding(horizontal = 24.dp)
             .fillMaxWidth()
             .clip(UI.shapes.rFull)
-            .border(2.dp, UI.colors.medium, UI.shapes.rFull)
+            .border(1.dp, UI.colors.medium, UI.shapes.rFull)
             .clickable {
                 ivyContext.datePicker(
                     minDate = if (border == IntervalBorder.TO) {

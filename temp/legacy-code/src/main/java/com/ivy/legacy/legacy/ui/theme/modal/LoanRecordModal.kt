@@ -481,7 +481,7 @@ private fun LoanRecordType(
         modifier = modifier
             .clip(UI.shapes.rFull)
             .thenIf(!selected) {
-                border(2.dp, medium, rFull)
+                border(1.dp, medium, rFull)
             }
             .thenIf(selected) {
                 background(selectedColor, rFull)
@@ -590,7 +590,7 @@ private fun Account(
         modifier = Modifier
             .clip(UI.shapes.rFull)
             .thenIf(!selected) {
-                border(2.dp, medium, rFull)
+                border(1.dp, medium, rFull)
             }
             .thenIf(selected) {
                 background(accountColor, rFull)
@@ -632,7 +632,7 @@ private fun AddAccount(
     Row(
         modifier = Modifier
             .clip(UI.shapes.rFull)
-            .border(2.dp, UI.colors.medium, UI.shapes.rFull)
+            .border(1.dp, UI.colors.medium, UI.shapes.rFull)
             .clickable(onClick = onClick),
         verticalAlignment = Alignment.CenterVertically
     ) {

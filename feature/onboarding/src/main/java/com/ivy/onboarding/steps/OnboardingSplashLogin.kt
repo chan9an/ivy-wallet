@@ -1,6 +1,5 @@
 package com.ivy.onboarding.steps
 
-import androidx.annotation.DrawableRes
 import androidx.compose.animation.core.animateDp
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.updateTransition
@@ -9,7 +8,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.BoxWithConstraintsScope
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -26,11 +24,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalUriHandler
@@ -38,32 +33,27 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import com.ivy.design.l0_system.UI
-import com.ivy.design.l0_system.style
 import com.ivy.legacy.Constants
 import com.ivy.legacy.IvyWalletCtx
 import com.ivy.legacy.IvyWalletPreview
 import com.ivy.legacy.ivyWalletCtx
 import com.ivy.legacy.utils.clickableNoIndication
-import com.ivy.legacy.utils.drawColoredShadow
 import com.ivy.legacy.utils.lerp
 import com.ivy.legacy.utils.openUrl
-import com.ivy.legacy.utils.springBounceSlow
-import com.ivy.design.utils.thenIf
 import com.ivy.legacy.utils.rememberInteractionSource
+import com.ivy.legacy.utils.springBounceSlow
 import com.ivy.legacy.utils.toDensityDp
 import com.ivy.legacy.utils.toDensityPx
 import com.ivy.onboarding.OnboardingState
 import com.ivy.ui.R
-import com.ivy.wallet.ui.theme.Gradient
-import com.ivy.wallet.ui.theme.Gray
-import com.ivy.wallet.ui.theme.Green
-import com.ivy.wallet.ui.theme.components.IvyIcon
+import com.ivy.ui.neo.Neo
+import com.ivy.ui.neo.NeoSpace
+import com.ivy.ui.neo.components.NeoButton
+import com.ivy.ui.neo.components.NeoLabel
 import kotlin.math.roundToInt
 
 @Composable
@@ -146,7 +136,7 @@ fun BoxWithConstraintsScope.OnboardingSplashLogin(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(UI.colors.pure)
+            .background(Neo.colors.canvas)
             .systemBarsPadding()
             .navigationBarsPadding()
     ) {
@@ -187,10 +177,7 @@ fun BoxWithConstraintsScope.OnboardingSplashLogin(
                 percentTransition = percentTransition
             ),
             text = "Ivy Wallet",
-            style = UI.typo.h2.style(
-                color = UI.colors.pureInverse,
-                fontWeight = FontWeight.ExtraBold
-            )
+            style = Neo.type.title.copy(color = Neo.colors.text)
         )
 
         Spacer(modifier = Modifier.height(16.dp))
@@ -201,10 +188,7 @@ fun BoxWithConstraintsScope.OnboardingSplashLogin(
                 percentTransition = percentTransition
             ),
             text = stringResource(R.string.your_personal_money_manager),
-            style = UI.typo.b2.style(
-                color = UI.colors.pureInverse,
-                fontWeight = FontWeight.SemiBold
-            )
+            style = Neo.type.body.copy(color = Neo.colors.muted)
         )
 
         val uriHandler = LocalUriHandler.current
@@ -223,10 +207,7 @@ fun BoxWithConstraintsScope.OnboardingSplashLogin(
                 .padding(vertical = 8.dp)
                 .padding(end = 8.dp),
             text = stringResource(R.string.opensource),
-            style = UI.typo.c.style(
-                color = Green,
-                fontWeight = FontWeight.Bold
-            )
+            style = Neo.type.label.copy(color = Neo.colors.inflow)
         )
 
         LoginSection(
@@ -272,15 +253,14 @@ private fun LoginSection(
 
             Spacer(Modifier.height(16.dp))
 
-            LoginButton(
-                icon = R.drawable.ic_local_account,
+            NeoButton(
                 text = stringResource(R.string.offline_account),
-                textColor = UI.colors.pureInverse,
-                backgroundGradient = Gradient.solid(UI.colors.medium),
-                hasShadow = false
-            ) {
-                onSkip()
-            }
+                onClick = onSkip,
+                icon = R.drawable.ic_local_account,
+                modifier = Modifier
+                    .padding(horizontal = NeoSpace.Screen)
+                    .fillMaxWidth(),
+            )
 
             Spacer(Modifier.weight(3f))
             Spacer(Modifier.height(16.dp))
@@ -294,24 +274,17 @@ private fun LoginSection(
 
 @Composable
 private fun LocalAccountExplanation() {
-    Text(
-        modifier = Modifier.padding(start = 32.dp),
+    NeoLabel(
         text = stringResource(R.string.enter_with_offline_account),
-        style = UI.typo.c.style(
-            color = Gray,
-            fontWeight = FontWeight.ExtraBold
-        )
+        modifier = Modifier.padding(start = NeoSpace.Screen),
     )
 
     Spacer(Modifier.height(4.dp))
 
     Text(
-        modifier = Modifier.padding(start = 32.dp, end = 32.dp),
+        modifier = Modifier.padding(horizontal = NeoSpace.Screen),
         text = stringResource(R.string.your_data_will_be_saved_only_locally),
-        style = UI.typo.c.style(
-            color = Gray,
-            fontWeight = FontWeight.Medium
-        )
+        style = Neo.type.caption.copy(color = Neo.colors.muted)
     )
 }
 
@@ -327,6 +300,7 @@ private fun PrivacyPolicyAndTC() {
     val privacyStart = text.indexOf(privacy)
     val privacyEnd = privacyStart + privacy.length
 
+    val linkColor = Neo.colors.inflow
     val annotatedString = buildAnnotatedString {
         append(text)
 
@@ -346,7 +320,7 @@ private fun PrivacyPolicyAndTC() {
 
         addStyle(
             style = SpanStyle(
-                color = Green,
+                color = linkColor,
                 textDecoration = TextDecoration.Underline
             ),
             start = tcStart,
@@ -355,7 +329,7 @@ private fun PrivacyPolicyAndTC() {
 
         addStyle(
             style = SpanStyle(
-                color = Green,
+                color = linkColor,
                 textDecoration = TextDecoration.Underline
             ),
             start = privacyStart,
@@ -369,11 +343,7 @@ private fun PrivacyPolicyAndTC() {
             .fillMaxWidth()
             .padding(horizontal = 32.dp),
         text = annotatedString,
-        style = UI.typo.c.style(
-            color = UI.colors.pureInverse,
-            fontWeight = FontWeight.Medium,
-            textAlign = TextAlign.Center
-        ),
+        style = Neo.type.caption.copy(color = Neo.colors.text, textAlign = TextAlign.Center),
         onClick = {
             annotatedString
                 .getStringAnnotations("URL", it, it)
@@ -384,50 +354,7 @@ private fun PrivacyPolicyAndTC() {
     )
 }
 
-@Composable
-private fun LoginButton(
-    @DrawableRes icon: Int,
-    text: String,
-    textColor: Color,
-    backgroundGradient: Gradient,
-    hasShadow: Boolean,
-    onClick: () -> Unit
-) {
-    Row(
-        modifier = Modifier
-            .padding(horizontal = 24.dp)
-            .fillMaxWidth()
-            .thenIf(hasShadow) {
-                drawColoredShadow(backgroundGradient.startColor)
-            }
-            .clip(UI.shapes.r4)
-            .background(backgroundGradient.asHorizontalBrush(), UI.shapes.r4)
-            .clickable {
-                onClick()
-            },
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Spacer(Modifier.width(20.dp))
 
-        IvyIcon(
-            icon = icon,
-            tint = textColor
-        )
-
-        Spacer(Modifier.width(16.dp))
-
-        Text(
-            modifier = Modifier.padding(vertical = 20.dp),
-            text = text,
-            style = UI.typo.b2.style(
-                color = textColor,
-                fontWeight = FontWeight.ExtraBold
-            )
-        )
-
-        Spacer(Modifier.width(20.dp))
-    }
-}
 
 @Preview
 @Composable

@@ -2,217 +2,108 @@ package com.ivy.design.api.systems
 
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.BaselineShift
-import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.sp
 import com.ivy.base.legacy.Theme
 import com.ivy.design.api.IvyDesign
-import com.ivy.design.l0_system.*
-import com.ivy.ui.R
+import com.ivy.design.l0_system.IvyColors
+import com.ivy.design.l0_system.IvyShapes
+import com.ivy.design.l0_system.IvyTypography
+import com.ivy.ui.neo.NeoColors
+import com.ivy.ui.neo.NeoDarkColors
+import com.ivy.ui.neo.NeoFonts
+import com.ivy.ui.neo.NeoLightColors
+import com.ivy.ui.neo.NeoRadius
 
+/**
+ * The legacy design system, re-skinned on the Neo-Hardware tokens: every screen that still reads
+ * `UI.colors`, `UI.typo` or `UI.shapes` gets the Neo palette, Geist type and Neo radii without being
+ * rewritten (shared components such as buttons and modals are adapted on top, see `IvyButton`).
+ */
 @Deprecated("Old design system. Use `:ivy-design` and Material3")
 abstract class IvyWalletDesign : IvyDesign {
-    companion object {
-        const val OPEN_SANS_BASELINE_SHIFT = 0.075f
-        const val RALEWAY_BASELINE_SHIFT = 0.2f
-    }
 
     @Deprecated("Old design system. Use `:ivy-design` and Material3")
     override fun typography(): IvyTypography {
-        val openSans = FontFamily(
-            Font(R.font.opensans_regular, FontWeight.Normal),
-            Font(R.font.opensans_regular, FontWeight.Medium),
-            Font(R.font.opensans_bold, FontWeight.Black),
-            Font(R.font.opensans_semibold, FontWeight.SemiBold),
-            Font(R.font.opensans_bold, FontWeight.Bold),
-            Font(R.font.opensans_extrabold, FontWeight.ExtraBold),
-        )
-
-        val raleWay = FontFamily(
-            Font(R.font.raleway_regular, FontWeight.Normal),
-            Font(R.font.raleway_medium, FontWeight.Medium),
-            Font(R.font.raleway_black, FontWeight.Black),
-            Font(R.font.raleway_light, FontWeight.Light),
-            Font(R.font.raleway_semibold, FontWeight.SemiBold),
-            Font(R.font.raleway_bold, FontWeight.Bold),
-            Font(R.font.raleway_extrabold, FontWeight.ExtraBold),
-        )
-
+        val geist = NeoFonts.Geist
         val h1 = 40.sp
         val h2 = 32.sp
         val b1 = 20.sp
         val b2 = 16.sp
         val c = 12.sp
 
-        return object : IvyTypography {
-            override val h1 = TextStyle(
-                fontFamily = raleWay,
-                fontWeight = FontWeight.Black,
-                fontSize = h1,
-                baselineShift = BaselineShift(RALEWAY_BASELINE_SHIFT),
-            )
-            override val h2 = TextStyle(
-                fontFamily = raleWay,
-                fontWeight = FontWeight.ExtraBold,
-                fontSize = h2,
-                baselineShift = BaselineShift(RALEWAY_BASELINE_SHIFT),
-            )
-            override val b1 = TextStyle(
-                fontFamily = raleWay,
-                fontWeight = FontWeight.Bold,
-                fontSize = b1,
-                baselineShift = BaselineShift(RALEWAY_BASELINE_SHIFT),
-            )
-            override val b2 = TextStyle(
-                fontFamily = raleWay,
-                fontWeight = FontWeight.Medium,
-                fontSize = b2,
-                baselineShift = BaselineShift(RALEWAY_BASELINE_SHIFT),
-            )
-            override val c = TextStyle(
-                fontFamily = raleWay,
-                fontWeight = FontWeight.ExtraBold,
-                fontSize = c,
-                baselineShift = BaselineShift(RALEWAY_BASELINE_SHIFT),
-            )
+        fun style(family: FontFamily, weight: FontWeight, size: TextUnit) =
+            TextStyle(fontFamily = family, fontWeight = weight, fontSize = size)
 
-            override val nH1 = TextStyle(
-                fontFamily = openSans,
-                fontWeight = FontWeight.Bold,
-                fontSize = h1,
-                baselineShift = BaselineShift(OPEN_SANS_BASELINE_SHIFT),
-            )
-            override val nH2 = TextStyle(
-                fontFamily = openSans,
-                fontWeight = FontWeight.Bold,
-                fontSize = h2,
-                baselineShift = BaselineShift(OPEN_SANS_BASELINE_SHIFT),
-            )
-            override val nB1 = TextStyle(
-                fontFamily = openSans,
-                fontWeight = FontWeight.Bold,
-                fontSize = b1,
-                baselineShift = BaselineShift(OPEN_SANS_BASELINE_SHIFT),
-            )
-            override val nB2 = TextStyle(
-                fontFamily = openSans,
-                fontWeight = FontWeight.Normal,
-                fontSize = b2,
-                baselineShift = BaselineShift(OPEN_SANS_BASELINE_SHIFT),
-            )
-            override val nC = TextStyle(
-                fontFamily = openSans,
-                fontWeight = FontWeight.Bold,
-                fontSize = c,
-                baselineShift = BaselineShift(OPEN_SANS_BASELINE_SHIFT),
-            )
+        return object : IvyTypography {
+            override val h1 = style(geist, FontWeight.Bold, h1)
+            override val h2 = style(geist, FontWeight.Bold, h2)
+            override val b1 = style(geist, FontWeight.SemiBold, b1)
+            override val b2 = style(geist, FontWeight.Medium, b2)
+            override val c = style(NeoFonts.GeistMono, FontWeight.Medium, c)
+
+            override val nH1 = style(geist, FontWeight.Bold, h1)
+            override val nH2 = style(geist, FontWeight.Bold, h2)
+            override val nB1 = style(geist, FontWeight.SemiBold, b1)
+            override val nB2 = style(geist, FontWeight.Normal, b2)
+            override val nC = style(geist, FontWeight.Medium, c)
         }
     }
 
     @Deprecated("Old design system. Use `:ivy-design` and Material3")
-    override fun colors(theme: Theme, isDarkModeEnabled: Boolean): IvyColors {
-        return when (theme) {
-            Theme.LIGHT -> object : IvyColors {
-                override val pure = White
-                override val pureInverse = Black
-                override val gray = Gray
-                override val medium = MediumWhite
-                override val mediumInverse = MediumBlack
-
-                override val primary = Purple
-                override val primary1 = IvyDark
-
-                override val green = Green
-                override val green1 = GreenLight
-
-                override val orange = Orange
-                override val orange1 = OrangeLight
-
-                override val red = Red
-                override val red1 = RedLight
-                override val red1Inverse = RedDark
-
-                override val isLight = true
-            }
-
-            Theme.DARK -> object : IvyColors {
-                override val pure = Black
-                override val pureInverse = White
-                override val gray = Gray
-                override val medium = MediumBlack
-                override val mediumInverse = MediumWhite
-
-                override val primary = Purple
-                override val primary1 = IvyLight
-
-                override val green = Green
-                override val green1 = GreenDark
-
-                override val orange = Orange
-                override val orange1 = OrangeDark
-
-                override val red = Red
-                override val red1 = RedDark
-                override val red1Inverse = RedLight
-
-                override val isLight = false
-            }
-
-            Theme.AMOLED_DARK -> object : IvyColors {
-                override val pure = TrueBlack
-                override val pureInverse = White
-                override val gray = Gray
-                override val medium = MediumBlack
-                override val mediumInverse = MediumWhite
-
-                override val primary = Purple
-                override val primary1 = IvyLight
-
-                override val green = Green
-                override val green1 = GreenDark
-
-                override val orange = Orange
-                override val orange1 = OrangeDark
-
-                override val red = Red
-                override val red1 = RedDark
-                override val red1Inverse = RedLight
-
-                override val isLight = false
-            }
-
-            Theme.AUTO -> if (isDarkModeEnabled) {
-                colors(Theme.DARK, true)
-            } else {
-                colors(
-                    Theme.LIGHT,
-                    false
-                )
-            }
-        }
+    override fun colors(theme: Theme, isDarkModeEnabled: Boolean): IvyColors = when (theme) {
+        Theme.LIGHT -> neoIvyColors(NeoLightColors, NeoDarkColors)
+        // Neo's dark palette already is true black-ish obsidian, so AMOLED shares it.
+        Theme.DARK, Theme.AMOLED_DARK -> neoIvyColors(NeoDarkColors, NeoLightColors)
+        Theme.AUTO -> colors(if (isDarkModeEnabled) Theme.DARK else Theme.LIGHT, isDarkModeEnabled)
     }
 
     @Deprecated("Old design system. Use `:ivy-design` and Material3")
     override fun shapes(): IvyShapes {
         return object : IvyShapes() {
-            override val r1 = RoundedCornerShape(32.dp)
-            override val r1Top = RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp)
-            override val r1Bot = RoundedCornerShape(bottomStart = 32.dp, bottomEnd = 32.dp)
+            override val r1 = RoundedCornerShape(NeoRadius.Hero)
+            override val r1Top = RoundedCornerShape(topStart = NeoRadius.Hero, topEnd = NeoRadius.Hero)
+            override val r1Bot = RoundedCornerShape(bottomStart = NeoRadius.Hero, bottomEnd = NeoRadius.Hero)
 
-            override val r2 = RoundedCornerShape(24.dp)
-            override val r2Top = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)
-            override val r2Bot = RoundedCornerShape(bottomStart = 24.dp, bottomEnd = 24.dp)
+            override val r2 = RoundedCornerShape(NeoRadius.Card)
+            override val r2Top = RoundedCornerShape(topStart = NeoRadius.Card, topEnd = NeoRadius.Card)
+            override val r2Bot = RoundedCornerShape(bottomStart = NeoRadius.Card, bottomEnd = NeoRadius.Card)
 
-            override val r3 = RoundedCornerShape(20.dp)
-            override val r3Top = RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp)
-            override val r3Bot = RoundedCornerShape(bottomStart = 20.dp, bottomEnd = 20.dp)
+            override val r3 = RoundedCornerShape(NeoRadius.Row)
+            override val r3Top = RoundedCornerShape(topStart = NeoRadius.Row, topEnd = NeoRadius.Row)
+            override val r3Bot = RoundedCornerShape(bottomStart = NeoRadius.Row, bottomEnd = NeoRadius.Row)
 
-            override val r4 = RoundedCornerShape(16.dp)
-            override val r4Top = RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp)
-            override val r4Bot = RoundedCornerShape(bottomStart = 16.dp, bottomEnd = 16.dp)
+            override val r4 = RoundedCornerShape(NeoRadius.Row)
+            override val r4Top = RoundedCornerShape(topStart = NeoRadius.Row, topEnd = NeoRadius.Row)
+            override val r4Bot = RoundedCornerShape(bottomStart = NeoRadius.Row, bottomEnd = NeoRadius.Row)
         }
     }
 }
+
+/** [c] is the active palette, [inverse] the opposite one (for the few `...Inverse` colors). */
+private fun neoIvyColors(c: NeoColors, inverse: NeoColors): IvyColors = object : IvyColors {
+    override val pure = c.canvas
+    override val pureInverse = c.text
+    override val gray = c.muted
+    override val medium = c.surface
+    override val mediumInverse = inverse.surface
+
+    override val primary = c.signal
+    override val primary1 = c.signalWash
+
+    override val green = c.inflow
+    override val green1 = c.inflow.copy(alpha = TINT_ALPHA)
+
+    override val orange = c.signalInk
+    override val orange1 = c.signalWash
+
+    override val red = c.outflow
+    override val red1 = c.outflow.copy(alpha = TINT_ALPHA)
+    override val red1Inverse = c.outflow
+
+    override val isLight = !c.isDark
+}
+
+private const val TINT_ALPHA = 0.2f

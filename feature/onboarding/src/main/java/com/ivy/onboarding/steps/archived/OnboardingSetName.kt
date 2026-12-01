@@ -139,8 +139,6 @@ fun OnboardingSetName(
                 .padding(horizontal = 24.dp)
                 .fillMaxWidth(),
             text = stringResource(R.string.enter),
-            textColor = White,
-            backgroundGradient = GradientIvy,
             hasNext = true,
             enabled = nameTextField.text.trim().isNotNullOrBlank()
         ) {

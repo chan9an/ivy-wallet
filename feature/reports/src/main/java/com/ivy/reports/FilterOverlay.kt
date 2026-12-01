@@ -5,6 +5,7 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraintsScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -16,7 +17,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -30,11 +30,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
@@ -49,9 +47,6 @@ import com.ivy.data.model.primitive.NotBlankTrimmedString
 import com.ivy.design.api.LocalTimeConverter
 import com.ivy.design.api.LocalTimeFormatter
 import com.ivy.design.api.LocalTimeProvider
-import com.ivy.design.l0_system.UI
-import com.ivy.design.l0_system.style
-import com.ivy.domain.legacy.ui.theme.components.ListItem
 import com.ivy.legacy.IvyWalletPreview
 import com.ivy.legacy.datamodel.Account
 import com.ivy.legacy.ivyWalletCtx
@@ -60,29 +55,35 @@ import com.ivy.legacy.ui.component.tags.ShowTagModal
 import com.ivy.legacy.utils.capitalizeLocal
 import com.ivy.legacy.utils.springBounce
 import com.ivy.ui.R
+import com.ivy.ui.neo.Neo
+import com.ivy.ui.neo.NeoSpace
+import com.ivy.ui.neo.NeoStroke
+import com.ivy.ui.neo.components.KeycapItem
+import com.ivy.ui.neo.components.KeycapMultiGrid
+import com.ivy.ui.neo.components.NeoButton
+import com.ivy.ui.neo.components.NeoChipButton
+import com.ivy.ui.neo.components.NeoLabel
+import com.ivy.ui.neo.components.NeoMath
+import com.ivy.ui.neo.components.RockerSwitch
+import com.ivy.ui.neo.components.StepAmount
+import com.ivy.ui.neo.neoHeading
 import com.ivy.wallet.ui.theme.GradientGreen
 import com.ivy.wallet.ui.theme.Green
 import com.ivy.wallet.ui.theme.GreenDark
 import com.ivy.wallet.ui.theme.GreenLight
 import com.ivy.wallet.ui.theme.IvyDark
 import com.ivy.wallet.ui.theme.Purple1Dark
-import com.ivy.wallet.ui.theme.Red
 import com.ivy.wallet.ui.theme.Red3Light
 import com.ivy.wallet.ui.theme.components.CloseButton
 import com.ivy.wallet.ui.theme.components.GradientCutBottom
 import com.ivy.wallet.ui.theme.components.IvyButton
-import com.ivy.wallet.ui.theme.components.IvyCheckboxWithText
-import com.ivy.wallet.ui.theme.components.IvyDividerLine
-import com.ivy.wallet.ui.theme.components.IvyOutlinedButton
-import com.ivy.wallet.ui.theme.components.IvyOutlinedButtonFillMaxWidth
 import com.ivy.wallet.ui.theme.components.WrapContentRow
+import com.ivy.wallet.ui.theme.components.getCustomIconIdS
 import com.ivy.wallet.ui.theme.modal.AddKeywordModal
 import com.ivy.wallet.ui.theme.modal.AddModalBackHandling
 import com.ivy.wallet.ui.theme.modal.ChoosePeriodModal
 import com.ivy.wallet.ui.theme.modal.ChoosePeriodModalData
 import com.ivy.wallet.ui.theme.modal.edit.AmountModal
-import com.ivy.wallet.ui.theme.toComposeColor
-import com.ivy.wallet.ui.theme.wallet.AmountCurrencyB1Row
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
@@ -162,7 +163,7 @@ fun BoxWithConstraintsScope.FilterOverlay(
                         )
                     }
                 }
-                .background(UI.colors.pure)
+                .background(Neo.colors.canvas)
                 .systemBarsPadding()
                 .verticalScroll(rememberScrollState()),
         ) {
@@ -183,32 +184,23 @@ fun BoxWithConstraintsScope.FilterOverlay(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    modifier = Modifier.padding(
-                        start = 32.dp
-                    ),
-                    text = stringResource(R.string.filter),
-                    style = UI.typo.h2.style(
-                        fontWeight = FontWeight.ExtraBold
-                    )
+                    modifier = Modifier.padding(start = NeoSpace.Screen),
+                    text = neoHeading(stringResource(R.string.filter)),
+                    style = Neo.type.title.copy(color = Neo.colors.text),
                 )
 
                 Spacer(Modifier.weight(1f))
 
-                Text(
-                    modifier = Modifier
-                        .clickable {
-                            localFilter = null
-                            onSetFilter(null)
-                        }
-                        .padding(all = 4.dp), // expand click area
+                NeoChipButton(
                     text = stringResource(R.string.clean_filter),
-                    style = UI.typo.b2.style(
-                        fontWeight = FontWeight.Bold,
-                        color = Color.Gray
-                    )
+                    color = Neo.colors.muted,
+                    onClick = {
+                        localFilter = null
+                        onSetFilter(null)
+                    },
                 )
 
-                Spacer(Modifier.width(24.dp))
+                Spacer(Modifier.width(NeoSpace.Screen))
             }
 
             Spacer(Modifier.height(24.dp))
@@ -487,12 +479,9 @@ fun ColumnScope.TagsFilter(
 
     Spacer(Modifier.height(12.dp))
 
-    Text(
-        modifier = Modifier.padding(start = 32.dp),
+    NeoLabel(
         text = stringResource(R.string.includes_uppercase),
-        style = UI.typo.b2.style(
-            fontWeight = FontWeight.ExtraBold
-        )
+        modifier = Modifier.padding(start = NeoSpace.Screen),
     )
 
     TagFilter(
@@ -502,12 +491,9 @@ fun ColumnScope.TagsFilter(
 
     Spacer(Modifier.height(20.dp))
 
-    Text(
-        modifier = Modifier.padding(start = 32.dp),
+    NeoLabel(
         text = stringResource(R.string.excludes_uppercase),
-        style = UI.typo.b2.style(
-            fontWeight = FontWeight.ExtraBold
-        )
+        modifier = Modifier.padding(start = NeoSpace.Screen),
     )
 
     TagFilter(
@@ -547,8 +533,7 @@ private fun TypeFilter(
 ) {
     FilterTitleText(
         text = stringResource(R.string.by_type),
-        active = filter != null && filter.trnTypes.isNotEmpty(),
-        inactiveColor = Red
+        active = filter != null && filter.trnTypes.isNotEmpty()
     )
 
     Spacer(Modifier.height(12.dp))
@@ -595,30 +580,34 @@ private fun TypeFilterCheckbox(
     nonFilter: (ReportFilter?) -> ReportFilter,
     onSetFilter: (ReportFilter) -> Unit
 ) {
-    IvyCheckboxWithText(
-        modifier = modifier,
-        text = when (trnType) {
-            TransactionType.INCOME -> stringResource(R.string.incomes)
-            TransactionType.EXPENSE -> stringResource(R.string.expenses)
-            TransactionType.TRANSFER -> stringResource(R.string.account_transfers)
-        },
-        checked = filter != null && filter.trnTypes.contains(trnType),
-    ) { checked ->
-        if (checked) {
-            // remove trn type
-            onSetFilter(
-                nonFilter(filter).copy(
-                    trnTypes = nonFilter(filter).trnTypes.plus(trnType)
+    val checked = filter != null && filter.trnTypes.contains(trnType)
+    // one rocker per type: knob over = included in the report
+    Row(
+        modifier = modifier.padding(end = NeoSpace.Screen),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(NeoSpace.X2),
+    ) {
+        RockerSwitch(
+            checked = checked,
+            onCheckedChange = { include ->
+                val base = nonFilter(filter)
+                onSetFilter(
+                    if (include) {
+                        base.copy(trnTypes = base.trnTypes.plus(trnType))
+                    } else {
+                        base.copy(trnTypes = base.trnTypes.filter { it != trnType })
+                    }
                 )
-            )
-        } else {
-            // add trn type
-            onSetFilter(
-                nonFilter(filter).copy(
-                    trnTypes = nonFilter(filter).trnTypes.filter { it != trnType }
-                )
-            )
-        }
+            },
+        )
+        Text(
+            text = when (trnType) {
+                TransactionType.INCOME -> stringResource(R.string.incomes)
+                TransactionType.EXPENSE -> stringResource(R.string.expenses)
+                TransactionType.TRANSFER -> stringResource(R.string.account_transfers)
+            },
+            style = Neo.type.bodyMedium.copy(color = Neo.colors.text),
+        )
     }
 }
 
@@ -631,16 +620,11 @@ private fun PeriodFilter(
     FilterTitleText(
         text = stringResource(R.string.time_period),
         active = filter?.period != null,
-        inactiveColor = Red
     )
 
     Spacer(Modifier.height(16.dp))
 
-    IvyOutlinedButtonFillMaxWidth(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 24.dp),
-        iconStart = R.drawable.ic_calendar,
+    NeoButton(
         text = filter?.period?.toDisplayLong(
             startDateOfMonth = ivyWalletCtx().startDayOfMonth,
             timeProvider = LocalTimeProvider.current,
@@ -649,10 +633,13 @@ private fun PeriodFilter(
         )
             ?.capitalizeLocal()
             ?: stringResource(R.string.select_time_range),
-        padding = 12.dp,
-    ) {
-        onShowPeriodChooserModal()
-    }
+        primary = false,
+        icon = R.drawable.ic_calendar,
+        onClick = onShowPeriodChooserModal,
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = NeoSpace.Screen),
+    )
 }
 
 @SuppressLint("ComposeContentEmitterReturningValues", "ComposeMultipleContentEmitters")
@@ -685,43 +672,30 @@ private fun AccountsFilter(
 
     Spacer(Modifier.height(16.dp))
 
-    LazyRow {
-        item {
-            Spacer(Modifier.width(24.dp))
-        }
-
-        items(items = allAccounts) { account ->
-            ListItem(
-                icon = account.icon,
-                defaultIcon = R.drawable.ic_custom_account_s,
-                text = account.name,
-                selectedColor = account.color.toComposeColor().takeIf {
-                    filter?.accounts?.contains(account) == true
-                }
-            ) { selected ->
-                if (selected) {
-                    // remove account
-                    onSetFilter(
-                        nonNullFilter(filter).copy(
-                            accounts = nonNullFilter(filter).accounts.filter { it != account }
-                        )
-                    )
+    val selected = filter?.accounts.orEmpty().map { it.id.toString() }.toSet()
+    KeycapMultiGrid(
+        items = allAccounts.map { account ->
+            KeycapItem(
+                id = account.id.toString(),
+                label = account.name,
+                icon = getCustomIconIdS(account.icon, R.drawable.ic_custom_account_s),
+            )
+        }.toImmutableList(),
+        selectedIds = selected,
+        onToggle = { id ->
+            val account = allAccounts.first { it.id.toString() == id }
+            val base = nonNullFilter(filter)
+            onSetFilter(
+                if (id in selected) {
+                    base.copy(accounts = base.accounts.filter { it != account })
                 } else {
-                    // add account
-                    onSetFilter(
-                        nonNullFilter(filter).copy(
-                            accounts = nonNullFilter(filter).accounts
-                                .plus(account).sortedBy { it.orderNum }
-                        )
-                    )
+                    base.copy(accounts = base.accounts.plus(account).sortedBy { it.orderNum })
                 }
-            }
-        }
-
-        item {
-            Spacer(Modifier.width(24.dp))
-        }
-    }
+            )
+        },
+        columns = FilterKeycapColumns,
+        modifier = Modifier.padding(horizontal = NeoSpace.Screen),
+    )
 }
 
 @SuppressLint("ComposeContentEmitterReturningValues", "ComposeMultipleContentEmitters")
@@ -757,44 +731,34 @@ private fun CategoriesFilter(
 
     Spacer(Modifier.height(16.dp))
 
-    LazyRow {
-        item {
-            Spacer(Modifier.width(24.dp))
-        }
-
-        items(items = allCategories) { category ->
-            ListItem(
-                icon = category.icon?.id,
-                defaultIcon = R.drawable.ic_custom_category_s,
-                text = category.name.value,
-                selectedColor = category.color.value.toComposeColor().takeIf {
-                    filter?.categories?.contains(category) == true
-                }
-            ) { selected ->
-                if (selected) {
-                    // remove category
-                    onSetFilter(
-                        myNonNullFilter.copy(
-                            categories = myNonNullFilter.categories.filter { it != category }
-                        )
-                    )
+    val selected = filter?.categories.orEmpty().map { it.id.value.toString() }.toSet()
+    KeycapMultiGrid(
+        items = allCategories.map { category ->
+            KeycapItem(
+                id = category.id.value.toString(),
+                label = category.name.value,
+                icon = getCustomIconIdS(category.icon?.id, R.drawable.ic_custom_category_s),
+            )
+        }.toImmutableList(),
+        selectedIds = selected,
+        onToggle = { id ->
+            val category = allCategories.first { it.id.value.toString() == id }
+            onSetFilter(
+                if (id in selected) {
+                    myNonNullFilter.copy(categories = myNonNullFilter.categories.filter { it != category })
                 } else {
-                    // add category
-                    onSetFilter(
-                        myNonNullFilter.copy(
-                            categories = myNonNullFilter.categories
-                                .plus(category).sortedBy { it.orderNum }
-                        )
+                    myNonNullFilter.copy(
+                        categories = myNonNullFilter.categories.plus(category).sortedBy { it.orderNum }
                     )
                 }
-            }
-        }
-
-        item {
-            Spacer(Modifier.width(24.dp))
-        }
-    }
+            )
+        },
+        columns = FilterKeycapColumns,
+        modifier = Modifier.padding(horizontal = NeoSpace.Screen),
+    )
 }
+
+private const val FilterKeycapColumns = 3
 
 @Composable
 private fun ListFilterTitle(
@@ -810,29 +774,23 @@ private fun ListFilterTitle(
         FilterTitleText(
             text = text,
             active = active,
-            inactiveColor = Red
         )
 
         Spacer(Modifier.weight(1f))
 
-        Text(
-            modifier = Modifier
-                .clickable {
-                    if (itemsSelected > 0) {
-                        onClearAll()
-                    } else {
-                        onSelectAll()
-                    }
-                }
-                .padding(all = 4.dp), // expand click area
+        NeoChipButton(
             text = if (itemsSelected > 0) stringResource(R.string.clear_all) else stringResource(R.string.select_all),
-            style = UI.typo.b2.style(
-                fontWeight = FontWeight.Bold,
-                color = Color.Gray
-            )
+            color = Neo.colors.muted,
+            onClick = {
+                if (itemsSelected > 0) {
+                    onClearAll()
+                } else {
+                    onSelectAll()
+                }
+            },
         )
 
-        Spacer(modifier = Modifier.width(32.dp))
+        Spacer(modifier = Modifier.width(NeoSpace.Screen))
     }
 }
 
@@ -855,7 +813,7 @@ private fun AmountFilter(
     Row(
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Spacer(modifier = Modifier.width(32.dp))
+        Spacer(modifier = Modifier.width(NeoSpace.Screen))
 
         Column(
             modifier = Modifier.clickable {
@@ -863,16 +821,11 @@ private fun AmountFilter(
             },
             horizontalAlignment = Alignment.Start
         ) {
-            Text(
-                text = stringResource(R.string.from),
-                style = UI.typo.b2.style(
-                    fontWeight = FontWeight.ExtraBold
-                )
-            )
+            NeoLabel(stringResource(R.string.from))
 
-            AmountCurrencyB1Row(
-                amount = filter?.minAmount ?: 0.0,
-                currency = baseCurrency
+            StepAmount(
+                amount = (filter?.minAmount ?: 0.0).toBigDecimal(),
+                prefix = NeoMath.currencySymbol(baseCurrency),
             )
         }
 
@@ -884,16 +837,11 @@ private fun AmountFilter(
             },
             horizontalAlignment = Alignment.End
         ) {
-            Text(
-                text = stringResource(R.string.to),
-                style = UI.typo.b2.style(
-                    fontWeight = FontWeight.ExtraBold
-                )
-            )
+            NeoLabel(stringResource(R.string.to))
 
-            AmountCurrencyB1Row(
-                amount = filter?.maxAmount ?: 0.0,
-                currency = baseCurrency
+            StepAmount(
+                amount = (filter?.maxAmount ?: 0.0).toBigDecimal(),
+                prefix = NeoMath.currencySymbol(baseCurrency),
             )
         }
         Spacer(modifier = Modifier.width(32.dp))
@@ -918,12 +866,9 @@ private fun KeywordsFilter(
 
     Spacer(Modifier.height(12.dp))
 
-    Text(
-        modifier = Modifier.padding(start = 32.dp),
+    NeoLabel(
         text = stringResource(R.string.includes_uppercase),
-        style = UI.typo.b2.style(
-            fontWeight = FontWeight.ExtraBold
-        )
+        modifier = Modifier.padding(start = NeoSpace.Screen),
     )
 
     Spacer(Modifier.height(12.dp))
@@ -937,7 +882,6 @@ private fun KeywordsFilter(
             is String -> {
                 Keyword(
                     keyword = item,
-                    borderColor = UI.colors.pureInverse
                 ) {
                     // Remove keyword
                     onSetFilter(
@@ -959,12 +903,9 @@ private fun KeywordsFilter(
 
     Spacer(Modifier.height(20.dp))
 
-    Text(
-        modifier = Modifier.padding(start = 32.dp),
+    NeoLabel(
         text = stringResource(R.string.excludes_uppercase),
-        style = UI.typo.b2.style(
-            fontWeight = FontWeight.ExtraBold
-        )
+        modifier = Modifier.padding(start = NeoSpace.Screen),
     )
 
     Spacer(Modifier.height(12.dp))
@@ -978,7 +919,6 @@ private fun KeywordsFilter(
             is String -> {
                 Keyword(
                     keyword = item,
-                    borderColor = UI.colors.pureInverse
                 ) {
                     // Remove keyword
                     onSetFilter(
@@ -1002,41 +942,28 @@ private fun KeywordsFilter(
 @Composable
 private fun Keyword(
     keyword: String,
-    borderColor: Color,
     onClick: () -> Unit,
 ) {
-    IvyOutlinedButton(
-        text = keyword,
-        iconStart = R.drawable.ic_remove,
-        iconTint = Red,
-        borderColor = borderColor,
-        padding = 10.dp,
-    ) {
-        onClick()
-    }
+    NeoChipButton(text = "$keyword  ✕", onClick = onClick, color = Neo.colors.text)
 }
 
 @Composable
 private fun AddKeywordButton(text: String, modifier: Modifier = Modifier, onCLick: () -> Unit) {
-    IvyOutlinedButton(
-        modifier = modifier,
-        text = text,
-        iconStart = R.drawable.ic_plus,
-        padding = 10.dp,
-    ) {
-        onCLick()
-    }
+    NeoChipButton(text = "+ $text", onClick = onCLick, modifier = modifier, color = Neo.colors.muted)
 }
 
 private class AddKeywordButton
 
-@SuppressLint("ComposeContentEmitterReturningValues", "ComposeMultipleContentEmitters")
 @Composable
 private fun FilterDivider() {
     Spacer(modifier = Modifier.height(24.dp))
 
-    IvyDividerLine(
-        modifier = Modifier.fillMaxWidth()
+    Spacer(
+        modifier = Modifier
+            .padding(horizontal = NeoSpace.Screen)
+            .fillMaxWidth()
+            .height(NeoStroke.Hairline)
+            .background(Neo.colors.hairline)
     )
 
     Spacer(modifier = Modifier.height(24.dp))
@@ -1046,15 +973,12 @@ private fun FilterDivider() {
 private fun FilterTitleText(
     text: String,
     active: Boolean,
-    inactiveColor: Color = Color.Gray
 ) {
-    Text(
-        modifier = Modifier.padding(start = 32.dp),
+    // an unset filter is flagged in `outflow`: the report can't be built without it
+    NeoLabel(
         text = text,
-        style = UI.typo.b1.style(
-            fontWeight = FontWeight.Medium,
-            color = if (active) UI.colors.pureInverse else inactiveColor
-        )
+        color = if (active) Neo.colors.text else Neo.colors.outflow,
+        modifier = Modifier.padding(start = NeoSpace.Screen),
     )
 }
 

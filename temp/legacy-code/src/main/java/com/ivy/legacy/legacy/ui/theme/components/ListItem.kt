@@ -22,7 +22,7 @@ import com.ivy.design.utils.thenIf
 import com.ivy.wallet.ui.theme.components.ItemIconSDefaultIcon
 import com.ivy.wallet.ui.theme.findContrastTextColor
 
-@Deprecated("Old design system. Use `:ivy-design` and Material3")
+@Deprecated("Old design system. Use the Neo design system (com.ivy.ui.neo)")
 @Composable
 fun ListItem(
     icon: String?,

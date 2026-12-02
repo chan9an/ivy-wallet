@@ -23,7 +23,15 @@ class DataObserver @Inject constructor() {
 }
 
 sealed interface DataWriteEvent {
-    data object AllDataChange : AccountChange, CategoryChange
+    data object AllDataChange : AccountChange, CategoryChange, TransactionChange, CreditCardChange
+
+    /** Any transaction was saved, deleted or imported; lists and totals should reload. */
+    sealed interface TransactionChange : DataWriteEvent
+    data object TransactionsChanged : TransactionChange
+
+    /** A credit card was saved or deleted. */
+    sealed interface CreditCardChange : DataWriteEvent
+    data object CreditCardsChanged : CreditCardChange
 
     sealed interface AccountChange : DataWriteEvent
     data class SaveAccounts(val accounts: List<Account>) : AccountChange

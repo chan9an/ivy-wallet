@@ -30,7 +30,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -41,16 +40,12 @@ import com.ivy.base.legacy.Theme
 import com.ivy.design.l1_buildingBlocks.IconScale
 import com.ivy.design.l1_buildingBlocks.IvyIconScaled
 import com.ivy.design.utils.thenIf
-import com.ivy.legacy.Constants
 import com.ivy.legacy.IvyWalletPreview
 import com.ivy.legacy.rootScreen
 import com.ivy.navigation.AttributionsScreen
-import com.ivy.navigation.ContributorsScreen
 import com.ivy.navigation.ExchangeRatesScreen
 import com.ivy.navigation.FeaturesScreen
 import com.ivy.navigation.ImportScreen
-import com.ivy.navigation.Navigation
-import com.ivy.navigation.ReleasesScreen
 import com.ivy.navigation.navigation
 import com.ivy.navigation.screenScopedViewModel
 import com.ivy.ui.R
@@ -63,11 +58,11 @@ import com.ivy.ui.neo.NeoShapes
 import com.ivy.ui.neo.NeoSpace
 import com.ivy.ui.neo.NeoStroke
 import com.ivy.ui.neo.components.NeoCard
-import com.ivy.ui.neo.components.NeoChipButton
 import com.ivy.ui.neo.components.NeoLabel
 import com.ivy.ui.neo.components.NeoTopBar
 import com.ivy.ui.neo.components.RockerSwitch
 import com.ivy.ui.neo.components.SplitFlapCounter
+import com.ivy.ui.neo.components.TypeBadge
 import com.ivy.wallet.domain.data.IvyCurrency
 import com.ivy.wallet.ui.theme.modal.ChooseStartDateOfMonthModal
 import com.ivy.wallet.ui.theme.modal.CurrencyModal
@@ -94,6 +89,7 @@ fun BoxWithConstraintsScope.SettingsScreen() {
         hideCurrentBalance = uiState.hideCurrentBalance,
         hideIncome = uiState.hideIncome,
         hapticsEnabled = uiState.hapticsEnabled,
+        soundsEnabled = uiState.soundsEnabled,
         privacyHideOnLaunch = uiState.privacyHideOnLaunch,
         progressState = uiState.progressState,
         treatTransfersAsIncomeExpense = uiState.treatTransfersAsIncomeExpense,
@@ -126,6 +122,9 @@ fun BoxWithConstraintsScope.SettingsScreen() {
         },
         onSetHaptics = {
             viewModel.onEvent(SettingsEvent.SetHapticsEnabled(it))
+        },
+        onSetSounds = {
+            viewModel.onEvent(SettingsEvent.SetSoundsEnabled(it))
         },
         onSetPrivacyHideOnLaunch = {
             viewModel.onEvent(SettingsEvent.SetPrivacyHideOnLaunch(it))
@@ -164,6 +163,7 @@ private fun BoxWithConstraintsScope.UI(
     hideCurrentBalance: Boolean = false,
     hideIncome: Boolean = false,
     hapticsEnabled: Boolean = true,
+    soundsEnabled: Boolean = true,
     privacyHideOnLaunch: Boolean = false,
     progressState: Boolean = false,
     treatTransfersAsIncomeExpense: Boolean = false,
@@ -176,6 +176,7 @@ private fun BoxWithConstraintsScope.UI(
     onSetHideCurrentBalance: (Boolean) -> Unit = {},
     onSetHideIncome: (Boolean) -> Unit = {},
     onSetHaptics: (Boolean) -> Unit = {},
+    onSetSounds: (Boolean) -> Unit = {},
     onSetPrivacyHideOnLaunch: (Boolean) -> Unit = {},
     onSetStartDateOfMonth: (Int) -> Unit = {},
     onDeleteAllUserData: () -> Unit = {},
@@ -205,10 +206,7 @@ private fun BoxWithConstraintsScope.UI(
                 onBack = { nav.onBackPressed() },
                 modifier = Modifier.padding(horizontal = NeoSpace.Screen),
             ) {
-                NeoChipButton(
-                    text = "${rootScreen.buildVersionName} (${rootScreen.buildVersionCode})",
-                    onClick = { nav.navigateTo(ReleasesScreen) },
-                )
+                TypeBadge(text = "${rootScreen.buildVersionName} (${rootScreen.buildVersionCode})")
             }
 
             Spacer(Modifier.height(8.dp))
@@ -384,6 +382,21 @@ private fun BoxWithConstraintsScope.UI(
             Spacer(Modifier.height(12.dp))
 
             AppSwitch(
+                lockApp = soundsEnabled,
+                onSetLockApp = { enabled ->
+                    onSetSounds(enabled)
+                    // Stored by now, so turning it on is heard right away (not in silent mode).
+                    if (enabled) haptics.success()
+                },
+                text = stringResource(R.string.sound_feedback),
+                description = stringResource(R.string.sound_feedback_description),
+                icon = R.drawable.ic_haptics_m,
+                haptic = null,
+            )
+
+            Spacer(Modifier.height(12.dp))
+
+            AppSwitch(
                 lockApp = treatTransfersAsIncomeExpense,
                 onSetLockApp = onSetTreatTransfersAsIncExp,
                 text = stringResource(R.string.transfers_as_income_expense),
@@ -421,79 +434,11 @@ private fun BoxWithConstraintsScope.UI(
 //        }
 
         item {
-            SettingsSectionDivider(text = stringResource(R.string.other))
-
-            Spacer(Modifier.height(16.dp))
-
-            val rootScreen = rootScreen()
-            SettingsPrimaryButton(
-                icon = R.drawable.ic_custom_star_m,
-                text = stringResource(R.string.rate_us_on_google_play)
-            ) {
-                rootScreen.reviewIvyWallet(dismissReviewCard = false)
-            }
-
-            Spacer(Modifier.height(12.dp))
-
-            SettingsPrimaryButton(
-                icon = R.drawable.ic_custom_family_m,
-                text = stringResource(R.string.share_ivy_wallet)
-            ) {
-                rootScreen.shareIvyWallet()
-            }
-
-            Spacer(Modifier.height(12.dp))
-
-            SettingsPrimaryButton(
-                icon = R.drawable.github_logo,
-                iconPadding = 10.dp,
-                text = stringResource(R.string.ivy_wallet_is_opensource)
-            ) {
-                rootScreen.openUrlInBrowser(url = Constants.URL_IVY_WALLET_REPO)
-            }
-        }
-
-        item {
             SettingsSectionDivider(text = stringResource(R.string.product))
 
             Spacer(Modifier.height(12.dp))
 
-            IvyTelegram()
-
-            Spacer(Modifier.height(16.dp))
-
-            HelpCenter()
-
-            Spacer(Modifier.height(12.dp))
-
-            Releases(nav = nav)
-
-            Spacer(Modifier.height(12.dp))
-
-            ReportBug()
-
-            Spacer(Modifier.height(12.dp))
-
-            val rootActivity = rootScreen()
-            RequestFeature {
-                rootActivity.openUrlInBrowser(Constants.URL_GITHUB_NEW_ISSUE)
-            }
-
-            Spacer(Modifier.height(12.dp))
-
-            ContactSupport()
-
-            Spacer(Modifier.height(12.dp))
-
-            Contributors(nav = nav)
-
-            Spacer(Modifier.height(12.dp))
-
             Attributions()
-
-            Spacer(Modifier.height(12.dp))
-
-            TCAndPrivacyPolicy()
         }
 
         item {
@@ -622,86 +567,6 @@ private fun CustomFeatures(
 }
 
 @Composable
-private fun IvyTelegram() {
-    val rootActivity = rootScreen()
-    SettingsPrimaryButton(
-        icon = R.drawable.ic_telegram_24dp,
-        text = stringResource(R.string.ivy_telegram),
-        iconPadding = 10.dp
-    ) {
-        rootActivity.openUrlInBrowser(Constants.URL_IVY_TELEGRAM_INVITE)
-    }
-}
-
-@Composable
-private fun HelpCenter() {
-    val uriHandler = LocalUriHandler.current
-    SettingsDefaultButton(
-        icon = R.drawable.ic_custom_education_m,
-        text = stringResource(R.string.help_center),
-    ) {
-        uriHandler.openUri(Constants.URL_HELP_CENTER)
-    }
-}
-
-@Composable
-private fun ReportBug() {
-    val uriHandler = LocalUriHandler.current
-    SettingsDefaultButton(
-        icon = R.drawable.ic_vue_dev_arrow,
-        text = stringResource(R.string.report_bug),
-        iconPadding = 10.dp,
-    ) {
-        uriHandler.openUri(Constants.URL_GITHUB_NEW_ISSUE)
-    }
-}
-
-@Composable
-private fun RequestFeature(
-    onClick: () -> Unit
-) {
-    SettingsDefaultButton(
-        icon = R.drawable.ic_custom_programming_m,
-        text = stringResource(R.string.request_a_feature),
-    ) {
-        onClick()
-    }
-}
-
-@Composable
-private fun ContactSupport() {
-    val rootActivity = rootScreen()
-    SettingsDefaultButton(
-        icon = R.drawable.ic_support,
-        text = stringResource(R.string.contact_support),
-    ) {
-        rootActivity.openUrlInBrowser(Constants.URL_IVY_TELEGRAM_INVITE)
-    }
-}
-
-@Composable
-private fun Releases(nav: Navigation) {
-    SettingsDefaultButton(
-        icon = R.drawable.ic_vue_money_tag,
-        text = stringResource(R.string.releases),
-        iconPadding = 8.dp
-    ) {
-        nav.navigateTo(ReleasesScreen)
-    }
-}
-
-@Composable
-private fun Contributors(nav: Navigation) {
-    SettingsDefaultButton(
-        icon = R.drawable.ic_vue_people_people,
-        text = stringResource(R.string.project_contributors),
-        iconPadding = 8.dp
-    ) {
-        nav.navigateTo(ContributorsScreen)
-    }
-}
-
-@Composable
 private fun Attributions() {
     val nav = navigation()
 
@@ -805,28 +670,6 @@ private fun ExportCSV(
         description = stringResource(R.string.do_not_use_for_backup_purposes)
     ) {
         onExportToCSV()
-    }
-}
-
-@Composable
-private fun TCAndPrivacyPolicy() {
-    val uriHandler = LocalUriHandler.current
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = NeoSpace.Screen),
-        horizontalArrangement = Arrangement.spacedBy(NeoSpace.X2),
-    ) {
-        NeoChipButton(
-            text = stringResource(R.string.terms_conditions),
-            onClick = { uriHandler.openUri(Constants.URL_TC) },
-            modifier = Modifier.weight(1f),
-        )
-        NeoChipButton(
-            text = stringResource(R.string.privacy_policy),
-            onClick = { uriHandler.openUri(Constants.URL_PRIVACY_POLICY) },
-            modifier = Modifier.weight(1f),
-        )
     }
 }
 

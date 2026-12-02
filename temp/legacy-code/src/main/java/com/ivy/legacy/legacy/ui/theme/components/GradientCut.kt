@@ -17,7 +17,7 @@ import com.ivy.design.utils.thenIf
 import com.ivy.wallet.ui.theme.Gradient
 import com.ivy.wallet.ui.theme.Transparent
 
-@Deprecated("Old design system. Use `:ivy-design` and Material3")
+@Deprecated("Old design system. Use the Neo design system (com.ivy.ui.neo)")
 @Composable
 fun BoxWithConstraintsScope.GradientCutBottom(
     height: Dp = 96.dp,

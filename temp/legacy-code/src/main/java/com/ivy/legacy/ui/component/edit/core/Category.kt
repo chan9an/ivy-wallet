@@ -16,7 +16,7 @@ import com.ivy.ui.neo.components.NeoAttributeRow
 import com.ivy.wallet.ui.theme.components.getCustomIconIdS
 import com.ivy.wallet.ui.theme.toComposeColor
 
-@Deprecated("Old design system. Use `:ivy-design` and Material3")
+@Deprecated("Old design system. Use the Neo design system (com.ivy.ui.neo)")
 @Composable
 fun Category(
     category: Category?,

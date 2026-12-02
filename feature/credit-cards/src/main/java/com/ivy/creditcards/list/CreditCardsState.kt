@@ -20,7 +20,7 @@ data class CreditCardsState(
     /** Accounts the bill can be paid from (not the card's own account). */
     val payFromOptions: ImmutableList<AccountOptionUi>,
     val payFrom: AccountId?,
-    /** 0 = safe cap dial, 1 = due day dial. */
+    /** 0 = safe cap dial, 1 = due day dial, 2 = statement day dial. */
     val guardrailTab: Int,
     /** Set right after paying, for "Paid · Undo". */
     val lastPayment: BigDecimal?,
@@ -57,6 +57,9 @@ data class SelectedCardUi(
     val perDay: BigDecimal,
     val daysLeftInCycle: Long,
     val dueDay: Int,
+    /** Day of month the statement closes (1–31) and the date of the last closed statement for it. */
+    val statementDay: Int,
+    val statementDateLabel: String,
     val remindersEnabled: Boolean,
     val remindDaysBefore: Int,
     val nudgeEnabled: Boolean,

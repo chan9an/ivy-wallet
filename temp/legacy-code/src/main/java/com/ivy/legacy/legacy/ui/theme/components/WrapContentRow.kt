@@ -22,7 +22,7 @@ import com.ivy.design.l0_system.UI
 import com.ivy.legacy.IvyWalletPreview
 import com.ivy.legacy.datamodel.Category
 
-@Deprecated("Old design system. Use `:ivy-design` and Material3")
+@Deprecated("Old design system. Use the Neo design system (com.ivy.ui.neo)")
 @Composable
 fun <T> WrapContentRow(
     modifier: Modifier = Modifier,
@@ -95,7 +95,7 @@ private fun PreviewWrapContentRow() {
                 .background(UI.colors.red),
             items = listOf(
                 Category("Todo", UI.colors.primary.toArgb()),
-                Category("Ivy", UI.colors.primary.toArgb()),
+                Category("Food", UI.colors.primary.toArgb()),
                 Category("Qredo", UI.colors.primary.toArgb()),
                 Category("Home", UI.colors.primary.toArgb()),
                 Category("Inspiration", UI.colors.primary.toArgb()),

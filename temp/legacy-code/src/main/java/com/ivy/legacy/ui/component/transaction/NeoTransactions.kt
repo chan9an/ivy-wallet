@@ -26,6 +26,7 @@ import com.ivy.ui.neo.components.NeoMath
 import com.ivy.ui.neo.components.NeoSectionToggle
 import com.ivy.ui.neo.components.NeoTransactionRow
 import com.ivy.ui.neo.components.NeoTransactionRowUi
+import com.ivy.ui.neo.components.TransactionSelection
 import com.ivy.wallet.domain.data.TransactionHistoryDateDivider
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
@@ -50,7 +51,10 @@ fun LazyListScope.neoTransactions(
     emptyStateTitle: String,
     emptyStateText: String,
     horizontalPadding: Dp = NeoSpace.Screen,
+    selection: TransactionSelection? = null,
+    filter: TransactionListFilter = TransactionListFilter(),
 ) {
+    val shownHistory = filter.apply(history)
     val rowModifier = Modifier.padding(horizontal = horizontalPadding, vertical = NeoSpace.X1)
     if (overdue.trns.isNotEmpty()) {
         item(key = "neo_overdue_header") {
@@ -86,7 +90,7 @@ fun LazyListScope.neoTransactions(
             dueItems("neo_upcoming_", upcoming.trns, baseData, rowModifier, onPayOrGet, onSkipTransaction)
         }
     }
-    if (history.isEmpty() && upcoming.trns.isEmpty() && overdue.trns.isEmpty()) {
+    if (shownHistory.isEmpty() && upcoming.trns.isEmpty() && overdue.trns.isEmpty()) {
         item(key = "neo_empty") {
             NeoEmptyState(
                 title = emptyStateTitle,
@@ -97,7 +101,7 @@ fun LazyListScope.neoTransactions(
         return
     }
     items(
-        items = history,
+        items = shownHistory,
         key = {
             when (it) {
                 is Transaction -> "neo_trn_${it.id}"
@@ -109,16 +113,27 @@ fun LazyListScope.neoTransactions(
         when (item) {
             is Transaction -> {
                 val nav = navigation()
+                val key = item.id.toString()
                 NeoTransactionRow(
                     row = item.toRowUi(baseData),
-                    onClick = { nav.navigateTo(EditTransactionScreen(item.id, item.type)) },
+                    onClick = {
+                        if (selection?.active == true) {
+                            selection.toggle(key)
+                        } else {
+                            nav.navigateTo(EditTransactionScreen(item.id, item.type))
+                        }
+                    },
                     modifier = rowModifier,
+                    onLongClick = selection?.let { { it.begin(key) } },
+                    selectionMode = selection?.active == true,
+                    selected = selection?.isSelected(key) == true,
                 )
             }
 
             is TransactionHistoryDateDivider -> NeoDateHeader(
                 label = dayLabel(item.date),
-                net = (item.income - item.expenses).toBigDecimal(),
+                // a filtered list can't show the day's real net: hide it instead of showing a wrong one
+                net = if (filter.isActive) null else (item.income - item.expenses).toBigDecimal(),
                 currencyPrefix = NeoMath.currencySymbol(baseData.baseCurrency),
                 modifier = Modifier.padding(horizontal = horizontalPadding),
             )

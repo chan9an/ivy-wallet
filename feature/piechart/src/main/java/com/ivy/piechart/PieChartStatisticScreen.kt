@@ -55,7 +55,9 @@ import com.ivy.navigation.navigation
 import com.ivy.navigation.screenScopedViewModel
 import com.ivy.ui.R
 import com.ivy.ui.haptics.HapticKind
+import com.ivy.ui.haptics.LocalAppHaptics
 import com.ivy.ui.haptics.hapticOnClick
+import com.ivy.ui.haptics.perform
 import com.ivy.ui.neo.Neo
 import com.ivy.ui.neo.NeoShapes
 import com.ivy.ui.neo.NeoSpace
@@ -67,6 +69,7 @@ import com.ivy.ui.neo.components.NeoChipButton
 import com.ivy.ui.neo.components.NeoIconButton
 import com.ivy.ui.neo.components.NeoLabel
 import com.ivy.ui.neo.components.NeoMath
+import com.ivy.ui.neo.components.SegmentedPill
 import com.ivy.ui.neo.components.StepAmount
 import com.ivy.ui.rememberScrollPositionListState
 import com.ivy.wallet.ui.theme.Green
@@ -106,6 +109,7 @@ private fun BoxWithConstraintsScope.UI(
     onEvent: (PieChartStatisticEvent) -> Unit = {}
 ) {
     val nav = navigation()
+    val haptics = LocalAppHaptics.current
     val lazyState = rememberScrollPositionListState(
         key = "item_pie_chart_lazy_column"
     )
@@ -188,6 +192,28 @@ private fun BoxWithConstraintsScope.UI(
             }
         }
 
+        if (!state.showCloseButtonOnly) {
+            // With a fixed transaction list (opened from Reports) the side can't change; otherwise flip it here.
+            item {
+                SegmentedPill(
+                    options = persistentListOf(
+                        stringResource(R.string.expenses),
+                        stringResource(R.string.income),
+                    ),
+                    selected = if (state.transactionType == TransactionType.EXPENSE) 0 else 1,
+                    onSelect = {
+                        haptics.perform(HapticKind.TICK)
+                        onEvent(
+                            PieChartStatisticEvent.OnSetType(
+                                if (it == 0) TransactionType.EXPENSE else TransactionType.INCOME
+                            )
+                        )
+                    },
+                    modifier = Modifier.padding(horizontal = NeoSpace.Screen),
+                )
+            }
+        }
+
         item {
             Spacer(Modifier.height(40.dp))
 
@@ -196,6 +222,7 @@ private fun BoxWithConstraintsScope.UI(
                 categoryAmounts = state.categoryAmounts,
                 selectedCategory = state.selectedCategory,
                 onCategoryClick = { clickedCategory ->
+                    haptics.perform(HapticKind.TICK)
                     onEvent(PieChartStatisticEvent.OnCategoryClicked(clickedCategory))
                 }
             )

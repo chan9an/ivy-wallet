@@ -40,13 +40,13 @@ import com.ivy.navigation.navigation
 import com.ivy.ui.R
 import kotlinx.coroutines.launch
 
-@Deprecated("Old design system. Use `:ivy-design` and Material3")
+@Deprecated("Old design system. Use the Neo design system (com.ivy.ui.neo)")
 private data class IvyColor(
     val color: Color,
     val premium: Boolean
 )
 
-@Deprecated("Old design system. Use `:ivy-design` and Material3")
+@Deprecated("Old design system. Use the Neo design system (com.ivy.ui.neo)")
 @Suppress("ParameterNaming")
 @Composable
 fun ColumnScope.IvyColorPicker(

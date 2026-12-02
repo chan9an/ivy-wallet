@@ -38,7 +38,7 @@ import com.ivy.wallet.ui.theme.White
 
 private const val RepeatIntervalCharLimit = 5
 
-@Deprecated("Old design system. Use `:ivy-design` and Material3")
+@Deprecated("Old design system. Use the Neo design system (com.ivy.ui.neo)")
 @Composable
 fun IntervalPickerRow(
     intervalN: Int,

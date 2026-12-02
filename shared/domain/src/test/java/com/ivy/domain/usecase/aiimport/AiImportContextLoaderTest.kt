@@ -3,6 +3,7 @@ package com.ivy.domain.usecase.aiimport
 import arrow.core.Some
 import com.ivy.base.TestDispatchersProvider
 import com.ivy.base.time.TimeProvider
+import com.ivy.data.db.dao.fake.FakeCreditCardDao
 import com.ivy.data.db.dao.read.LoanDao
 import com.ivy.data.db.dao.read.SettingsDao
 import com.ivy.data.db.entity.LoanEntity
@@ -14,6 +15,7 @@ import com.ivy.data.model.testing.account
 import com.ivy.data.model.testing.category
 import com.ivy.data.repository.AccountRepository
 import com.ivy.data.repository.CategoryRepository
+import com.ivy.data.repository.CreditCardRepository
 import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.shouldBe
 import io.kotest.property.Arb
@@ -38,6 +40,7 @@ class AiImportContextLoaderTest {
         accountRepository = accountRepository,
         categoryRepository = categoryRepository,
         loanDao = loanDao,
+        creditCardRepository = CreditCardRepository(FakeCreditCardDao(), FakeCreditCardDao(), TestDispatchersProvider),
         settingsDao = settingsDao,
         timeProvider = timeProvider,
         dispatchers = TestDispatchersProvider,

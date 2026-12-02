@@ -210,7 +210,8 @@ private fun GuardrailCard(card: SelectedCardUi, tab: Int, onEvent: (CreditCardsE
             SegmentedPill(
                 options = persistentListOf(
                     stringResource(R.string.cards_tab_cap),
-                    stringResource(R.string.cards_tab_due)
+                    stringResource(R.string.cards_tab_due),
+                    stringResource(R.string.cards_tab_statement),
                 ),
                 selected = tab,
                 onSelect = { onEvent(CreditCardsEvent.SelectGuardrailTab(it)) },
@@ -226,6 +227,16 @@ private fun GuardrailCard(card: SelectedCardUi, tab: Int, onEvent: (CreditCardsE
                 mode = DialMode.CAP,
                 spent = card.cycleSpend.toInt(),
                 currencyPrefix = card.currencyPrefix,
+                modifier = Modifier.align(Alignment.CenterHorizontally),
+            )
+        } else if (tab == 2) {
+            AnalogDialSelector(
+                value = card.statementDay,
+                onValueChange = { onEvent(CreditCardsEvent.SetStatementDay(it)) },
+                range = 1..DaysInMonth,
+                step = 1,
+                mode = DialMode.DUE_DAY,
+                caption = stringResource(R.string.cards_statement_closes, card.statementDateLabel),
                 modifier = Modifier.align(Alignment.CenterHorizontally),
             )
         } else {

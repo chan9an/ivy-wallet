@@ -57,7 +57,7 @@ import com.ivy.wallet.domain.deprecated.logic.model.CreateAccountData
 import com.ivy.wallet.domain.deprecated.logic.model.CreateLoanData
 import com.ivy.wallet.ui.theme.GradientIvy
 import com.ivy.wallet.ui.theme.Gray
-import com.ivy.wallet.ui.theme.Ivy
+import com.ivy.wallet.ui.theme.Violet
 import com.ivy.wallet.ui.theme.White
 import com.ivy.wallet.ui.theme.components.ItemIconSDefaultIcon
 import com.ivy.wallet.ui.theme.components.IvyCheckboxWithText
@@ -73,7 +73,7 @@ import java.time.Instant
 import java.time.LocalDateTime
 import java.util.UUID
 
-@Deprecated("Old design system. Use `:ivy-design` and Material3")
+@Deprecated("Old design system. Use the Neo design system (com.ivy.ui.neo)")
 data class LoanModalData(
     val loan: Loan?,
     val baseCurrency: String,
@@ -85,7 +85,7 @@ data class LoanModalData(
 )
 
 @Suppress("CyclomaticComplexMethod", "LongMethod")
-@Deprecated("Old design system. Use `:ivy-design` and Material3")
+@Deprecated("Old design system. Use the Neo design system (com.ivy.ui.neo)")
 @Composable
 fun BoxWithConstraintsScope.LoanModal(
     modal: LoanModalData?,
@@ -115,7 +115,7 @@ fun BoxWithConstraintsScope.LoanModal(
         mutableStateOf(modal?.loan?.amount ?: 0.0)
     }
     var color by remember(modal) {
-        mutableStateOf(loan?.color?.let { Color(it) } ?: Ivy)
+        mutableStateOf(loan?.color?.let { Color(it) } ?: Violet)
     }
     var icon by remember(modal) {
         mutableStateOf(loan?.icon)

@@ -39,17 +39,17 @@ import com.ivy.legacy.IvyWalletPreview
 import com.ivy.legacy.utils.hideKeyboard
 import com.ivy.legacy.utils.onScreenStart
 import com.ivy.ui.R
-import com.ivy.wallet.ui.theme.Ivy
+import com.ivy.wallet.ui.theme.Violet
 import com.ivy.wallet.ui.theme.components.ItemIconS
 import com.ivy.wallet.ui.theme.dynamicContrast
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
 import java.util.UUID
 
-@Deprecated("Old design system. Use `:ivy-design` and Material3")
+@Deprecated("Old design system. Use the Neo design system (com.ivy.ui.neo)")
 private const val ICON_PICKER_ICONS_PER_ROW = 5
 
-@Deprecated("Old design system. Use `:ivy-design` and Material3")
+@Deprecated("Old design system. Use the Neo design system (com.ivy.ui.neo)")
 @Suppress("ParameterNaming")
 @Composable
 fun BoxWithConstraintsScope.ChooseIconModal(
@@ -335,7 +335,7 @@ private fun ChooseIconModal() {
         ChooseIconModal(
             visible = true,
             initialIcon = "gift",
-            color = Ivy,
+            color = Violet,
             dismiss = {}
         ) {
         }
@@ -345,7 +345,7 @@ private fun ChooseIconModal() {
 data class IconPickerSection(val title: String)
 
 fun ivyIcons(): List<Any> = listOf(
-    IconPickerSection("Ivy"),
+    IconPickerSection("General"),
     "account",
     "category",
     "cash",

@@ -31,7 +31,7 @@ import kotlin.math.roundToInt
  * - font cannot be set
  * - handles color must be set Theme XML `accentColor`
  */
-@Deprecated("Old design system. Use `:ivy-design` and Material3")
+@Deprecated("Old design system. Use the Neo design system (com.ivy.ui.neo)")
 @Suppress("ParameterNaming")
 @Composable
 fun InputField(
@@ -218,12 +218,12 @@ fun EditText.setupInputType(
     }
 }
 
-@Deprecated("Old design system. Use `:ivy-design` and Material3")
+@Deprecated("Old design system. Use the Neo design system (com.ivy.ui.neo)")
 fun EditText.selectTextEnd() {
     setSelection(text.length)
 }
 
-@Deprecated("Old design system. Use `:ivy-design` and Material3")
+@Deprecated("Old design system. Use the Neo design system (com.ivy.ui.neo)")
 enum class IvyInputType {
     SHORT_TEXT,
     LONG_TEXT,
@@ -237,13 +237,13 @@ enum class IvyInputType {
     PASSWORD_NUMBER_VISIBLE
 }
 
-@Deprecated("Old design system. Use `:ivy-design` and Material3")
+@Deprecated("Old design system. Use the Neo design system (com.ivy.ui.neo)")
 enum class IvyImeAction {
     DONE,
     NEXT
 }
 
-@Deprecated("Old design system. Use `:ivy-design` and Material3")
+@Deprecated("Old design system. Use the Neo design system (com.ivy.ui.neo)")
 class InputFieldFocus {
     var requestFocus: Boolean by mutableStateOf(false)
         private set

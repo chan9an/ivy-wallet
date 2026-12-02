@@ -14,6 +14,8 @@ import com.ivy.base.legacy.stringRes
 import com.ivy.base.model.TransactionType
 import com.ivy.base.time.TimeConverter
 import com.ivy.base.time.TimeProvider
+import com.ivy.data.DataObserver
+import com.ivy.data.DataWriteEvent
 import com.ivy.data.db.dao.read.AccountDao
 import com.ivy.data.db.dao.write.WritePlannedPaymentRuleDao
 import com.ivy.data.model.AccountId
@@ -63,6 +65,7 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import java.util.UUID
 import javax.inject.Inject
@@ -96,7 +99,8 @@ class TransactionsViewModel @Inject constructor(
     private val tagRepository: TagRepository,
     private val timeProvider: TimeProvider,
     private val timeConverter: TimeConverter,
-    private val features: Features
+    private val features: Features,
+    private val dataObserver: DataObserver,
 ) : ComposeViewModel<TransactionsState, TransactionsEvent>() {
 
     private val period = mutableStateOf(ivyContext.selectedPeriod)
@@ -134,6 +138,20 @@ class TransactionsViewModel @Inject constructor(
     private val skipAllModalVisible = mutableStateOf(false)
     private val deleteModal1Visible = mutableStateOf(false)
     private val choosePeriodModal = mutableStateOf<ChoosePeriodModalData?>(null)
+
+    private var startedScreen: TransactionsScreen? = null
+
+    init {
+        // Deleting (also in batch), editing or importing transactions refreshes this list in place.
+        viewModelScope.launch {
+            dataObserver.writeEvents.collectLatest { event ->
+                val relevant = event is DataWriteEvent.TransactionChange ||
+                    event is DataWriteEvent.AccountChange
+                val screen = startedScreen
+                if (relevant && screen != null) start(screen, timePeriod = period.value, reset = false)
+            }
+        }
+    }
 
     @Composable
     override fun uiState(): TransactionsState {
@@ -735,6 +753,7 @@ class TransactionsViewModel @Inject constructor(
     }
 
     private suspend fun deleteAccount(accountId: UUID) {
+        startedScreen = null // the account is going away: stop reloading this screen
         ioThread {
             transactionRepository.deleteAllByAccountId(accountId = AccountId(accountId))
             plannedPaymentRuleWriter.deletedByAccountId(accountId = accountId)
@@ -745,6 +764,7 @@ class TransactionsViewModel @Inject constructor(
     }
 
     private suspend fun deleteCategory(categoryId: UUID) {
+        startedScreen = null
         ioThread {
             categoryRepository.deleteById(CategoryId(categoryId))
 
@@ -834,6 +854,7 @@ class TransactionsViewModel @Inject constructor(
         timePeriod: TimePeriod? = ivyContext.selectedPeriod,
         reset: Boolean = true,
     ) {
+        startedScreen = screen
         if (reset) {
             reset()
         }

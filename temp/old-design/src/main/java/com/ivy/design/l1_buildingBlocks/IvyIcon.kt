@@ -17,7 +17,7 @@ import androidx.compose.ui.unit.dp
 import com.ivy.design.l0_system.UI
 import com.ivy.design.utils.thenWhen
 
-@Deprecated("Old design system. Use `:ivy-design` and Material3")
+@Deprecated("Old design system. Use the Neo design system (com.ivy.ui.neo)")
 @Composable
 fun IvyIcon(
     modifier: Modifier = Modifier,
@@ -33,7 +33,7 @@ fun IvyIcon(
     )
 }
 
-@Deprecated("Old design system. Use `:ivy-design` and Material3")
+@Deprecated("Old design system. Use the Neo design system (com.ivy.ui.neo)")
 @Composable
 fun IvyIconScaled(
     modifier: Modifier = Modifier,
@@ -70,7 +70,7 @@ fun IvyIconScaled(
     )
 }
 
-@Deprecated("Old design system. Use `:ivy-design` and Material3")
+@Deprecated("Old design system. Use the Neo design system (com.ivy.ui.neo)")
 enum class IconScale {
     S, M, L
 }

@@ -62,7 +62,7 @@ import kotlinx.coroutines.launch
 import java.time.Instant
 import java.util.UUID
 
-@Deprecated("Old design system. Use `:ivy-design` and Material3")
+@Deprecated("Old design system. Use the Neo design system (com.ivy.ui.neo)")
 data class LoanRecordModalData(
     val loanRecord: LoanRecord?,
     val baseCurrency: String,
@@ -75,7 +75,7 @@ data class LoanRecordModalData(
 
 @Suppress("CyclomaticComplexMethod", "LongMethod")
 @SuppressLint("ComposeModifierMissing")
-@Deprecated("Old design system. Use `:ivy-design` and Material3")
+@Deprecated("Old design system. Use the Neo design system (com.ivy.ui.neo)")
 @Composable
 fun BoxWithConstraintsScope.LoanRecordModal(
     modal: LoanRecordModalData?,

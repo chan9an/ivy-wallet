@@ -17,6 +17,8 @@ import com.ivy.base.model.IntervalType
 import com.ivy.base.model.TransactionType
 import com.ivy.base.time.TimeConverter
 import com.ivy.base.time.TimeProvider
+import com.ivy.data.DataObserver
+import com.ivy.data.DataWriteEvent
 import com.ivy.data.model.Category
 import com.ivy.data.model.CategoryId
 import com.ivy.data.model.Expense
@@ -69,6 +71,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.math.BigDecimal
@@ -93,7 +96,8 @@ class ReportViewModel @Inject constructor(
     private val exportCsvUseCase: ExportCsvUseCase,
     private val timeProvider: TimeProvider,
     private val timeConverter: TimeConverter,
-    private val features: Features
+    private val features: Features,
+    private val dataObserver: DataObserver,
 ) : ComposeViewModel<ReportScreenState, ReportScreenEvent>() {
     private val unSpecifiedCategory =
         Category(
@@ -131,6 +135,17 @@ class ReportViewModel @Inject constructor(
     private var showTransfersAsIncExpCheckbox by mutableStateOf(false)
     private var treatTransfersAsIncExp by mutableStateOf(false)
     private var allTags by mutableStateOf<ImmutableList<Tag>>(persistentListOf())
+
+    init {
+        // A deleted/added transaction or a new account/card must show up here without leaving the screen.
+        viewModelScope.launch {
+            dataObserver.writeEvents.collectLatest { event ->
+                val relevant = event is DataWriteEvent.TransactionChange ||
+                    event is DataWriteEvent.AccountChange
+                if (relevant) refreshFromData()
+            }
+        }
+    }
 
     private var tagSearchJob: Job? = null
     private var filterJob: Job? = null
@@ -243,6 +258,21 @@ class ReportViewModel @Inject constructor(
                 filterJob = launch { setFilter(defaultFilter(loadedAccounts)) }
             }
         }
+    }
+
+    /**
+     * Re-runs the current filter against fresh data. A filter that covered every account keeps covering every
+     * account (so a newly added account or card is included); a narrower one only drops deleted accounts.
+     */
+    private suspend fun refreshFromData() {
+        val current = filter ?: return
+        val loaded = accountsAct(Unit)
+        val coveredAll = current.accounts.map { it.id }.toSet().containsAll(allAccounts.map { it.id })
+        allAccounts = loaded
+        categories = (listOf(unSpecifiedCategory) + categoryRepository.findAll()).toImmutableList()
+        val kept = if (coveredAll) loaded else loaded.filter { a -> current.accounts.any { it.id == a.id } }
+        filterJob?.cancel()
+        filterJob = viewModelScope.launch(Dispatchers.Default) { setFilter(current.copy(accounts = kept)) }
     }
 
     private fun defaultFilter(allAccounts: List<Account>) = ReportFilter(
@@ -573,7 +603,7 @@ class ReportViewModel @Inject constructor(
         if (!filter.validate()) return
 
         ivyContext.createNewFile(
-            "IvyWalletReport-${
+            "NeoLedgerReport-${
                 timeNowUTC().getISOFormattedDateTime()
             }.csv"
         ) { fileUri ->

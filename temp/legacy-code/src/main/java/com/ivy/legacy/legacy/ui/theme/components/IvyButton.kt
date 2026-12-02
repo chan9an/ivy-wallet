@@ -34,10 +34,10 @@ import com.ivy.ui.haptics.hapticOnClick
 import com.ivy.ui.neo.Neo
 import com.ivy.wallet.ui.theme.Gradient
 import com.ivy.wallet.ui.theme.GradientIvy
-import com.ivy.wallet.ui.theme.Ivy
+import com.ivy.wallet.ui.theme.Violet
 import com.ivy.wallet.ui.theme.White
 
-@Deprecated("Old design system. Use `:ivy-design` and Material3")
+@Deprecated("Old design system. Use the Neo design system (com.ivy.ui.neo)")
 @Composable
 fun IvyButton(
     modifier: Modifier = Modifier,
@@ -229,7 +229,7 @@ private fun PreviewIvyButtonWrapContentWithIconEnd() {
             modifier = Modifier
                 .padding(horizontal = 24.dp)
                 .wrapContentSize(),
-            backgroundGradient = Gradient(Ivy, Ivy),
+            backgroundGradient = Gradient(Violet, Violet),
             iconEnd = R.drawable.ic_onboarding_next_arrow,
             text = "Category 1",
             wrapContentMode = true
@@ -246,7 +246,7 @@ private fun PreviewIvyButtonFillMaxWidthWithIconEnd() {
             modifier = Modifier
                 .padding(horizontal = 24.dp)
                 .fillMaxWidth(),
-            backgroundGradient = Gradient(Ivy, Ivy),
+            backgroundGradient = Gradient(Violet, Violet),
             iconEnd = R.drawable.ic_onboarding_next_arrow,
             text = "Category 1",
             wrapContentMode = false

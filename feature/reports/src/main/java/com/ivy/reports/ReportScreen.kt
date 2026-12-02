@@ -57,9 +57,8 @@ import com.ivy.legacy.IvyWalletPreview
 import com.ivy.legacy.data.AppBaseData
 import com.ivy.legacy.data.LegacyDueSection
 import com.ivy.legacy.datamodel.Account
+import com.ivy.legacy.ui.component.transaction.TransactionSelectionBar
 import com.ivy.legacy.ui.component.transaction.neoTransactions
-import com.ivy.legacy.utils.clickableNoIndication
-import com.ivy.legacy.utils.rememberInteractionSource
 import com.ivy.navigation.PieChartStatisticScreen
 import com.ivy.navigation.ReportScreen
 import com.ivy.navigation.navigation
@@ -92,6 +91,7 @@ import com.ivy.ui.neo.components.StepAmount
 import com.ivy.ui.neo.components.VernierScrubber
 import com.ivy.ui.neo.components.WeekMinorTicks
 import com.ivy.ui.neo.components.WeekSpacing
+import com.ivy.ui.neo.components.rememberTransactionSelection
 import com.ivy.ui.neo.neoHeading
 import com.ivy.ui.rememberScrollPositionListState
 import com.ivy.wallet.domain.pure.data.IncomeExpensePair
@@ -140,6 +140,8 @@ private fun BoxWithConstraintsScope.UI(
     val context = LocalContext.current
     val listState = rememberScrollPositionListState(key = "reports")
     val prefix = NeoMath.currencySymbol(state.baseCurrency)
+    val selection = rememberTransactionSelection()
+    var filterDrawerVisible by remember { mutableStateOf(false) }
 
     Box(
         modifier = Modifier
@@ -165,9 +167,7 @@ private fun BoxWithConstraintsScope.UI(
                     )
                     NeoIconButton(
                         contentDescription = stringResource(R.string.reports_filter),
-                        onClick = {
-                            onEventHandler(ReportScreenEvent.OnFilterOverlayVisible(filterOverlayVisible = true))
-                        },
+                        onClick = { filterDrawerVisible = true },
                         icon = R.drawable.ic_filter_xs,
                     )
                 }
@@ -302,30 +302,52 @@ private fun BoxWithConstraintsScope.UI(
                     },
                     emptyStateTitle = stringRes(R.string.no_transactions),
                     emptyStateText = stringRes(R.string.no_transactions_for_your_filter),
+                    selection = selection,
                 )
+            }
+        }
+
+        TransactionSelectionBar(selection = selection)
+
+        NeoFilterDrawer(
+            visible = filterDrawerVisible,
+            filter = state.filter,
+            allAccounts = state.allAccounts,
+            categories = state.categories,
+            onApply = {
+                filterDrawerVisible = false
+                onEventHandler(ReportScreenEvent.OnFilter(filter = it))
+            },
+            onAdvanced = {
+                filterDrawerVisible = false
+                onEventHandler(ReportScreenEvent.OnFilterOverlayVisible(filterOverlayVisible = true))
+            },
+            onClose = { filterDrawerVisible = false },
+        )
+
+        // The dock sits above everything else on this screen: a report that is still generating must never make
+        // the tabs unreachable (the old full-screen overlay swallowed every tap, including the dock's).
+        if (state.loading) {
+            Box(
+                modifier = Modifier
+                    .align(Alignment.TopCenter)
+                    .statusBarsPadding()
+                    .padding(top = NeoSpace.X2)
+                    .zIndex(LoadingZ)
+                    .background(Neo.colors.surface, NeoShapes.Pill)
+                    .padding(horizontal = NeoSpace.X4, vertical = NeoSpace.X2),
+            ) {
+                NeoLabel(stringResource(R.string.generating_report), color = Neo.colors.text)
             }
         }
 
         PillDock(
             selected = DockTab.REPORTS,
             onSelect = { nav.openDockTab(it) },
-            modifier = Modifier.align(Alignment.BottomCenter),
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .zIndex(DockZ),
         )
-
-        if (state.loading) {
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .zIndex(LoadingZ)
-                    .background(Neo.colors.canvas.copy(alpha = LoadingScrimAlpha))
-                    .clickableNoIndication(rememberInteractionSource()) {
-                        // consume clicks
-                    },
-                contentAlignment = Alignment.Center
-            ) {
-                NeoLabel(stringResource(R.string.generating_report), color = Neo.colors.text)
-            }
-        }
     }
 
     FilterOverlay(
@@ -710,7 +732,7 @@ private fun NoFilterEmptyState(
 
 private val DockClearance = 140.dp
 private const val LoadingZ = 1000f
-private const val LoadingScrimAlpha = 0.85f
+private const val DockZ = 2000f
 private const val DayWindow = 14
 private const val WeekWindow = 8
 private const val WeekDotsPerRow = 4

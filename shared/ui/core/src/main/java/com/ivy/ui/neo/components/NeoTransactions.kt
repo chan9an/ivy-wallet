@@ -1,8 +1,11 @@
 package com.ivy.ui.neo.components
 
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -22,7 +25,9 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.ivy.ui.haptics.HapticKind
+import com.ivy.ui.haptics.LocalAppHaptics
 import com.ivy.ui.haptics.hapticOnClick
+import com.ivy.ui.haptics.perform
 import com.ivy.ui.neo.Neo
 import com.ivy.ui.neo.NeoPreviewSurface
 import com.ivy.ui.neo.NeoShapes
@@ -45,15 +50,26 @@ data class NeoTransactionRowUi(
     val accountLabel: String? = null,
 )
 
-/** A tinted list row (inflow 6 %, outflow 4.5 % in dark), radius 18, hairline. Optional trailing [actions]. */
+/**
+ * A tinted list row (inflow 6 %, outflow 4.5 % in dark), radius 18, hairline. Optional trailing [actions].
+ * [onLongClick] starts multi-select; with [selectionMode] the row shows a tactile checkbox ([selected]) and a
+ * ticked row gets a `signal` outline.
+ */
+@OptIn(ExperimentalFoundationApi::class)
+@Suppress("LongParameterList")
 @Composable
 fun NeoTransactionRow(
     row: NeoTransactionRowUi,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     actions: (@Composable RowScope.() -> Unit)? = null,
+    onLongClick: (() -> Unit)? = null,
+    selectionMode: Boolean = false,
+    selected: Boolean = false,
 ) {
     val colors = Neo.colors
+    val haptics = LocalAppHaptics.current
+    val press = rememberPressScale(CardPressedScale)
     val (tint, amountColor) = when (row.flow) {
         MoneyFlow.IN -> colors.inflowRowTint to colors.inflow
         MoneyFlow.OUT -> colors.outflowRowTint to colors.outflow
@@ -61,17 +77,30 @@ fun NeoTransactionRow(
     }
     Column(
         modifier = modifier
+            .pressScale(press)
             .fillMaxWidth()
             .clip(NeoShapes.Row)
             .background(colors.surface, NeoShapes.Row)
             .background(tint, NeoShapes.Row)
-            .border(NeoStroke.Hairline, colors.hairline, NeoShapes.Row)
-            .clickable(role = Role.Button, onClick = hapticOnClick(HapticKind.CLICK, onClick))
+            .border(NeoStroke.Hairline, if (selected) colors.signal else colors.hairline, NeoShapes.Row)
+            .combinedClickable(
+                interactionSource = press.interaction,
+                indication = LocalIndication.current,
+                role = Role.Button,
+                onClick = hapticOnClick(if (selectionMode) HapticKind.TICK else HapticKind.CLICK, onClick),
+                onLongClick = onLongClick?.let { longClick ->
+                    {
+                        haptics.perform(HapticKind.CLICK)
+                        longClick()
+                    }
+                },
+            )
             .heightIn(min = RowHeight)
             .padding(horizontal = NeoSpace.X4, vertical = NeoSpace.X3),
         verticalArrangement = Arrangement.spacedBy(NeoSpace.X2),
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(NeoSpace.X3)) {
+            if (selectionMode) NeoSelectBox(selected = selected)
             Column(Modifier.weight(1f)) {
                 Text(text = row.title, style = Neo.type.bodyMedium.copy(color = colors.text), maxLines = 1)
                 if (row.accountLabel != null || row.subtitle.isNotBlank()) {

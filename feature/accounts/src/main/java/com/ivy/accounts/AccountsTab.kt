@@ -1,5 +1,6 @@
 package com.ivy.accounts
 
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -34,6 +35,7 @@ import androidx.compose.ui.unit.dp
 import com.ivy.base.legacy.Theme
 import com.ivy.data.model.Account
 import com.ivy.data.model.AccountId
+import com.ivy.data.model.CreditCardId
 import com.ivy.data.model.primitive.AssetCode
 import com.ivy.data.model.primitive.ColorInt
 import com.ivy.data.model.primitive.IconAsset
@@ -44,6 +46,8 @@ import com.ivy.legacy.IvyWalletPreview
 import com.ivy.legacy.data.model.AccountData
 import com.ivy.legacy.utils.horizontalSwipeListener
 import com.ivy.legacy.utils.rememberSwipeListenerState
+import com.ivy.navigation.CreditCardsScreen
+import com.ivy.navigation.EditCreditCardScreen
 import com.ivy.navigation.TransactionsScreen
 import com.ivy.navigation.navigation
 import com.ivy.navigation.screenScopedViewModel
@@ -54,6 +58,9 @@ import com.ivy.ui.neo.Neo
 import com.ivy.ui.neo.NeoShapes
 import com.ivy.ui.neo.NeoSpace
 import com.ivy.ui.neo.NeoStroke
+import com.ivy.ui.neo.components.CardPressedScale
+import com.ivy.ui.neo.components.DotMatrixBar
+import com.ivy.ui.neo.components.NeoButton
 import com.ivy.ui.neo.components.NeoCard
 import com.ivy.ui.neo.components.NeoIconButton
 import com.ivy.ui.neo.components.NeoLabel
@@ -61,6 +68,8 @@ import com.ivy.ui.neo.components.NeoMath
 import com.ivy.ui.neo.components.NeoTopBar
 import com.ivy.ui.neo.components.StepAmount
 import com.ivy.ui.neo.components.TypeBadge
+import com.ivy.ui.neo.components.pressScale
+import com.ivy.ui.neo.components.rememberPressScale
 import com.ivy.ui.rememberScrollPositionListState
 import com.ivy.wallet.ui.theme.Green
 import com.ivy.wallet.ui.theme.GreenLight
@@ -137,6 +146,13 @@ private fun BoxWithConstraintsScope.UI(
                         onClick = { onEvent(AccountsEvent.OnReorderModalVisible(reorderVisible = true)) },
                         modifier = Modifier.testTag("reorder_button"),
                     )
+                    if (state.cards.size > 1) {
+                        NeoIconButton(
+                            contentDescription = stringResource(R.string.accounts_reorder_cards),
+                            icon = R.drawable.ic_reorder,
+                            onClick = { onEvent(AccountsEvent.OnCardsReorderVisible(visible = true)) },
+                        )
+                    }
                 }
             }
             if (!state.hideTotalBalance) {
@@ -165,7 +181,45 @@ private fun BoxWithConstraintsScope.UI(
                     modifier = Modifier.padding(horizontal = NeoSpace.Screen),
                 )
             }
+            item(key = "cards_header") {
+                NeoLabel(
+                    text = stringResource(R.string.accounts_cards_title),
+                    modifier = Modifier.padding(horizontal = NeoSpace.Screen),
+                )
+            }
+            items(state.cards, key = { "card_${it.id}" }) { card ->
+                CreditCardRow(
+                    card = card,
+                    onOpen = { nav.navigateTo(CreditCardsScreen(focusCardId = CreditCardId(card.id))) },
+                    onEdit = { nav.navigateTo(EditCreditCardScreen(cardId = CreditCardId(card.id))) },
+                    modifier = Modifier.padding(horizontal = NeoSpace.Screen),
+                )
+            }
+            item(key = "add_card") {
+                NeoButton(
+                    text = stringResource(R.string.accounts_add_card),
+                    primary = false,
+                    onClick = { nav.navigateTo(EditCreditCardScreen(cardId = null)) },
+                    modifier = Modifier.padding(horizontal = NeoSpace.Screen).fillMaxWidth(),
+                )
+            }
         }
+    }
+
+    ReorderModalSingleType(
+        visible = state.cardReorderVisible,
+        initialItems = state.cards,
+        dismiss = { onEvent(AccountsEvent.OnCardsReorderVisible(visible = false)) },
+        onReordered = { onEvent(AccountsEvent.OnReorderCards(reordered = it)) }
+    ) { _, item ->
+        Text(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(end = 24.dp)
+                .padding(vertical = 8.dp),
+            text = item.name,
+            style = UI.typo.b1.style(color = UI.colors.pureInverse, fontWeight = FontWeight.Bold)
+        )
     }
 
     ReorderModalSingleType(
@@ -243,13 +297,20 @@ private fun AccountCard(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val press = rememberPressScale(CardPressedScale)
     val account = accountData.account
     val currency = account.asset.code
     val prefix = NeoMath.currencySymbol(currency)
     NeoCard(
         modifier = modifier
+            .pressScale(press)
             .clip(NeoShapes.Card)
-            .clickable(role = Role.Button, onClick = hapticOnClick(HapticKind.CLICK, onClick)),
+            .clickable(
+                interactionSource = press.interaction,
+                indication = LocalIndication.current,
+                role = Role.Button,
+                onClick = hapticOnClick(HapticKind.CLICK, onClick),
+            ),
         contentPadding = NeoSpace.X4,
     ) {
         Row(
@@ -316,6 +377,58 @@ private fun AccountCard(
     }
 }
 
+/** A credit card in the hub: outstanding, a 24-dot limit gauge and the due date; tap for guardrails. */
+@Composable
+private fun CreditCardRow(
+    card: AccountCardUi,
+    onOpen: () -> Unit,
+    onEdit: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val press = rememberPressScale(CardPressedScale)
+    NeoCard(
+        modifier = modifier
+            .pressScale(press)
+            .clip(NeoShapes.Card)
+            .clickable(
+                interactionSource = press.interaction,
+                indication = LocalIndication.current,
+                role = Role.Button,
+                onClick = hapticOnClick(HapticKind.CLICK, onOpen),
+            ),
+        contentPadding = NeoSpace.X4,
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(NeoSpace.X2),
+        ) {
+            Text(
+                text = card.name,
+                style = Neo.type.section.copy(color = Neo.colors.text),
+                maxLines = 1,
+                modifier = Modifier.weight(1f),
+            )
+            if (card.lastDigits.isNotEmpty()) TypeBadge(text = "•• ${card.lastDigits}")
+            TypeBadge(
+                text = if (card.isOverdue) {
+                    stringResource(R.string.accounts_card_overdue)
+                } else {
+                    stringResource(R.string.accounts_card_due, card.daysUntilDue.toInt())
+                }
+            )
+        }
+        NeoLabel(stringResource(R.string.accounts_card_outstanding))
+        StepAmount(amount = card.outstanding, prefix = card.currencyPrefix, size = Neo.type.title.fontSize)
+        DotMatrixBar(fraction = card.utilization, columns = CardGaugeColumns, rows = 2)
+        NeoButton(
+            text = stringResource(R.string.accounts_card_edit),
+            onClick = onEdit,
+            primary = false,
+        )
+    }
+}
+
+private const val CardGaugeColumns = 24
 private val ListBottomClearance = 150.dp
 private val AccountDot = 10.dp
 

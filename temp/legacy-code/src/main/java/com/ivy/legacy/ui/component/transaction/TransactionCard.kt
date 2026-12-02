@@ -74,7 +74,7 @@ import com.ivy.wallet.ui.theme.GradientRed
 import com.ivy.wallet.ui.theme.Gray
 import com.ivy.wallet.ui.theme.Green
 import com.ivy.wallet.ui.theme.GreenDark
-import com.ivy.wallet.ui.theme.Ivy
+import com.ivy.wallet.ui.theme.Violet
 import com.ivy.wallet.ui.theme.IvyDark
 import com.ivy.wallet.ui.theme.Orange
 import com.ivy.wallet.ui.theme.Red
@@ -93,7 +93,7 @@ import java.time.ZoneOffset
 import java.util.UUID
 
 @Suppress("CyclomaticComplexMethod", "LongMethod")
-@Deprecated("Old design system. Use `:ivy-design` and Material3")
+@Deprecated("Old design system. Use the Neo design system (com.ivy.ui.neo)")
 @Composable
 fun TransactionCard(
     baseData: AppBaseData,
@@ -623,7 +623,7 @@ fun TypeAmountCurrency(
                     icon = R.drawable.ic_transfer,
                     gradient = GradientIvy,
                     iconTint = White,
-                    textColor = Ivy
+                    textColor = Violet
                 )
             }
         }

@@ -1,8 +1,11 @@
 package com.ivy.transaction
 
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraintsScope
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
@@ -19,6 +22,7 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.graphics.toArgb
@@ -26,6 +30,7 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.tooling.preview.Preview
@@ -56,13 +61,22 @@ import com.ivy.navigation.IvyPreview
 import com.ivy.navigation.navigation
 import com.ivy.navigation.screenScopedViewModel
 import com.ivy.ui.R
+import com.ivy.ui.neo.Neo
+import com.ivy.ui.neo.NeoSpace
+import com.ivy.ui.neo.components.KeycapGrid
+import com.ivy.ui.neo.components.KeycapItem
 import com.ivy.ui.neo.components.NeoAccountChip
 import com.ivy.ui.neo.components.NeoAccountStrip
+import com.ivy.ui.neo.components.NeoConfirmSheet
+import com.ivy.ui.neo.components.NeoLabel
+import com.ivy.ui.neo.components.NeoMath
+import com.ivy.ui.neo.components.ReceiptStub
+import com.ivy.ui.neo.components.StepAmount
+import com.ivy.ui.neo.components.TypeBadge
 import com.ivy.wallet.domain.data.CustomExchangeRateState
 import com.ivy.wallet.domain.data.IvyCurrency
 import com.ivy.wallet.domain.deprecated.logic.model.CreateAccountData
 import com.ivy.wallet.domain.deprecated.logic.model.CreateCategoryData
-import com.ivy.wallet.ui.edit.core.Category
 import com.ivy.wallet.ui.edit.core.DueDate
 import com.ivy.wallet.ui.edit.core.EditBottomSheet
 import com.ivy.wallet.ui.edit.core.Title
@@ -71,7 +85,6 @@ import com.ivy.wallet.ui.theme.components.AddPrimaryAttributeButton
 import com.ivy.wallet.ui.theme.components.ChangeTransactionTypeModal
 import com.ivy.wallet.ui.theme.components.CustomExchangeRateCard
 import com.ivy.wallet.ui.theme.modal.DateTimeWheelsModal
-import com.ivy.wallet.ui.theme.modal.DeleteModal
 import com.ivy.wallet.ui.theme.modal.ModalAdd
 import com.ivy.wallet.ui.theme.modal.ModalCheck
 import com.ivy.wallet.ui.theme.modal.ModalSave
@@ -287,6 +300,14 @@ private fun BoxWithConstraintsScope.UI(
             onAccountChange(picked)
         }
     }
+    val moreLabel = stringResource(R.string.neo_more)
+    val categoryKeys = remember(categories, moreLabel) {
+        (
+            categories.take(MaxCategoryKeys).map {
+                KeycapItem(id = it.id.value.toString(), label = it.name.value, glyph = it.name.value.take(1))
+            } + KeycapItem(id = MoreCategoriesKey, label = moreLabel, glyph = "…")
+            ).toImmutableList()
+    }
     val accountChips = remember(accounts) {
         accounts.map { NeoAccountChip(id = it.id, name = it.name, detail = it.currency) }.toImmutableList()
     }
@@ -321,7 +342,7 @@ private fun BoxWithConstraintsScope.UI(
         NeoAccountStrip(
             label = when (transactionType) {
                 TransactionType.INCOME -> stringResource(R.string.add_money_to)
-                TransactionType.EXPENSE -> stringResource(R.string.pay_with)
+                TransactionType.EXPENSE -> stringResource(R.string.paid_by)
                 TransactionType.TRANSFER -> stringResource(R.string.from)
             },
             chips = accountChips,
@@ -336,6 +357,38 @@ private fun BoxWithConstraintsScope.UI(
                 selectedId = toAccount?.id,
                 onSelect = { id -> accounts.firstOrNull { it.id == id }?.let(onToAccountChange) },
             )
+        }
+
+        Spacer(Modifier.height(16.dp))
+
+        // The receipt: what the transaction is, how much, and which account or card it was paid by.
+        ReceiptStub(
+            modifier = Modifier
+                .padding(horizontal = NeoSpace.Screen)
+                .clickable(role = Role.Button, onClick = { amountModalShown = true }),
+            stub = {
+                Row(
+                    modifier = Modifier.padding(bottom = NeoSpace.X4),
+                    horizontalArrangement = Arrangement.spacedBy(NeoSpace.X2),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    NeoLabel(stringResource(receiptAccountLabel(transactionType)))
+                    TypeBadge(text = account?.name.orEmpty(), maxLines = 1)
+                }
+            },
+        ) {
+            NeoLabel(stringResource(R.string.neo_amount))
+            StepAmount(
+                amount = amount.toBigDecimal(),
+                prefix = NeoMath.currencySymbol(baseCurrency),
+                size = Neo.type.display.fontSize,
+                color = when (transactionType) {
+                    TransactionType.INCOME -> Neo.colors.inflow
+                    TransactionType.EXPENSE -> Neo.colors.outflow
+                    TransactionType.TRANSFER -> Neo.colors.text
+                },
+            )
+            Spacer(Modifier.height(NeoSpace.X3))
         }
 
         Spacer(Modifier.height(24.dp))
@@ -381,9 +434,25 @@ private fun BoxWithConstraintsScope.UI(
 
         Spacer(Modifier.height(32.dp))
 
-        Category(category = category, onChooseCategory = {
-            chooseCategoryModalVisible = true
-        })
+        // Category as a keycap board: one tap to latch, "More" opens the full picker (search, create, edit).
+        NeoLabel(
+            text = stringResource(R.string.categories),
+            modifier = Modifier.padding(horizontal = NeoSpace.Screen),
+        )
+        Spacer(Modifier.height(8.dp))
+        KeycapGrid(
+            items = categoryKeys,
+            selectedId = category?.id?.value?.toString(),
+            onSelect = { id ->
+                if (id == MoreCategoriesKey) {
+                    chooseCategoryModalVisible = true
+                } else {
+                    onCategoryChange(categories.firstOrNull { it.id.value.toString() == id })
+                }
+            },
+            modifier = Modifier.padding(horizontal = NeoSpace.Screen),
+            columns = 4,
+        )
 
         Spacer(Modifier.height(16.dp))
 
@@ -601,14 +670,19 @@ private fun BoxWithConstraintsScope.UI(
         }
     )
 
-    DeleteModal(
+    // Neo confirmation sheets (instead of the legacy modals): delete and the loan account-change check.
+    NeoConfirmSheet(
         visible = deleteTrnModalVisible,
         title = stringResource(R.string.confirm_deletion),
-        description = stringResource(R.string.transaction_confirm_deletion_description),
-        dismiss = { deleteTrnModalVisible = false }
-    ) {
-        onDelete()
-    }
+        text = stringResource(R.string.transaction_confirm_deletion_description),
+        confirmLabel = stringResource(R.string.delete),
+        destructive = true,
+        onConfirm = {
+            deleteTrnModalVisible = false
+            onDelete()
+        },
+        onDismiss = { deleteTrnModalVisible = false },
+    )
 
     ChangeTransactionTypeModal(
         visible = changeTransactionTypeModalVisible,
@@ -621,19 +695,16 @@ private fun BoxWithConstraintsScope.UI(
         onSetTransactionType(it)
     }
 
-    DeleteModal(
+    NeoConfirmSheet(
         visible = accountChangeModal,
         title = stringResource(R.string.confirm_account_change),
-        description = stringResource(R.string.confirm_account_change_description),
-        buttonText = stringResource(R.string.confirm),
-        iconStart = R.drawable.ic_agreed,
-        dismiss = {
+        text = stringResource(R.string.confirm_account_change_description),
+        onConfirm = {
+            selectedAcc?.let { onAccountChange(it) }
             accountChangeModal = false
-        }
-    ) {
-        selectedAcc?.let { onAccountChange(it) }
-        accountChangeModal = false
-    }
+        },
+        onDismiss = { accountChangeModal = false },
+    )
 
     ProgressModal(
         title = stringResource(R.string.confirm_account_change),
@@ -695,6 +766,15 @@ private fun shouldFocusTitle(
 ): Boolean = titleTextFieldValue.text.isBlank() && type != TransactionType.TRANSFER
 
 private fun shouldFocusAmount(amount: Double) = amount == 0.0
+
+private const val MoreCategoriesKey = "more"
+private const val MaxCategoryKeys = 7
+
+private fun receiptAccountLabel(type: TransactionType): Int = when (type) {
+    TransactionType.INCOME -> R.string.add_money_to
+    TransactionType.EXPENSE -> R.string.paid_by
+    TransactionType.TRANSFER -> R.string.from
+}
 
 /** For Preview purpose **/
 private val testDateTime = LocalDateTime.of(2023, 4, 27, 0, 35)

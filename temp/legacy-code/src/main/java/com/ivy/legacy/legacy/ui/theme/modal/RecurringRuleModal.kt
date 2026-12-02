@@ -38,7 +38,7 @@ import kotlinx.collections.immutable.toImmutableList
 import java.time.LocalDateTime
 import java.util.UUID
 
-@Deprecated("Old design system. Use `:ivy-design` and Material3")
+@Deprecated("Old design system. Use the Neo design system (com.ivy.ui.neo)")
 data class RecurringRuleModalData(
     val initialStartDate: LocalDateTime?,
     val initialIntervalN: Int?,
@@ -47,7 +47,7 @@ data class RecurringRuleModalData(
     val id: UUID = UUID.randomUUID()
 )
 
-@Deprecated("Old design system. Use `:ivy-design` and Material3")
+@Deprecated("Old design system. Use the Neo design system (com.ivy.ui.neo)")
 @Suppress("ParameterNaming")
 @Composable
 fun BoxWithConstraintsScope.RecurringRuleModal(

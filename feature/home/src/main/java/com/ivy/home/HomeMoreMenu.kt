@@ -35,7 +35,6 @@ import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -47,14 +46,11 @@ import androidx.compose.ui.zIndex
 import com.ivy.base.legacy.Theme
 import com.ivy.design.l0_system.UI
 import com.ivy.design.utils.thenIf
-import com.ivy.legacy.Constants
 import com.ivy.legacy.ivyWalletCtx
-import com.ivy.legacy.rootScreen
 import com.ivy.legacy.utils.clickableNoIndication
 import com.ivy.legacy.utils.colorLerp
 import com.ivy.legacy.utils.lerp
 import com.ivy.legacy.utils.navigationBarInset
-import com.ivy.legacy.utils.openUrl
 import com.ivy.legacy.utils.rememberInteractionSource
 import com.ivy.legacy.utils.rememberSwipeListenerState
 import com.ivy.legacy.utils.springBounce
@@ -266,8 +262,6 @@ private fun ColumnScope.Content(
 
     Spacer(Modifier.height(16.dp))
 
-    OpenSource()
-
     Spacer(Modifier.weight(1f))
 }
 
@@ -279,24 +273,6 @@ private fun SearchButton(
         title = stringResource(R.string.search_transactions),
         icon = R.drawable.ic_search,
         onClick = onClick,
-        modifier = Modifier.padding(horizontal = NeoSpace.Screen),
-    )
-}
-
-@Composable
-private fun ColumnScope.OpenSource() {
-    val uriHandler = LocalUriHandler.current
-    NeoAttributeRow(
-        title = stringResource(R.string.ivy_wallet_open_source),
-        icon = R.drawable.github_logo,
-        value = Constants.URL_IVY_WALLET_REPO.removePrefix("https://"),
-        valueColor = Neo.colors.muted,
-        onClick = {
-            openUrl(
-                uriHandler = uriHandler,
-                url = Constants.URL_IVY_WALLET_REPO
-            )
-        },
         modifier = Modifier.padding(horizontal = NeoSpace.Screen),
     )
 }
@@ -417,16 +393,6 @@ private fun QuickAccess(
 //        ) {
 //            ivyContext.navigateTo(Screen.Charts)
 //        }
-
-            val rootScreen = rootScreen()
-            MoreMenuButton(
-                icon = R.drawable.home_more_menu_share,
-                label = stringResource(R.string.share_ivy)
-            ) {
-                rootScreen.shareIvyWallet()
-            }
-
-            Spacer(Modifier.weight(1f))
 
             MoreMenuButton(
                 icon = R.drawable.home_more_menu_reports,

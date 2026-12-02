@@ -26,6 +26,7 @@ import com.ivy.base.legacy.Theme
 import com.ivy.design.utils.IvyComponentPreview
 import com.ivy.legacy.data.AppBaseData
 import com.ivy.legacy.data.LegacyDueSection
+import com.ivy.legacy.ui.component.transaction.TransactionSelectionBar
 import com.ivy.legacy.ui.component.transaction.neoTransactions
 import com.ivy.legacy.utils.densityScope
 import com.ivy.legacy.utils.keyboardOnlyWindowInsets
@@ -39,6 +40,7 @@ import com.ivy.ui.neo.NeoPreviewSurface
 import com.ivy.ui.neo.NeoSpace
 import com.ivy.ui.neo.components.NeoTextField
 import com.ivy.ui.neo.components.NeoTopBar
+import com.ivy.ui.neo.components.rememberTransactionSelection
 import com.ivy.wallet.domain.pure.data.IncomeExpensePair
 import com.ivy.wallet.ui.theme.modal.DURATION_MODAL_ANIM
 import kotlinx.collections.immutable.persistentListOf
@@ -68,6 +70,7 @@ private fun SearchUi(
 ) {
     val listState = rememberLazyListState()
     var searchQuery by remember { mutableStateOf(uiState.searchQuery) }
+    val selection = rememberTransactionSelection()
 
     LaunchedEffect(uiState.transactions) {
         // scroll to top when transactions are changed
@@ -122,6 +125,7 @@ private fun SearchUi(
                 onSkipAllTransactions = { },
                 emptyStateTitle = emptyStateTitle,
                 emptyStateText = emptyStateText,
+                selection = selection,
             )
 
             item {
@@ -138,6 +142,7 @@ private fun SearchUi(
                 Box(Modifier.height(keyboardShownInsetDp))
             }
         }
+        TransactionSelectionBar(selection = selection)
     }
 }
 

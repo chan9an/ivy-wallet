@@ -56,7 +56,7 @@ import com.ivy.ui.neo.components.StepAmount
 import com.ivy.ui.neo.neoHeading
 import com.ivy.wallet.domain.deprecated.logic.model.CreateAccountData
 import com.ivy.wallet.ui.theme.Green
-import com.ivy.wallet.ui.theme.Ivy
+import com.ivy.wallet.ui.theme.Violet
 import com.ivy.wallet.ui.theme.IvyDark
 import com.ivy.wallet.ui.theme.components.GradientCutBottom
 import com.ivy.wallet.ui.theme.components.ItemIconMDefaultIcon
@@ -285,7 +285,7 @@ private fun Preview_Empty() {
                 CreateAccountData(
                     name = "Bank",
                     currency = baseCurrency,
-                    color = Ivy,
+                    color = Violet,
                     icon = "bank",
                     balance = 0.0
                 ),
@@ -321,7 +321,7 @@ private fun Preview_Accounts() {
                 CreateAccountData(
                     name = "Bank",
                     currency = baseCurrency,
-                    color = Ivy,
+                    color = Violet,
                     icon = "bank",
                     balance = 0.0
                 ),
@@ -366,7 +366,7 @@ private fun Preview_Premium() {
                 CreateAccountData(
                     name = "Bank",
                     currency = baseCurrency,
-                    color = Ivy,
+                    color = Violet,
                     icon = "bank",
                     balance = 0.0
                 ),

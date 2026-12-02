@@ -300,7 +300,7 @@ fun LazyListScope.sectionDivider(text: String) {
         Text(text = neoHeading(text), style = Neo.type.section.copy(color = Neo.colors.text))
         Text(
             text = """
-                Match the CSV column with the appropriate Ivy type.
+                Match the CSV column with the appropriate field.
                 If the parsing is successful the border will turn green.
             """.trimIndent(),
             style = Neo.type.caption.copy(color = Neo.colors.muted)

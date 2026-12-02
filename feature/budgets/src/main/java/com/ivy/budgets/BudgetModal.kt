@@ -50,7 +50,7 @@ import com.ivy.wallet.ui.theme.modal.edit.AmountModal
 import kotlinx.collections.immutable.toImmutableList
 import java.util.UUID
 
-@Deprecated("Old design system. Use `:ivy-design` and Material3")
+@Deprecated("Old design system. Use the Neo design system (com.ivy.ui.neo)")
 data class BudgetModalData(
     val budget: Budget?,
 
@@ -62,7 +62,7 @@ data class BudgetModalData(
     val autoFocusKeyboard: Boolean = true,
 )
 
-@Deprecated("Old design system. Use `:ivy-design` and Material3")
+@Deprecated("Old design system. Use the Neo design system (com.ivy.ui.neo)")
 @Composable
 fun BoxWithConstraintsScope.BudgetModal(
     modal: BudgetModalData?,

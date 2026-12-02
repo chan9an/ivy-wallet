@@ -28,12 +28,15 @@ class AiPromptBuilder @Inject constructor() {
         }
         appendLine("- Amounts are in the currency of the account used. Never convert currencies.")
         appendLine()
-        appendLine("## My accounts (use these exact names)")
-        appendNames(
-            context.accounts.map { ref ->
-                ref.detail?.let { "${ref.name.quoted()} ($it)" } ?: ref.name.quoted()
-            }
+        val cardIds = context.creditCards.map { it.id }.toSet()
+        appendLine("## My accounts (use these exact names; bank, UPI, cash)")
+        appendNames(context.accounts.filter { it.id !in cardIds }.map { it.label() })
+        appendLine()
+        appendLine(
+            "## My credit cards (they are accounts too: when I paid with a card, " +
+                "set \"account\" to the card's exact name)"
         )
+        appendNames(context.creditCards.map { it.label() })
         appendLine()
         appendLine("## My categories (use these exact names)")
         appendNames(context.categories.map { it.name.quoted() })
@@ -55,6 +58,8 @@ class AiPromptBuilder @Inject constructor() {
         }
         append("My description of the day:")
     }
+
+    private fun AiImportRef.label(): String = detail?.let { "${name.quoted()} ($it)" } ?: name.quoted()
 
     private fun StringBuilder.appendNames(names: List<String>) {
         if (names.isEmpty()) {

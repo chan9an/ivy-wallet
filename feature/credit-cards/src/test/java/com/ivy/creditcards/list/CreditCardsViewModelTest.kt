@@ -24,6 +24,7 @@ import com.ivy.ui.testing.runTest
 import io.kotest.matchers.shouldBe
 import io.mockk.coEvery
 import io.mockk.coVerify
+import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -73,6 +74,7 @@ class CreditCardsViewModelTest : ComposeViewModelTest() {
         ),
     )
 
+    private val timeProvider = mockk<com.ivy.base.time.TimeProvider>()
     private lateinit var viewModel: CreditCardsViewModel
 
     @Before
@@ -83,6 +85,7 @@ class CreditCardsViewModelTest : ComposeViewModelTest() {
             runBlocking { cards.findAll() }.map { overview(it, linked = it.accountId != null) }
         }
         coEvery { accountDao.findAll(any()) } returns listOf(cardAccount, bank, usd)
+        every { timeProvider.localDateNow() } returns LocalDate.parse("2026-03-20")
         viewModel = CreditCardsViewModel(
             loader = loader,
             repository = CreditCardRepository(cards, cards, TestDispatchersProvider),
@@ -90,6 +93,7 @@ class CreditCardsViewModelTest : ComposeViewModelTest() {
             payCardBill = payBill,
             reminderScheduler = scheduler,
             dispatchers = TestDispatchersProvider,
+            timeProvider = timeProvider,
         )
     }
 

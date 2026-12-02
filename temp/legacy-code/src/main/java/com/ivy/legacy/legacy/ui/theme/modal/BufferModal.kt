@@ -14,7 +14,7 @@ import com.ivy.wallet.ui.theme.components.BufferBattery
 import com.ivy.wallet.ui.theme.modal.edit.AmountModal
 import java.util.*
 
-@Deprecated("Old design system. Use `:ivy-design` and Material3")
+@Deprecated("Old design system. Use the Neo design system (com.ivy.ui.neo)")
 data class BufferModalData(
     val balance: Double,
     val buffer: Double,
@@ -22,7 +22,7 @@ data class BufferModalData(
     val id: UUID = UUID.randomUUID()
 )
 
-@Deprecated("Old design system. Use `:ivy-design` and Material3")
+@Deprecated("Old design system. Use the Neo design system (com.ivy.ui.neo)")
 @Suppress("ParameterNaming")
 @Composable
 fun BoxWithConstraintsScope.BufferModal(

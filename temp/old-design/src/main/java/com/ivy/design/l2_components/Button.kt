@@ -22,7 +22,7 @@ import com.ivy.design.utils.padding
 import com.ivy.ui.haptics.HapticKind
 import com.ivy.ui.haptics.hapticOnClick
 
-@Deprecated("Old design system. Use `:ivy-design` and Material3")
+@Deprecated("Old design system. Use the Neo design system (com.ivy.ui.neo)")
 @Composable
 fun Button(
     modifier: Modifier = Modifier,

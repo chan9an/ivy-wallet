@@ -20,7 +20,7 @@ import com.ivy.legacy.utils.shouldShortAmount
 import com.ivy.ui.privacy.maskedIfPrivate
 
 @SuppressLint("ComposeModifierMissing")
-@Deprecated("Old design system. Use `:ivy-design` and Material3")
+@Deprecated("Old design system. Use the Neo design system (com.ivy.ui.neo)")
 @Composable
 fun AmountCurrencyB2Row(
     amount: Double,

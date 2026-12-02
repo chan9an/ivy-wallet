@@ -43,6 +43,20 @@ class AiPromptBuilderTest {
     }
 
     @Test
+    fun `lists credit cards by exact name separately from other accounts`() {
+        val card = AiImportRef(UUID.randomUUID(), "Axis CC", "INR")
+        val withCard = context.copy(accounts = context.accounts + card, creditCards = listOf(card))
+
+        val prompt = builder.build(withCard)
+
+        val accountsSection = prompt.substringAfter("## My accounts").substringBefore("## My credit cards")
+        accountsSection shouldContain "- \"HDFC Bank\" (INR)"
+        accountsSection shouldNotContain "Axis CC"
+        prompt.substringAfter("## My credit cards").substringBefore("## My categories") shouldContain
+            "- \"Axis CC\" (INR)"
+    }
+
+    @Test
     fun `includes base currency date and timezone`() {
         val prompt = builder.build(context)
 
@@ -77,7 +91,7 @@ class AiPromptBuilderTest {
         )
 
         prompt shouldNotContain "Base currency"
-        prompt shouldContain "## My accounts (use these exact names)\n(none)"
+        prompt shouldContain "## My accounts (use these exact names; bank, UPI, cash)\n(none)"
         prompt shouldContain "## My categories (use these exact names)\n(none)"
         prompt shouldContain "## People I already track (reuse this exact spelling)\n(none)"
     }

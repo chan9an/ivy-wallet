@@ -10,21 +10,14 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "IvyWallet"
+rootProject.name = "NeoLedger"
 include(":app")
-include(":ci-actions:base")
-include(":ci-actions:compose-stability")
-include(":ci-actions:issue-assign")
-include(":ci-actions:issue-create-comment")
-include(":ci-actions:pr-description-check")
 include(":feature:accounts")
 include(":feature:attributions")
 include(":feature:balance")
 include(":feature:budgets")
 include(":feature:categories")
-include(":feature:contributors")
 include(":feature:credit-cards")
-include(":feature:disclaimer")
 include(":feature:edit-transaction")
 include(":feature:exchange-rates")
 include(":feature:features")
@@ -35,7 +28,6 @@ include(":feature:main")
 include(":feature:onboarding")
 include(":feature:piechart")
 include(":feature:planned-payments")
-include(":feature:releases")
 include(":feature:reports")
 include(":feature:search")
 include(":feature:settings")

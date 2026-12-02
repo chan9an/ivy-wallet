@@ -31,7 +31,7 @@ val LocalTimeProvider = compositionLocalOf<TimeProvider> { error("No LocalTimePr
 val LocalTimeFormatter = compositionLocalOf<TimeFormatter> { error("No LocalTimeFormatter") }
 
 @SuppressLint("ComposeModifierMissing")
-@Deprecated("Old design system. Use `:ivy-design` and Material3")
+@Deprecated("Old design system. Use the Neo design system (com.ivy.ui.neo)")
 @Composable
 fun IvyUI(
     timeConverter: TimeConverter,
@@ -83,7 +83,7 @@ private fun WrapWithSurface(
     }
 }
 
-@Deprecated("Old design system. Use `:ivy-design` and Material3")
+@Deprecated("Old design system. Use the Neo design system (com.ivy.ui.neo)")
 @Composable
 fun ivyContext(): IvyContext {
     return LocalIvyContext.current

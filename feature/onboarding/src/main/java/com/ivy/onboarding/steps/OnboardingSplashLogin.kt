@@ -5,7 +5,6 @@ import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.updateTransition
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.BoxWithConstraintsScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -17,7 +16,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.text.ClickableText
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -28,22 +26,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.layout
-import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import com.ivy.legacy.Constants
 import com.ivy.legacy.IvyWalletCtx
 import com.ivy.legacy.IvyWalletPreview
 import com.ivy.legacy.ivyWalletCtx
 import com.ivy.legacy.utils.clickableNoIndication
 import com.ivy.legacy.utils.lerp
-import com.ivy.legacy.utils.openUrl
 import com.ivy.legacy.utils.rememberInteractionSource
 import com.ivy.legacy.utils.springBounceSlow
 import com.ivy.legacy.utils.toDensityDp
@@ -164,9 +155,9 @@ fun BoxWithConstraintsScope.OnboardingSplashLogin(
                 .clickableNoIndication(rememberInteractionSource()) {
                     internalSwitch = !internalSwitch
                 },
-            painter = painterResource(id = R.drawable.ivy_wallet_logo),
+            painter = painterResource(id = R.drawable.neo_logo),
             contentScale = ContentScale.FillBounds,
-            contentDescription = "Ivy Wallet logo"
+            contentDescription = stringResource(R.string.neo_app_name)
         )
 
         Spacer(Modifier.height(marginTextTop))
@@ -176,7 +167,7 @@ fun BoxWithConstraintsScope.OnboardingSplashLogin(
                 ivyContext = ivyContext,
                 percentTransition = percentTransition
             ),
-            text = "Ivy Wallet",
+            text = stringResource(R.string.neo_app_name),
             style = Neo.type.title.copy(color = Neo.colors.text)
         )
 
@@ -189,25 +180,6 @@ fun BoxWithConstraintsScope.OnboardingSplashLogin(
             ),
             text = stringResource(R.string.your_personal_money_manager),
             style = Neo.type.body.copy(color = Neo.colors.muted)
-        )
-
-        val uriHandler = LocalUriHandler.current
-        Text(
-            modifier = Modifier
-                .animateXCenterToLeft(
-                    ivyContext = ivyContext,
-                    percentTransition = percentTransition
-                )
-                .clickable {
-                    openUrl(
-                        uriHandler = uriHandler,
-                        url = Constants.URL_IVY_WALLET_REPO
-                    )
-                }
-                .padding(vertical = 8.dp)
-                .padding(end = 8.dp),
-            text = stringResource(R.string.opensource),
-            style = Neo.type.label.copy(color = Neo.colors.inflow)
         )
 
         LoginSection(
@@ -265,9 +237,6 @@ private fun LoginSection(
             Spacer(Modifier.weight(3f))
             Spacer(Modifier.height(16.dp))
 
-            PrivacyPolicyAndTC()
-
-            Spacer(Modifier.height(16.dp))
         }
     }
 }
@@ -287,74 +256,6 @@ private fun LocalAccountExplanation() {
         style = Neo.type.caption.copy(color = Neo.colors.muted)
     )
 }
-
-@Composable
-private fun PrivacyPolicyAndTC() {
-    val terms = stringResource(R.string.terms_conditions)
-    val privacy = stringResource(R.string.privacy_policy)
-    val text = stringResource(R.string.by_signing_in, terms, privacy)
-
-    val tcStart = text.indexOf(terms)
-    val tcEnd = tcStart + terms.length
-
-    val privacyStart = text.indexOf(privacy)
-    val privacyEnd = privacyStart + privacy.length
-
-    val linkColor = Neo.colors.inflow
-    val annotatedString = buildAnnotatedString {
-        append(text)
-
-        addStringAnnotation(
-            tag = "URL",
-            annotation = Constants.URL_TC,
-            start = tcStart,
-            end = tcEnd
-        )
-
-        addStringAnnotation(
-            tag = "URL",
-            annotation = Constants.URL_PRIVACY_POLICY,
-            start = privacyStart,
-            end = privacyEnd
-        )
-
-        addStyle(
-            style = SpanStyle(
-                color = linkColor,
-                textDecoration = TextDecoration.Underline
-            ),
-            start = tcStart,
-            end = tcEnd
-        )
-
-        addStyle(
-            style = SpanStyle(
-                color = linkColor,
-                textDecoration = TextDecoration.Underline
-            ),
-            start = privacyStart,
-            end = privacyEnd
-        )
-    }
-
-    val uriHandler = LocalUriHandler.current
-    ClickableText(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 32.dp),
-        text = annotatedString,
-        style = Neo.type.caption.copy(color = Neo.colors.text, textAlign = TextAlign.Center),
-        onClick = {
-            annotatedString
-                .getStringAnnotations("URL", it, it)
-                .forEach { stringAnnotation ->
-                    uriHandler.openUri(stringAnnotation.item)
-                }
-        }
-    )
-}
-
-
 
 @Preview
 @Composable

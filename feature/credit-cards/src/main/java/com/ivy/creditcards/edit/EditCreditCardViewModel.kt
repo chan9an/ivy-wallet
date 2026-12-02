@@ -6,6 +6,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.viewModelScope
+import arrow.core.raise.either
 import com.ivy.base.threading.DispatchersProvider
 import com.ivy.base.time.TimeProvider
 import com.ivy.creditcards.reminder.CreditCardReminderScheduler
@@ -13,10 +14,15 @@ import com.ivy.creditcards.short
 import com.ivy.data.db.dao.read.AccountDao
 import com.ivy.data.db.dao.read.CreditCardDao
 import com.ivy.data.db.dao.read.SettingsDao
-import com.ivy.data.db.dao.write.WriteCreditCardDao
 import com.ivy.data.db.entity.CreditCardEntity
 import com.ivy.data.model.AccountId
+import com.ivy.data.model.Account
 import com.ivy.data.model.CreditCardId
+import com.ivy.data.model.primitive.AssetCode
+import com.ivy.data.model.primitive.ColorInt
+import com.ivy.data.model.primitive.NotBlankTrimmedString
+import com.ivy.data.repository.AccountRepository
+import com.ivy.data.repository.CreditCardRepository
 import com.ivy.domain.usecase.creditcard.BillingCycle
 import com.ivy.domain.usecase.creditcard.CreditCardNetwork
 import com.ivy.domain.usecase.creditcard.CreditCardReminders
@@ -35,7 +41,8 @@ import javax.inject.Inject
 @Suppress("TooManyFunctions")
 class EditCreditCardViewModel @Inject constructor(
     private val creditCardDao: CreditCardDao,
-    private val writeCreditCardDao: WriteCreditCardDao,
+    private val repository: CreditCardRepository,
+    private val accountRepository: AccountRepository,
     private val accountDao: AccountDao,
     private val settingsDao: SettingsDao,
     private val reminderScheduler: CreditCardReminderScheduler,
@@ -99,9 +106,12 @@ class EditCreditCardViewModel @Inject constructor(
 
     /** Loads the card once per [cardId] (null = new card). */
     fun start(cardId: CreditCardId?) {
-        if (started && startedFor == cardId) return
+        // `done` means the last editing session ended: a reused ViewModel must start from a clean slate, otherwise
+        // the screen would close again right away (or show the previous card's fields).
+        if (started && startedFor == cardId && !done) return
         started = true
         startedFor = cardId
+        resetForm()
         viewModelScope.launch {
             loading = true
             val (card, accountOptions, base) = withContext(dispatchers.io) {
@@ -116,6 +126,26 @@ class EditCreditCardViewModel @Inject constructor(
             card?.let(::fill)
             loading = false
         }
+    }
+
+    private fun resetForm() {
+        done = false
+        existing = null
+        name = ""
+        network = CreditCardNetwork.VISA
+        accountId = null
+        limitText = ""
+        capEnabled = false
+        cap = 0
+        statementBalanceText = ""
+        statementDay = 1
+        dueDay = DEFAULT_DUE_DAY
+        remindersEnabled = true
+        lastDigits = ""
+        face = NeoCardFace.OBSIDIAN
+        remindDaysBefore = CreditCardReminders.DEFAULT_DAYS_BEFORE
+        errors = emptyList()
+        showDeleteConfirm = false
     }
 
     private fun fill(card: CreditCardEntity) {
@@ -179,10 +209,12 @@ class EditCreditCardViewModel @Inject constructor(
         viewModelScope.launch {
             val card = withContext(dispatchers.io) {
                 val order = existing?.orderNum ?: ((creditCardDao.findMaxOrderNum() ?: -1.0) + 1)
+                // Every card is backed by an account, so it can be picked as "Paid by" when adding an expense.
+                val linkedAccountId = accountId?.value ?: createBackingAccount()?.value
                 val entity = CreditCardEntity(
                     name = name.trim(),
                     network = network.name,
-                    accountId = accountId?.value,
+                    accountId = linkedAccountId,
                     currency = existing?.currency,
                     creditLimit = parsed.limit.toDouble(),
                     safeSpendCap = if (capEnabled) cap.toDouble() else null,
@@ -199,7 +231,7 @@ class EditCreditCardViewModel @Inject constructor(
                     capNudgeAt = existing?.capNudgeAt,
                     id = existing?.id ?: UUID.randomUUID(),
                 )
-                writeCreditCardDao.save(entity)
+                repository.save(entity)
                 entity
             }
             reminderScheduler.reschedule(card.id)
@@ -210,11 +242,31 @@ class EditCreditCardViewModel @Inject constructor(
     private fun delete() {
         val card = existing ?: return
         viewModelScope.launch {
-            withContext(dispatchers.io) { writeCreditCardDao.deleteById(card.id) }
+            repository.delete(card.id)
             reminderScheduler.cancel(card.id)
             showDeleteConfirm = false
             done = true
         }
+    }
+
+    /**
+     * A card without an account can't hold expenses, so a card saved with "no account" gets its own one (named
+     * like the card, in the card's currency, counted in the balance as a negative while money is owed).
+     */
+    private suspend fun createBackingAccount(): AccountId? {
+        val account = either {
+            Account(
+                id = AccountId(UUID.randomUUID()),
+                name = NotBlankTrimmedString.from(name.trim()).bind(),
+                asset = AssetCode.from(currency().ifBlank { baseCurrency }).bind(),
+                color = ColorInt(CARD_ACCOUNT_COLOR),
+                icon = null,
+                includeInBalance = true,
+                orderNum = accountRepository.findMaxOrderNum() + 1,
+            )
+        }.getOrNull() ?: return null
+        accountRepository.save(account)
+        return account.id
     }
 
     private data class Parsed(val limit: BigDecimal, val statementBalance: BigDecimal)
@@ -261,6 +313,7 @@ class EditCreditCardViewModel @Inject constructor(
         private const val DEFAULT_CAP_PERCENT = 30
         private const val PERCENT = 100
         private const val MAX_CAP = 1_000_000_000
+        private const val CARD_ACCOUNT_COLOR = 0xFF8A8C94.toInt()
 
         /** About 100 dial steps across the limit, rounded to 1/2/5 × 10ⁿ (e.g. 1,000 for a 1,00,000 limit). */
         internal fun capStep(max: Int): Int {

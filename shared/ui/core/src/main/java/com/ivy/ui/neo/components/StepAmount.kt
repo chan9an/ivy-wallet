@@ -1,5 +1,6 @@
 package com.ivy.ui.neo.components
 
+import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -9,6 +10,11 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -25,6 +31,7 @@ import androidx.compose.ui.unit.sp
 import com.ivy.ui.R
 import com.ivy.ui.neo.LocalPrivacyVeil
 import com.ivy.ui.neo.Neo
+import com.ivy.ui.neo.NeoMotion
 import com.ivy.ui.neo.NeoPreviewSurface
 import com.ivy.ui.neo.NeoSpace
 import java.math.BigDecimal
@@ -45,12 +52,16 @@ fun StepAmount(
     prefix: String = "",
     veiled: Boolean = LocalPrivacyVeil.current,
     veilSquares: Int = RowVeilSquares,
+    animated: Boolean = true,
 ) {
     if (veiled) {
         VeiledAmount(size = size, color = color, squares = veilSquares, modifier = modifier)
         return
     }
-    val parts = NeoMath.splitAmount(amount, signed = signed)
+    // Odometer: when the amount changes the digits count from the old to the new value on a spring instead of
+    // jumping. The first composition (and every list row that scrolls in) shows the value at once.
+    val shown = if (animated) rememberRollingAmount(amount) else amount
+    val parts = NeoMath.splitAmount(shown, signed = signed)
     val style = Neo.type.body.copy(fontSize = size, fontWeight = FontWeight.Bold, color = color)
     Row(modifier = modifier, verticalAlignment = Alignment.Bottom) {
         Text(
@@ -64,6 +75,26 @@ fun StepAmount(
             modifier = Modifier.alignByBaseline(),
         )
     }
+}
+
+/**
+ * The value to display while [target] is rolling: starts from what was on screen when the target changed
+ * (so an interrupted roll continues smoothly) and settles on [target] exactly.
+ */
+@Composable
+internal fun rememberRollingAmount(target: BigDecimal): BigDecimal {
+    var from by remember { mutableStateOf(target) }
+    var to by remember { mutableStateOf(target) }
+    val progress = remember { Animatable(1f) }
+    LaunchedEffect(target) {
+        if (target.compareTo(to) != 0) {
+            from = NeoMath.rolled(from, to, progress.value)
+            to = target
+            progress.snapTo(0f)
+            progress.animateTo(1f, NeoMotion.odometer())
+        }
+    }
+    return NeoMath.rolled(from, to, progress.value)
 }
 
 @Composable

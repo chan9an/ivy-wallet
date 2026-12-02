@@ -49,7 +49,7 @@ import com.ivy.ui.neo.components.NeoLabel
 import com.ivy.ui.neo.neoHeading
 import com.ivy.wallet.domain.deprecated.logic.model.CreateCategoryData
 import com.ivy.wallet.ui.theme.Green
-import com.ivy.wallet.ui.theme.Ivy
+import com.ivy.wallet.ui.theme.Violet
 import com.ivy.wallet.ui.theme.Orange
 import com.ivy.wallet.ui.theme.OrangeLight
 import com.ivy.wallet.ui.theme.Red
@@ -275,7 +275,7 @@ private fun Preview_Empty() {
 
                 CreateCategoryData(
                     name = "Shopping",
-                    color = Ivy,
+                    color = Violet,
                     icon = "shopping"
                 ),
 
@@ -341,7 +341,7 @@ private fun Preview_Categories() {
 
                 CreateCategoryData(
                     name = "Shopping",
-                    color = Ivy,
+                    color = Violet,
                     icon = "shopping"
                 ),
 
@@ -415,7 +415,7 @@ private fun Preview_Premium() {
 
                 CreateCategoryData(
                     name = "Shopping",
-                    color = Ivy,
+                    color = Violet,
                     icon = "shopping"
                 ),
 

@@ -8,6 +8,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.viewModelScope
 import com.ivy.base.threading.DispatchersProvider
+import com.ivy.base.time.TimeProvider
 import com.ivy.creditcards.edit.AccountOptionUi
 import com.ivy.creditcards.edit.EditCreditCardViewModel
 import com.ivy.creditcards.reminder.CreditCardReminderScheduler
@@ -18,6 +19,7 @@ import com.ivy.data.model.AccountId
 import com.ivy.data.model.CreditCardId
 import com.ivy.data.repository.CreditCardRepository
 import com.ivy.domain.usecase.creditcard.BillPayment
+import com.ivy.domain.usecase.creditcard.BillingCycle
 import com.ivy.domain.usecase.creditcard.BillPaymentError
 import com.ivy.domain.usecase.creditcard.CreditCardOverview
 import com.ivy.domain.usecase.creditcard.CreditCardOverviewLoader
@@ -52,6 +54,7 @@ class CreditCardsViewModel @Inject constructor(
     private val payCardBill: PayCardBillUseCase,
     private val reminderScheduler: CreditCardReminderScheduler,
     private val dispatchers: DispatchersProvider,
+    private val timeProvider: TimeProvider,
 ) : ComposeViewModel<CreditCardsState, CreditCardsEvent>() {
 
     private var loading by mutableStateOf(true)
@@ -66,6 +69,7 @@ class CreditCardsViewModel @Inject constructor(
     /** Dial values not saved yet, shown right away. */
     private var pendingCap by mutableStateOf<Int?>(null)
     private var pendingDueDay by mutableStateOf<Int?>(null)
+    private var pendingStatementDay by mutableStateOf<Int?>(null)
     private var saveJob: Job? = null
 
     /** Edits not written yet, composed so quick successive changes (cap, then due day) are all kept. */
@@ -108,6 +112,18 @@ class CreditCardsViewModel @Inject constructor(
                 pendingDueDay = event.day
                 saveSelected(debounce = true) { it.copy(dueDay = event.day) }
             }
+            is CreditCardsEvent.SetStatementDay -> {
+                pendingStatementDay = event.day
+                // A new statement day moves the whole billing cycle, so the statement the balance belongs to is
+                // re-derived from it (same rule as the editor).
+                saveSelected(debounce = true) {
+                    it.copy(
+                        statementDay = event.day,
+                        statementEpochDay = BillingCycle.of(event.day, it.dueDay, timeProvider.localDateNow())
+                            .lastStatementDate.toEpochDay(),
+                    )
+                }
+            }
             is CreditCardsEvent.SetReminders -> saveSelected { it.copy(remindersEnabled = event.enabled) }
             is CreditCardsEvent.SetCapNudge -> saveSelected {
                 it.copy(capNudgeAt = if (event.enabled) CreditCardReminders.DEFAULT_NUDGE_PERCENT else null)
@@ -139,6 +155,7 @@ class CreditCardsViewModel @Inject constructor(
         selectedIndex = index
         pendingCap = null
         pendingDueDay = null
+        pendingStatementDay = null
         lastPayment = null
         payError = null
     }
@@ -172,6 +189,7 @@ class CreditCardsViewModel @Inject constructor(
         load()
         pendingCap = null
         pendingDueDay = null
+        pendingStatementDay = null
     }
 
     private fun payBill() {
@@ -218,6 +236,12 @@ class CreditCardsViewModel @Inject constructor(
         val (range, step) = capRange(limit)
         val cap = pendingCap ?: card.safeSpendCap?.toInt() ?: (limit * DEFAULT_CAP_PERCENT / PERCENT)
         val capValue = BigDecimal.valueOf(cap.toLong())
+        val statementDay = pendingStatementDay ?: card.statementDay
+        val statementCycle = if (pendingStatementDay != null || pendingDueDay != null) {
+            BillingCycle.of(statementDay, pendingDueDay ?: card.dueDay, timeProvider.localDateNow())
+        } else {
+            status.cycle
+        }
         val capLeft = capValue - status.currentCycleSpend
         val days = status.cycle.daysLeftInCycle + 1
         return SelectedCardUi(
@@ -247,6 +271,8 @@ class CreditCardsViewModel @Inject constructor(
             },
             daysLeftInCycle = days,
             dueDay = pendingDueDay ?: card.dueDay,
+            statementDay = statementDay,
+            statementDateLabel = statementCycle.lastStatementDate.short(),
             remindersEnabled = card.remindersEnabled,
             remindDaysBefore = card.remindDaysBefore,
             nudgeEnabled = card.capNudgeAt != null,

@@ -8,6 +8,7 @@ sealed interface CreditCardsEvent {
     data class SelectGuardrailTab(val tab: Int) : CreditCardsEvent
     data class SetCap(val cap: Int) : CreditCardsEvent
     data class SetDueDay(val day: Int) : CreditCardsEvent
+    data class SetStatementDay(val day: Int) : CreditCardsEvent
     data class SetReminders(val enabled: Boolean) : CreditCardsEvent
     data class SetCapNudge(val enabled: Boolean) : CreditCardsEvent
 

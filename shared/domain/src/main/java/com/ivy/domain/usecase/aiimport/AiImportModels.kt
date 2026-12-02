@@ -49,8 +49,11 @@ data class AiImportRef(
 
 /** Live data the parser validates against and the prompt builder describes to the AI. */
 data class AiImportContext(
+    /** Every account the AI may use, credit cards included (a card is an account). */
     val accounts: List<AiImportRef>,
     val categories: List<AiImportRef>,
+    /** The subset of [accounts] that are credit cards, so the prompt can list them separately. */
+    val creditCards: List<AiImportRef> = emptyList(),
     /** Names of people that already exist (e.g. as loans), to reuse their exact spelling. */
     val people: List<String>,
     val baseCurrency: String,

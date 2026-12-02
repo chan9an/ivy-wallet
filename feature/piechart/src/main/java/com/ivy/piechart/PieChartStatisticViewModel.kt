@@ -135,6 +135,7 @@ class PieChartStatisticViewModel @Inject constructor(
                 is PieChartStatisticEvent.OnShowMonthModal -> configureMonthModal(event.timePeriod)
                 is PieChartStatisticEvent.OnCategoryClicked -> onCategoryClicked(event.category)
                 is PieChartStatisticEvent.OnStart -> start(event.screen)
+                is PieChartStatisticEvent.OnSetType -> onSetType(event.type)
             }
         }
     }
@@ -222,6 +223,13 @@ class PieChartStatisticViewModel @Inject constructor(
         totalAmount = totalAmountValue
         categoryAmounts = categoryAmountsValue
         selectedCategory = null
+    }
+
+    /** The Expense / Income switch: same period and accounts, the other side of the ledger. */
+    private suspend fun onSetType(type: TransactionType) {
+        if (type == transactionType) return
+        transactionType = type
+        load(periodValue = period)
     }
 
     private suspend fun onSetPeriod(periodValue: TimePeriod) {

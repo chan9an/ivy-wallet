@@ -1,12 +1,12 @@
 # Architecture
 
-Ivy Wallet follows a less constrained version of [the official Android Developer's guide to app architecture by Google](https://developer.android.com/topic/architecture).
+this app follows a less constrained version of [the official Android Developer's guide to app architecture by Google](https://developer.android.com/topic/architecture).
 
 **Data Mapping:** _Raw model → Domain model → ViewState model_
 
 ![data-mapping](../assets/data-mapping.svg)
 
-> "Programming is a game of information. We receive and send data, on which we perform arbitrary transformations and logic." — Iliyan Germanov
+> Programming is a game of information: we receive and send data, and we perform transformations and logic on it.
 
 **Architecture:** _Data layer → Domain layer (optional) → UI layer_
 
@@ -32,7 +32,7 @@ Combines one or many data sources to implement [CRUD operations](https://en.wiki
 
 ## Domain Layer (optional)
 
-Optional architecture layer for more complex domain logic that combines one or many repositories with business logic and rules (e.g., calculating the balance in Ivy Wallet).
+Optional architecture layer for more complex domain logic that combines one or many repositories with business logic and rules (e.g., calculating the balance in this app).
 
 ### UseCases
 

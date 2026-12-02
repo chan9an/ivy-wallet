@@ -13,9 +13,9 @@ import com.ivy.design.l0_system.asBrush
 import com.ivy.design.utils.ivyPadding
 import com.ivy.design.utils.thenWhen
 
-@Deprecated("Old design system. Use `:ivy-design` and Material3")
+@Deprecated("Old design system. Use the Neo design system (com.ivy.ui.neo)")
 sealed class Background {
-    @Deprecated("Old design system. Use `:ivy-design` and Material3")
+    @Deprecated("Old design system. Use the Neo design system (com.ivy.ui.neo)")
     data class Solid(
         val color: Brush,
         val shape: Shape,
@@ -32,7 +32,7 @@ sealed class Background {
         )
     }
 
-    @Deprecated("Old design system. Use `:ivy-design` and Material3")
+    @Deprecated("Old design system. Use the Neo design system (com.ivy.ui.neo)")
     data class Outlined(
         val color: Brush,
         val width: Dp = 1.dp,
@@ -52,11 +52,11 @@ sealed class Background {
         )
     }
 
-    @Deprecated("Old design system. Use `:ivy-design` and Material3")
+    @Deprecated("Old design system. Use the Neo design system (com.ivy.ui.neo)")
     object None : Background()
 }
 
-@Deprecated("Old design system. Use `:ivy-design` and Material3")
+@Deprecated("Old design system. Use the Neo design system (com.ivy.ui.neo)")
 fun Modifier.background(background: Background): Modifier {
     return thenWhen {
         when (background) {
@@ -78,7 +78,7 @@ fun Modifier.background(background: Background): Modifier {
     }
 }
 
-@Deprecated("Old design system. Use `:ivy-design` and Material3")
+@Deprecated("Old design system. Use the Neo design system (com.ivy.ui.neo)")
 fun Modifier.clipBackground(background: Background): Modifier {
     return thenWhen {
         when (background) {

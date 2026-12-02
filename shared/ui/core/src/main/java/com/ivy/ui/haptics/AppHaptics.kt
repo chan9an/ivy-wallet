@@ -9,6 +9,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
+import com.ivy.ui.sound.TactileSounds
 
 /**
  * The app's tactile vocabulary. Every method is a no-op when the user turned haptics off in Settings.
@@ -67,16 +68,23 @@ val LocalAppHaptics = staticCompositionLocalOf<AppHaptics> { NoOpAppHaptics }
 @Composable
 fun ProvideAppHaptics(
     isEnabled: () -> Boolean,
+    soundsEnabled: () -> Boolean = { false },
     content: @Composable () -> Unit,
 ) {
     val context = LocalContext.current
     val view = LocalView.current
     val currentIsEnabled by rememberUpdatedState(isEnabled)
+    val currentSoundsEnabled by rememberUpdatedState(soundsEnabled)
     val haptics = remember(context, view) {
-        VibratorAppHaptics(
+        val vibrations = VibratorAppHaptics(
             context = context.applicationContext,
             view = view,
             isEnabled = { currentIsEnabled() },
+        )
+        // The sound layer reads its switch on every sound, like haptics: toggling applies instantly.
+        SoundedAppHaptics(
+            delegate = vibrations,
+            sounds = TactileSounds(context.applicationContext, isEnabled = { currentSoundsEnabled() }),
         )
     }
     CompositionLocalProvider(LocalAppHaptics provides haptics, content = content)

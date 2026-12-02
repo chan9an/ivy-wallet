@@ -42,6 +42,7 @@ import com.ivy.legacy.data.model.MainTab
 import com.ivy.legacy.data.model.Month
 import com.ivy.legacy.data.model.TimePeriod
 import com.ivy.legacy.ivyWalletCtx
+import com.ivy.legacy.ui.component.transaction.TransactionSelectionBar
 import com.ivy.legacy.ui.component.transaction.neoTransactions
 import com.ivy.legacy.utils.horizontalSwipeListener
 import com.ivy.legacy.utils.rememberSwipeListenerState
@@ -57,6 +58,8 @@ import com.ivy.ui.neo.NeoSpace
 import com.ivy.ui.neo.NeoTheme
 import com.ivy.ui.neo.components.DockTab
 import com.ivy.ui.neo.components.PillDock
+import com.ivy.ui.neo.components.TransactionSelection
+import com.ivy.ui.neo.components.rememberTransactionSelection
 import com.ivy.ui.rememberScrollPositionListState
 import com.ivy.wallet.domain.data.IvyCurrency
 import com.ivy.wallet.domain.pure.data.IncomeExpensePair
@@ -102,6 +105,7 @@ fun BoxWithConstraintsScope.HomeUi(
     }
 
     val baseCurrency = uiState.baseData.baseCurrency
+    val selection = rememberTransactionSelection()
 
     Box(
         modifier = modifier
@@ -124,7 +128,9 @@ fun BoxWithConstraintsScope.HomeUi(
             onEvent = onEvent,
             onChoosePeriod = { choosePeriodModal = ChoosePeriodModalData(period = uiState.period) },
             onSkipAllTransactions = { skipAllModalVisible = true },
+            selection = selection,
         )
+        TransactionSelectionBar(selection = selection)
         PillDock(
             selected = DockTab.HOME,
             onSelect = { nav.openDockTab(it) },
@@ -210,6 +216,7 @@ private fun HomeLazyColumn(
     onEvent: (HomeEvent) -> Unit,
     onChoosePeriod: () -> Unit,
     onSkipAllTransactions: () -> Unit,
+    selection: TransactionSelection,
     modifier: Modifier = Modifier,
 ) {
     val ivyContext = ivyWalletCtx()
@@ -307,6 +314,7 @@ private fun HomeLazyColumn(
             onSkipAllTransactions = { onSkipAllTransactions() },
             emptyStateTitle = emptyTitle,
             emptyStateText = emptyText,
+            selection = selection,
         )
     }
 }

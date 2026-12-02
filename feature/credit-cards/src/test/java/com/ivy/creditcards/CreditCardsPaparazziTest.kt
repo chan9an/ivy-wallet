@@ -65,6 +65,8 @@ class CreditCardsPaparazziTest(
         perDay = BigDecimal("1166"),
         daysLeftInCycle = 12,
         dueDay = 6,
+        statementDay = 15,
+        statementDateLabel = "15 Mar",
         remindersEnabled = true,
         remindDaysBefore = 3,
         nudgeEnabled = false,

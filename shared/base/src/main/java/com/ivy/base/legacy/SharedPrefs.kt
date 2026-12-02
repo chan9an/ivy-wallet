@@ -31,6 +31,9 @@ class SharedPrefs @Inject constructor(
         /** Global haptic feedback switch. Missing = on. */
         const val HAPTICS_ENABLED = "haptics_enabled"
 
+        /** Tactile UI sounds (ticks, clicks, chime, thud). Missing = on. Never played in silent/vibrate mode. */
+        const val SOUNDS_ENABLED = "sounds_enabled"
+
         /** Turn privacy mode on every time the app is launched. Missing = off. */
         const val PRIVACY_HIDE_ON_LAUNCH = "privacy_hide_on_launch"
         // ----------------------------- App Settings -----------------------------------------------

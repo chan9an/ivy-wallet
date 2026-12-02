@@ -22,10 +22,10 @@ import com.ivy.ui.neo.NeoRadius
  * `UI.colors`, `UI.typo` or `UI.shapes` gets the Neo palette, Geist type and Neo radii without being
  * rewritten (shared components such as buttons and modals are adapted on top, see `IvyButton`).
  */
-@Deprecated("Old design system. Use `:ivy-design` and Material3")
+@Deprecated("Old design system. Use the Neo design system (com.ivy.ui.neo)")
 abstract class IvyWalletDesign : IvyDesign {
 
-    @Deprecated("Old design system. Use `:ivy-design` and Material3")
+    @Deprecated("Old design system. Use the Neo design system (com.ivy.ui.neo)")
     override fun typography(): IvyTypography {
         val geist = NeoFonts.Geist
         val h1 = 40.sp
@@ -52,7 +52,7 @@ abstract class IvyWalletDesign : IvyDesign {
         }
     }
 
-    @Deprecated("Old design system. Use `:ivy-design` and Material3")
+    @Deprecated("Old design system. Use the Neo design system (com.ivy.ui.neo)")
     override fun colors(theme: Theme, isDarkModeEnabled: Boolean): IvyColors = when (theme) {
         Theme.LIGHT -> neoIvyColors(NeoLightColors, NeoDarkColors)
         // Neo's dark palette already is true black-ish obsidian, so AMOLED shares it.
@@ -60,7 +60,7 @@ abstract class IvyWalletDesign : IvyDesign {
         Theme.AUTO -> colors(if (isDarkModeEnabled) Theme.DARK else Theme.LIGHT, isDarkModeEnabled)
     }
 
-    @Deprecated("Old design system. Use `:ivy-design` and Material3")
+    @Deprecated("Old design system. Use the Neo design system (com.ivy.ui.neo)")
     override fun shapes(): IvyShapes {
         return object : IvyShapes() {
             override val r1 = RoundedCornerShape(NeoRadius.Hero)

@@ -66,13 +66,13 @@ import com.ivy.wallet.ui.theme.gradientCutBackgroundTop
 import java.util.UUID
 import kotlin.math.roundToInt
 
-@Deprecated("Old design system. Use `:ivy-design` and Material3")
+@Deprecated("Old design system. Use the Neo design system (com.ivy.ui.neo)")
 private const val DURATION_BACKGROUND_BLUR_ANIM = 400
 
-@Deprecated("Old design system. Use `:ivy-design` and Material3")
+@Deprecated("Old design system. Use the Neo design system (com.ivy.ui.neo)")
 const val DURATION_MODAL_ANIM = 200
 
-@Deprecated("Old design system. Use `:ivy-design` and Material3")
+@Deprecated("Old design system. Use the Neo design system (com.ivy.ui.neo)")
 @Composable
 fun BoxScope.IvyModal(
     id: UUID?,
@@ -224,7 +224,7 @@ private const val ScrimAlpha = 0.85f
 private val HandleWidth = 36.dp
 private val HandleHeight = 4.dp
 
-@Deprecated("Old design system. Use `:ivy-design` and Material3")
+@Deprecated("Old design system. Use the Neo design system (com.ivy.ui.neo)")
 @Composable
 private fun ModalBackHandling(
     modalId: UUID?,
@@ -240,7 +240,7 @@ private fun ModalBackHandling(
     )
 }
 
-@Deprecated("Old design system. Use `:ivy-design` and Material3")
+@Deprecated("Old design system. Use the Neo design system (com.ivy.ui.neo)")
 @Composable
 fun AddModalBackHandling(
     modalId: UUID?,
@@ -285,7 +285,7 @@ private fun removeLastBackHandlerSafe(nav: Navigation) {
     }
 }
 
-@Deprecated("Old design system. Use `:ivy-design` and Material3")
+@Deprecated("Old design system. Use the Neo design system (com.ivy.ui.neo)")
 @Suppress("ParameterNaming")
 @Composable
 fun ModalActionsRow(
@@ -365,7 +365,7 @@ private fun PreviewIvyModal_minimal() {
 
             Text(
                 modifier = Modifier.padding(horizontal = 24.dp),
-                text = "My first Ivy Modal"
+                text = "Modal"
             )
 
             ModalPreviewActionRowSpacer()

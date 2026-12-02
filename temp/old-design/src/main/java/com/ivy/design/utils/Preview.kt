@@ -21,7 +21,7 @@ import com.ivy.design.l0_system.UI
 import com.ivy.ui.time.impl.AndroidDevicePreferences
 import com.ivy.ui.time.impl.IvyTimeFormatter
 
-@Deprecated("Old design system. Use `:ivy-design` and Material3")
+@Deprecated("Old design system. Use the Neo design system (com.ivy.ui.neo)")
 @Composable
 fun IvyComponentPreview(
     modifier: Modifier = Modifier,
@@ -44,7 +44,7 @@ fun IvyComponentPreview(
     }
 }
 
-@Deprecated("Old design system. Use `:ivy-design` and Material3")
+@Deprecated("Old design system. Use the Neo design system (com.ivy.ui.neo)")
 @Composable
 fun IvyPreview(
     design: IvyDesign,
@@ -68,7 +68,7 @@ fun IvyPreview(
     )
 }
 
-@Deprecated("Old design system. Use `:ivy-design` and Material3")
+@Deprecated("Old design system. Use the Neo design system (com.ivy.ui.neo)")
 fun defaultDesign(): IvyDesign = object : IvyWalletDesign() {
     override fun context(): IvyContext = object : IvyContext() {
     }

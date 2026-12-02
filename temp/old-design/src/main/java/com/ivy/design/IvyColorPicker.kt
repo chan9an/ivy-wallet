@@ -21,7 +21,7 @@ import com.ivy.design.l0_system.Green4Dark
 import com.ivy.design.l0_system.Green4Light
 import com.ivy.design.l0_system.GreenDark
 import com.ivy.design.l0_system.GreenLight
-import com.ivy.design.l0_system.Ivy
+import com.ivy.design.l0_system.Violet
 import com.ivy.design.l0_system.IvyDark
 import com.ivy.design.l0_system.IvyLight
 import com.ivy.design.l0_system.Orange
@@ -52,15 +52,15 @@ import com.ivy.design.l0_system.Yellow
 import com.ivy.design.l0_system.YellowDark
 import com.ivy.design.l0_system.YellowLight
 
-@Deprecated("Old design system. Use `:ivy-design` and Material3")
+@Deprecated("Old design system. Use the Neo design system (com.ivy.ui.neo)")
 val IVY_COLOR_PICKER_COLORS_FREE = listOf(
     // Primary
-    Ivy, Purple1, Purple2, Blue, Blue2, Blue3,
+    Violet, Purple1, Purple2, Blue, Blue2, Blue3,
     Green, Green2, Green3, Green4, Yellow,
     Orange, Orange2, Orange3, Red, Red2, Red3,
 )
 
-@Deprecated("Old design system. Use `:ivy-design` and Material3")
+@Deprecated("Old design system. Use the Neo design system (com.ivy.ui.neo)")
 val IVY_COLOR_PICKER_COLORS_PREMIUM = listOf(
     // Light
     IvyLight, Purple1Light, Purple2Light, BlueLight, Blue2Light, Blue3Light,

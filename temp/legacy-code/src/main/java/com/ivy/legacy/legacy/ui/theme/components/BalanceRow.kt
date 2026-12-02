@@ -25,7 +25,7 @@ import com.ivy.legacy.utils.shouldShortAmount
 import com.ivy.ui.privacy.LocalPrivacyMode
 import com.ivy.ui.privacy.PrivacyMask
 
-@Deprecated("Old design system. Use `:ivy-design` and Material3")
+@Deprecated("Old design system. Use the Neo design system (com.ivy.ui.neo)")
 @Composable
 fun BalanceRowMedium(
     currency: String,

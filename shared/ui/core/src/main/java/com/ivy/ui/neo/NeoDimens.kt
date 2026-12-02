@@ -63,4 +63,24 @@ object NeoMotion {
     fun <T> rocker(): TweenSpec<T> = tween(RockerMs)
     fun <T> deck(): TweenSpec<T> = tween(DeckMs)
     fun <T> latch(): SpringSpec<T> = spring(dampingRatio = LatchDamping, stiffness = LatchStiffness)
+
+    /** Press squeeze: quick and slightly springy (a key with travel). */
+    const val PressDamping = 0.55f
+    const val PressStiffness = 900f
+    fun <T> press(): SpringSpec<T> = spring(dampingRatio = PressDamping, stiffness = PressStiffness)
+
+    /** Drawers and sheets: settles without a visible bounce. */
+    const val SheetDamping = 0.85f
+    const val SheetStiffness = 380f
+    fun <T> sheet(): SpringSpec<T> = spring(dampingRatio = SheetDamping, stiffness = SheetStiffness)
+
+    /** Odometer: soft spring, tiny overshoot. */
+    fun <T> odometer(): SpringSpec<T> = spring(dampingRatio = 0.9f, stiffness = 120f)
+
+    /** Dot-matrix cascade: milliseconds per lit column, capped. */
+    const val CascadeMsPerColumn = 18
+    const val CascadeMaxMs = 700
+
+    /** Screen entrance. */
+    const val ScreenEnterMs = 260
 }

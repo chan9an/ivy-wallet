@@ -20,7 +20,7 @@ import com.ivy.ui.neo.components.NeoChipButton
 import com.ivy.ui.neo.components.NeoIconButton
 import java.util.UUID
 
-@Deprecated("Old design system. Use `:ivy-design` and Material3")
+@Deprecated("Old design system. Use the Neo design system (com.ivy.ui.neo)")
 @Composable
 fun Toolbar(
     type: TransactionType,

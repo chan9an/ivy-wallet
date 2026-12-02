@@ -1,5 +1,8 @@
 package com.ivy.ui.neo.components
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -8,9 +11,12 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -24,6 +30,7 @@ import com.ivy.ui.haptics.hapticOnClick
 import com.ivy.ui.neo.Neo
 import com.ivy.ui.neo.NeoPreviewSurface
 import com.ivy.ui.neo.NeoSpace
+import kotlin.math.abs
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import java.math.BigDecimal
@@ -44,6 +51,14 @@ fun DotMatrixBar(
 ) {
     val colors = Neo.colors
     val lit = NeoMath.litColumns(fraction, columns)
+    // Cascade: the front sweeps left to right, each dot fading in as it passes; on a change it continues from
+    // wherever it is, so a bar that shrinks or grows never restarts from empty.
+    val inspecting = LocalInspectionMode.current // previews and screenshots show the final state
+    val front = remember { Animatable(if (inspecting) lit.toFloat() else 0f) }
+    LaunchedEffect(lit) {
+        front.animateTo(lit.toFloat(), tween(NeoMath.cascadeMillis(abs(lit - front.value.toInt())), easing = LinearEasing))
+    }
+    val frontValue = front.value
     Canvas(
         modifier = modifier
             .size(gridSize(columns, dot, gap), gridSize(rows, dot, gap))
@@ -55,7 +70,8 @@ fun DotMatrixBar(
         val dotPx = dot.toPx()
         val pitch = dotPx + gap.toPx()
         for (c in 0 until columns) {
-            val color = if (c < lit) lerp(colors.sageDot, colors.signal, NeoMath.heat(c, columns)) else colors.dotOff
+            val litColor = lerp(colors.sageDot, colors.signal, NeoMath.heat(c, columns))
+            val color = lerp(colors.dotOff, litColor, NeoMath.cascadeAlpha(c, frontValue))
             for (r in 0 until rows) {
                 drawCircle(color, dotPx / 2, Offset(c * pitch + dotPx / 2, r * pitch + dotPx / 2))
             }

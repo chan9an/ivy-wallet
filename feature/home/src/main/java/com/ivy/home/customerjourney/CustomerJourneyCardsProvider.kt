@@ -6,9 +6,8 @@ import com.ivy.base.model.TransactionType
 import com.ivy.data.db.dao.read.PlannedPaymentRuleDao
 import com.ivy.data.repository.TransactionRepository
 import com.ivy.design.l0_system.Gradient
-import com.ivy.design.l0_system.Green
 import com.ivy.design.l0_system.GreenLight
-import com.ivy.design.l0_system.Ivy
+import com.ivy.design.l0_system.Violet
 import com.ivy.design.l0_system.Orange
 import com.ivy.design.l0_system.Red
 import com.ivy.legacy.IvyWalletCtx
@@ -70,7 +69,7 @@ class CustomerJourneyCardsProvider @Inject constructor(
       description = stringRes(R.string.adjust_initial_balance_description),
       cta = stringRes(R.string.to_accounts),
       ctaIcon = R.drawable.ic_custom_account_s,
-      background = Gradient.solid(Ivy),
+      background = Gradient.solid(Violet),
       hasDismiss = false,
       onAction = { _, ivyContext, _ ->
         ivyContext.selectMainTab(MainTab.ACCOUNTS)
@@ -127,22 +126,6 @@ class CustomerJourneyCardsProvider @Inject constructor(
       hasDismiss = true,
       onAction = { navigation, _, _ ->
         navigation.navigateTo(PieChartStatisticScreen(type = TransactionType.EXPENSE))
-      }
-    )
-
-    fun rateUsCard() = CustomerJourneyCardModel(
-      id = "rate_us",
-      condition = { trnCount, _, _ ->
-        trnCount >= 10
-      },
-      title = stringRes(R.string.review_ivy_wallet),
-      description = stringRes(R.string.review_ivy_wallet_description),
-      cta = stringRes(R.string.rate_us_on_google_play),
-      ctaIcon = R.drawable.ic_custom_star_s,
-      background = Gradient.solid(Green),
-      hasDismiss = true,
-      onAction = { _, _, ivyActivity ->
-        ivyActivity.reviewIvyWallet(dismissReviewCard = true)
       }
     )
   }

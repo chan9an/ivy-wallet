@@ -619,12 +619,14 @@ class EditTransactionViewModel @Inject constructor(
 
     private fun delete() {
         viewModelScope.launch {
+            // Delete first (this posts `TransactionsChanged`, so every open list reloads), then leave the screen
+            // from the main thread.
             ioThread {
                 loadedTransaction?.let {
                     transactionRepo.deleteById(TransactionId(it.id))
                 }
-                closeScreen()
             }
+            closeScreen()
         }
     }
 

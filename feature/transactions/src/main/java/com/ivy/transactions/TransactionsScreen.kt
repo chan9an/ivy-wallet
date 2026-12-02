@@ -51,6 +51,8 @@ import com.ivy.legacy.data.model.Month
 import com.ivy.legacy.data.model.TimePeriod
 import com.ivy.legacy.datamodel.Account
 import com.ivy.legacy.ivyWalletCtx
+import com.ivy.legacy.ui.component.transaction.TransactionListFilter
+import com.ivy.legacy.ui.component.transaction.TransactionSelectionBar
 import com.ivy.legacy.ui.component.transaction.neoTransactions
 import com.ivy.legacy.utils.clickableNoIndication
 import com.ivy.legacy.utils.horizontalSwipeListener
@@ -77,6 +79,7 @@ import com.ivy.ui.neo.components.NeoLabel
 import com.ivy.ui.neo.components.NeoMath
 import com.ivy.ui.neo.components.NeoTopBar
 import com.ivy.ui.neo.components.StepAmount
+import com.ivy.ui.neo.components.rememberTransactionSelection
 import com.ivy.ui.rememberScrollPositionListState
 import com.ivy.wallet.domain.pure.data.IncomeExpensePair
 import com.ivy.wallet.ui.theme.GreenDark
@@ -267,6 +270,9 @@ private fun BoxWithConstraintsScope.UI(
     var accountModalData: AccountModalData? by remember { mutableStateOf(null) }
 
     val swipeListenerState = rememberSwipeListenerState()
+    val selection = rememberTransactionSelection()
+    var filterDrawerVisible by remember { mutableStateOf(false) }
+    var listFilter by remember(screen) { mutableStateOf(TransactionListFilter()) }
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -316,6 +322,8 @@ private fun BoxWithConstraintsScope.UI(
                     onDelete = {
                         onDeleteModal1Visible(true)
                     },
+                    filterCount = listFilter.activeCount,
+                    onFilter = { filterDrawerVisible = true },
                     onEdit = {
                         when {
                             account != null -> {
@@ -417,6 +425,8 @@ private fun BoxWithConstraintsScope.UI(
                         timeFormatter = timeFormatter,
                     )
                 ),
+                selection = selection,
+                filter = listFilter,
             )
 
             item {
@@ -424,6 +434,22 @@ private fun BoxWithConstraintsScope.UI(
                 Spacer(Modifier.height(with(density) { (ivyContext.screenHeight * 0.7f).toDp() }))
             }
         }
+        TransactionSelectionBar(selection = selection)
+
+        TransactionsFilterDrawer(
+            visible = filterDrawerVisible,
+            filter = listFilter,
+            accounts = accounts,
+            categories = categories,
+            period = period,
+            canPickPeriod = !initWithTransactions,
+            onApply = { newFilter, newPeriod ->
+                filterDrawerVisible = false
+                listFilter = newFilter
+                newPeriod?.let(onSetPeriod)
+            },
+            onClose = { filterDrawerVisible = false },
+        )
     }
 
     DeleteModals(
@@ -582,6 +608,8 @@ private fun Header(
     expenses: Double,
     onEdit: () -> Unit,
     onDelete: () -> Unit,
+    onFilter: () -> Unit,
+    filterCount: Int,
 
     onBalanceClick: () -> Unit,
     showCategoryModal: () -> Unit,
@@ -618,6 +646,12 @@ private fun Header(
             },
             onBack = { nav.back() },
         ) {
+            NeoIconButton(
+                contentDescription = stringResource(R.string.reports_filter),
+                icon = R.drawable.ic_filter_xs,
+                tint = if (filterCount > 0) colors.signalInk else colors.text,
+                onClick = onFilter,
+            )
             if (canEdit) {
                 NeoIconButton(
                     contentDescription = stringResource(R.string.edit),

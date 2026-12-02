@@ -27,7 +27,7 @@ import com.ivy.ui.R
 import com.ivy.ui.haptics.HapticKind
 import com.ivy.ui.haptics.hapticOnValue
 
-@Deprecated("Old design system. Use `:ivy-design` and Material3")
+@Deprecated("Old design system. Use the Neo design system (com.ivy.ui.neo)")
 @Composable
 fun IvyCheckbox(
     modifier: Modifier = Modifier,
@@ -52,7 +52,7 @@ fun IvyCheckbox(
     )
 }
 
-@Deprecated("Old design system. Use `:ivy-design` and Material3")
+@Deprecated("Old design system. Use the Neo design system (com.ivy.ui.neo)")
 @Composable
 fun IvyCheckboxWithText(
     modifier: Modifier = Modifier,

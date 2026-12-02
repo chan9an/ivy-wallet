@@ -21,7 +21,7 @@ import com.ivy.design.l0_system.Green
 import com.ivy.design.l0_system.Green2
 import com.ivy.design.l0_system.Green2Light
 import com.ivy.design.l0_system.GreenLight
-import com.ivy.design.l0_system.Ivy
+import com.ivy.design.l0_system.Violet
 import com.ivy.design.l0_system.IvyDark
 import com.ivy.design.l0_system.IvyLight
 import com.ivy.design.l0_system.Orange
@@ -147,7 +147,7 @@ class PreloadDataLogic @Inject constructor(
 
         CreateCategoryData(
             name = stringRes(R.string.shopping),
-            color = Ivy,
+            color = Violet,
             icon = "shopping"
         ),
 

@@ -24,22 +24,22 @@ import com.ivy.domain.RootScreen
 import com.ivy.navigation.Navigation
 import com.ivy.navigation.NavigationRoot
 
-@Deprecated("Old design system. Use `:ivy-design` and Material3")
+@Deprecated("Old design system. Use the Neo design system (com.ivy.ui.neo)")
 @Composable
 fun ivyWalletCtx(): IvyWalletCtx = ivyContext() as IvyWalletCtx
 
-@Deprecated("Old design system. Use `:ivy-design` and Material3")
+@Deprecated("Old design system. Use the Neo design system (com.ivy.ui.neo)")
 @Composable
 fun rootView(): View = LocalView.current
 
-@Deprecated("Old design system. Use `:ivy-design` and Material3")
+@Deprecated("Old design system. Use the Neo design system (com.ivy.ui.neo)")
 @Composable
 fun rootActivity(): AppCompatActivity = LocalContext.current as AppCompatActivity
 
 @Composable
 fun rootScreen(): RootScreen = LocalContext.current as RootScreen
 
-@Deprecated("Old design system. Use `:ivy-design` and Material3")
+@Deprecated("Old design system. Use the Neo design system (com.ivy.ui.neo)")
 @Composable
 fun IvyWalletComponentPreview(
     theme: Theme = Theme.LIGHT,
@@ -59,7 +59,7 @@ fun IvyWalletComponentPreview(
     }
 }
 
-@Deprecated("Old design system. Use `:ivy-design` and Material3")
+@Deprecated("Old design system. Use the Neo design system (com.ivy.ui.neo)")
 @Composable
 fun IvyWalletPreview(
     theme: Theme = Theme.LIGHT,
@@ -76,7 +76,7 @@ fun IvyWalletPreview(
     }
 }
 
-@Deprecated("Old design system. Use `:ivy-design` and Material3")
+@Deprecated("Old design system. Use the Neo design system (com.ivy.ui.neo)")
 fun appDesign(context: IvyWalletCtx): IvyDesign = object : IvyWalletDesign() {
     override fun context(): IvyContext = context
 }

@@ -15,7 +15,9 @@ import com.ivy.base.time.TimeProvider
 import com.ivy.data.DataObserver
 import com.ivy.data.DataWriteEvent
 import com.ivy.data.repository.AccountRepository
+import com.ivy.data.repository.CreditCardRepository
 import com.ivy.domain.features.Features
+import com.ivy.domain.usecase.creditcard.CreditCardOverviewLoader
 import com.ivy.legacy.IvyWalletCtx
 import com.ivy.legacy.data.model.AccountData
 import com.ivy.legacy.data.model.toCloseTimeRange
@@ -23,6 +25,7 @@ import com.ivy.legacy.utils.format
 import com.ivy.legacy.utils.ioThread
 import com.ivy.ui.ComposeViewModel
 import com.ivy.ui.R
+import com.ivy.ui.neo.components.NeoMath
 import com.ivy.wallet.domain.action.settings.BaseCurrencyAct
 import com.ivy.wallet.domain.action.viewmodel.account.AccountDataAct
 import com.ivy.wallet.domain.action.wallet.CalcWalletBalanceAct
@@ -33,6 +36,7 @@ import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
+import java.math.BigDecimal
 import javax.inject.Inject
 
 @Stable
@@ -47,6 +51,8 @@ class AccountsViewModel @Inject constructor(
     private val baseCurrencyAct: BaseCurrencyAct,
     private val accountDataAct: AccountDataAct,
     private val accountRepository: AccountRepository,
+    private val creditCardOverviewLoader: CreditCardOverviewLoader,
+    private val creditCardRepository: CreditCardRepository,
     private val dataObserver: DataObserver,
     private val features: Features,
     private val timeProvider: TimeProvider,
@@ -59,12 +65,17 @@ class AccountsViewModel @Inject constructor(
     private var totalBalanceWithoutExcluded by mutableStateOf("")
     private var totalBalanceWithoutExcludedText by mutableStateOf("")
     private var reorderVisible by mutableStateOf(false)
+    private var cards by mutableStateOf(listOf<AccountCardUi>())
+    private var cardReorderVisible by mutableStateOf(false)
 
     init {
         viewModelScope.launch {
             dataObserver.writeEvents.collectLatest { event ->
                 when (event) {
-                    is DataWriteEvent.AccountChange -> {
+                    // Accounts, cards and transactions all change what this hub shows (balances, outstanding).
+                    is DataWriteEvent.AccountChange,
+                    is DataWriteEvent.CreditCardChange,
+                    is DataWriteEvent.TransactionChange -> {
                         onStart()
                     }
 
@@ -91,7 +102,9 @@ class AccountsViewModel @Inject constructor(
             totalBalanceWithoutExcludedText = getTotalBalanceWithoutExcludedText(),
             reorderVisible = getReorderVisible(),
             compactAccountsModeEnabled = getCompactAccountsMode(),
-            hideTotalBalance = getHideTotalBalance()
+            hideTotalBalance = getHideTotalBalance(),
+            cards = cards.toImmutableList(),
+            cardReorderVisible = cardReorderVisible,
         )
     }
 
@@ -145,6 +158,8 @@ class AccountsViewModel @Inject constructor(
             when (event) {
                 is AccountsEvent.OnReorder -> reorder(event.reorderedList)
                 is AccountsEvent.OnReorderModalVisible -> reorderModalVisible(event.reorderVisible)
+                is AccountsEvent.OnCardsReorderVisible -> cardReorderVisible = event.visible
+                is AccountsEvent.OnReorderCards -> reorderCards(event.reordered)
             }
         }
     }
@@ -157,6 +172,16 @@ class AccountsViewModel @Inject constructor(
         }
 
         startInternally()
+    }
+
+    private suspend fun reorderCards(newOrder: List<AccountCardUi>) {
+        ioThread {
+            newOrder.forEachIndexed { index, card ->
+                creditCardRepository.findById(card.id)?.let {
+                    creditCardRepository.save(it.copy(orderNum = index.toDouble()))
+                }
+            }
+        }
     }
 
     private fun onStart() {
@@ -172,7 +197,12 @@ class AccountsViewModel @Inject constructor(
         val range = period.toRange(ivyContext.startDayOfMonth, timeConverter, timeProvider)
 
         val baseCurrencyCode = baseCurrencyAct(Unit)
-        val accounts = accountRepository.findAll().toImmutableList()
+        val overviews = creditCardOverviewLoader.loadAll()
+        val cardAccountIds = overviews.mapNotNull { it.card.accountId }.toSet()
+        // One hub: a card replaces the account that backs it, every other account stays as it is.
+        val accounts = accountRepository.findAll()
+            .filter { it.id.value !in cardAccountIds }
+            .toImmutableList()
 
         val includeTransfersInCalc =
             sharedPrefs.getBoolean(SharedPrefs.TRANSFERS_AS_INCOME_EXPENSE, false)
@@ -199,6 +229,21 @@ class AccountsViewModel @Inject constructor(
             )
         ).toDouble()
 
+        cards = overviews.sortedBy { it.card.orderNum }.map { overview ->
+            val limit = BigDecimal.valueOf(overview.card.creditLimit)
+            AccountCardUi(
+                id = overview.card.id,
+                name = overview.card.name,
+                lastDigits = overview.card.lastDigits.orEmpty(),
+                currencyPrefix = NeoMath.currencySymbol(overview.currency),
+                outstanding = overview.status.totalOutstanding,
+                limit = limit,
+                utilization = (overview.status.limitUtilizationPercent ?: 0).coerceIn(0, PERCENT) / PERCENT.toFloat(),
+                daysUntilDue = overview.status.cycle.daysUntilDue,
+                isOverdue = overview.status.isOverdue,
+                orderNum = overview.card.orderNum,
+            )
+        }
         baseCurrency = baseCurrencyCode
         accountsData = accountsDataList
         totalBalanceWithExcluded = totalBalanceWithExcludedAccounts.toString()
@@ -221,5 +266,9 @@ class AccountsViewModel @Inject constructor(
 
     private fun reorderModalVisible(visible: Boolean) {
         reorderVisible = visible
+    }
+
+    private companion object {
+        const val PERCENT = 100
     }
 }

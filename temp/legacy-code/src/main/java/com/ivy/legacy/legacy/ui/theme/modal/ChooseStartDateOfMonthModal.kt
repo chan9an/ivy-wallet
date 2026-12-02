@@ -27,11 +27,11 @@ import com.ivy.design.l0_system.style
 import com.ivy.design.utils.thenIf
 import com.ivy.legacy.IvyWalletPreview
 import com.ivy.ui.R
-import com.ivy.wallet.ui.theme.Ivy
+import com.ivy.wallet.ui.theme.Violet
 import com.ivy.wallet.ui.theme.White
 import java.util.UUID
 
-@Deprecated("Old design system. Use `:ivy-design` and Material3")
+@Deprecated("Old design system. Use the Neo design system (com.ivy.ui.neo)")
 @Suppress("ParameterNaming")
 @Composable
 fun BoxWithConstraintsScope.ChooseStartDateOfMonthModal(
@@ -203,9 +203,9 @@ private fun NumberView(
         modifier = Modifier
             .size(48.dp)
             .clip(CircleShape)
-            .border(1.dp, if (selected) Ivy else UI.colors.medium, CircleShape)
+            .border(1.dp, if (selected) Violet else UI.colors.medium, CircleShape)
             .thenIf(selected) {
-                background(Ivy, CircleShape)
+                background(Violet, CircleShape)
             }
             .clickable {
                 onClick(number)

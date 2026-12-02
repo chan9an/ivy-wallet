@@ -71,7 +71,7 @@ class OnboardingRouter(
 
                 OnboardingState.CURRENCY -> {
                     if (isLoginCache) {
-                        // user with Ivy account
+                        // user with a local account
                         viewModelScope.launch {
                             logoutLogic.logout()
                             isLoginCache = false

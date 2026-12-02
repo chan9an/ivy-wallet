@@ -16,7 +16,7 @@ import com.ivy.design.l0_system.UI
 import com.ivy.legacy.IvyWalletComponentPreview
 import com.ivy.wallet.ui.theme.*
 
-@Deprecated("Old design system. Use `:ivy-design` and Material3")
+@Deprecated("Old design system. Use the Neo design system (com.ivy.ui.neo)")
 @Composable
 fun ProgressBar(
     modifier: Modifier = Modifier,
@@ -35,10 +35,10 @@ fun ProgressBar(
                             if (positiveProgress) Red else Green
                         }
                         percent <= 0.50 -> {
-                            if (positiveProgress) Orange else Ivy
+                            if (positiveProgress) Orange else Violet
                         }
                         percent <= 0.75 -> {
-                            if (positiveProgress) Ivy else Orange
+                            if (positiveProgress) Violet else Orange
                         }
                         else -> if (positiveProgress) Green else Red
                     },

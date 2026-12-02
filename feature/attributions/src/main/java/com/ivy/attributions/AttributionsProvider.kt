@@ -19,16 +19,20 @@ class AttributionsProvider @Inject constructor() {
 
         AttributionItem.Divider(sectionName = "Fonts"),
         AttributionItem.Attribution(
-            name = "Open Sans",
-            link = "https://fonts.google.com/specimen/Open+Sans"
+            name = "Geist",
+            link = "https://fonts.google.com/specimen/Geist"
+        ),
+        AttributionItem.Attribution(
+            name = "Geist Mono",
+            link = "https://fonts.google.com/specimen/Geist+Mono"
+        ),
+        AttributionItem.Attribution(
+            name = "Doto",
+            link = "https://fonts.google.com/specimen/Doto"
         ),
         AttributionItem.Attribution(
             name = "Raleway",
             link = "https://fonts.google.com/specimen/Raleway?query=raleway"
-        ),
-        AttributionItem.Attribution(
-            name = "Nunito Sans",
-            link = "https://fonts.google.com/specimen/Nunito+Sans?query=nunito"
         ),
 
         AttributionItem.Divider(sectionName = "Tech Stack"),
@@ -83,10 +87,6 @@ class AttributionsProvider @Inject constructor() {
         AttributionItem.Attribution(
             name = "Fastlane",
             link = "https://fastlane.tools"
-        ),
-        AttributionItem.Attribution(
-            name = "Github Actions",
-            link = "https://github.com/Ivy-Apps/ivy-wallet/actions"
         ),
         AttributionItem.Attribution(
             name = "Timber",

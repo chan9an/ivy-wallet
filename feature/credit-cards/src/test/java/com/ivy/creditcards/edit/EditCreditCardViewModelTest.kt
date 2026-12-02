@@ -11,6 +11,8 @@ import com.ivy.data.db.entity.CreditCardEntity
 import com.ivy.data.db.entity.SettingsEntity
 import com.ivy.data.model.AccountId
 import com.ivy.data.model.CreditCardId
+import com.ivy.data.repository.AccountRepository
+import com.ivy.data.repository.CreditCardRepository
 import com.ivy.domain.usecase.creditcard.CreditCardNetwork
 import com.ivy.ui.neo.NeoCardFace
 import com.ivy.ui.testing.ComposeViewModelTest
@@ -35,6 +37,7 @@ class EditCreditCardViewModelTest : ComposeViewModelTest() {
     private val cards = FakeCreditCardDao()
     private val accountDao = mockk<AccountDao>()
     private val settingsDao = mockk<SettingsDao>()
+    private val accountRepository = mockk<AccountRepository>(relaxed = true)
     private val scheduler = mockk<CreditCardReminderScheduler>(relaxed = true)
     private val timeProvider = mockk<TimeProvider>()
     private val account = AccountEntity(name = "HDFC Card", currency = "INR", color = 0, orderNum = 0.0)
@@ -52,7 +55,8 @@ class EditCreditCardViewModelTest : ComposeViewModelTest() {
         every { timeProvider.localDateNow() } returns LocalDate.parse("2026-03-20")
         viewModel = EditCreditCardViewModel(
             creditCardDao = cards,
-            writeCreditCardDao = cards,
+            repository = CreditCardRepository(cards, cards, TestDispatchersProvider),
+            accountRepository = accountRepository,
             accountDao = accountDao,
             settingsDao = settingsDao,
             reminderScheduler = scheduler,
@@ -62,6 +66,23 @@ class EditCreditCardViewModelTest : ComposeViewModelTest() {
     }
 
     private fun storedCards() = runBlocking { cards.findAll() }
+
+    @Test
+    fun `a card saved without an account gets its own account so expenses can be paid by it`() {
+        viewModel.start(null)
+        viewModel.runTest(
+            listOf(
+                EditCreditCardEvent.NameChanged("Axis CC"),
+                EditCreditCardEvent.LimitChanged("50000"),
+                EditCreditCardEvent.Save,
+            )
+        ) {
+            done shouldBe true
+        }
+
+        coVerify { accountRepository.save(any()) }
+        (storedCards().single().accountId != null) shouldBe true
+    }
 
     @Test
     fun `saving a new card stores it for the last closed statement and schedules reminders`() {

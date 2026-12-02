@@ -8,7 +8,7 @@ import com.ivy.design.l1_buildingBlocks.data.IvyPadding
 import com.ivy.design.utils.ivyPadding
 import com.ivy.design.utils.thenIf
 
-@Deprecated("Old design system. Use `:ivy-design` and Material3")
+@Deprecated("Old design system. Use the Neo design system (com.ivy.ui.neo)")
 @Composable
 fun IvyText(
     modifier: Modifier = Modifier,

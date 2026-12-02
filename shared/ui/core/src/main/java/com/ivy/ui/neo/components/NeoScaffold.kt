@@ -1,6 +1,7 @@
 package com.ivy.ui.neo.components
 
 import androidx.annotation.DrawableRes
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -101,14 +102,22 @@ fun NeoButton(
     @DrawableRes icon: Int? = null,
 ) {
     val colors = Neo.colors
+    val press = rememberPressScale()
     Box(
         modifier = modifier
+            .pressScale(press)
             .heightIn(min = height)
             .alpha(if (enabled) 1f else DisabledAlpha)
             .clip(NeoShapes.Pill)
             .background(if (primary) colors.signal else colors.surface, NeoShapes.Pill)
             .border(NeoStroke.Hairline, if (primary) colors.signal else colors.hairline, NeoShapes.Pill)
-            .clickable(enabled = enabled, role = Role.Button, onClick = hapticOnClick(haptic, onClick))
+            .clickable(
+                interactionSource = press.interaction,
+                indication = LocalIndication.current,
+                enabled = enabled,
+                role = Role.Button,
+                onClick = hapticOnClick(haptic, onClick),
+            )
             .padding(horizontal = NeoSpace.X5, vertical = NeoSpace.X3),
         contentAlignment = Alignment.Center,
     ) {

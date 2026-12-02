@@ -33,14 +33,14 @@ import com.ivy.legacy.utils.hideKeyboard
 import com.ivy.legacy.utils.onScreenStart
 import com.ivy.ui.R
 import com.ivy.wallet.ui.theme.Gradient
-import com.ivy.wallet.ui.theme.Ivy
+import com.ivy.wallet.ui.theme.Violet
 import com.ivy.wallet.ui.theme.components.WrapContentRow
 import com.ivy.wallet.ui.theme.findContrastTextColor
 import java.time.LocalDate
 import java.util.UUID
 
 @SuppressLint("ComposeModifierMissing")
-@Deprecated("Old design system. Use `:ivy-design` and Material3")
+@Deprecated("Old design system. Use the Neo design system (com.ivy.ui.neo)")
 @Suppress("ParameterNaming")
 @Composable
 fun BoxWithConstraintsScope.MonthPickerModal(
@@ -119,7 +119,7 @@ private fun MonthButton(
     selected: Boolean,
     onClick: () -> Unit,
 ) {
-    val monthColor = Ivy
+    val monthColor = Violet
 
     val medium = UI.colors.medium
     val rFull = UI.shapes.rFull

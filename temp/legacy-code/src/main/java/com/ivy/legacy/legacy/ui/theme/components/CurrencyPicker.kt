@@ -56,12 +56,12 @@ import com.ivy.ui.R
 import com.ivy.wallet.domain.data.IvyCurrency
 import com.ivy.wallet.ui.theme.GradientGreen
 import com.ivy.wallet.ui.theme.GradientIvy
-import com.ivy.wallet.ui.theme.Ivy
+import com.ivy.wallet.ui.theme.Violet
 import com.ivy.wallet.ui.theme.White
 import com.ivy.wallet.ui.theme.modal.DURATION_MODAL_ANIM
 import java.util.Locale
 
-@Deprecated("Old design system. Use `:ivy-design` and Material3")
+@Deprecated("Old design system. Use the Neo design system (com.ivy.ui.neo)")
 @Suppress("ParameterNaming")
 @Composable
 fun CurrencyPicker(
@@ -136,7 +136,7 @@ fun CurrencyPicker(
     }
 }
 
-@Deprecated("Old design system. Use `:ivy-design` and Material3")
+@Deprecated("Old design system. Use the Neo design system (com.ivy.ui.neo)")
 @Composable
 private fun SearchInput(
     searchTextFieldValue: TextFieldValue,
@@ -353,7 +353,7 @@ private fun CurrencyItemCard(
             .fillMaxWidth()
             .clip(UI.shapes.r4)
             .background(
-                color = if (selected) Ivy else UI.colors.medium,
+                color = if (selected) Violet else UI.colors.medium,
                 shape = UI.shapes.r4
             )
             .clickable {

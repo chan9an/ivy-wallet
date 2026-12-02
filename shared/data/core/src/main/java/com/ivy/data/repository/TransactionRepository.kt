@@ -2,6 +2,8 @@ package com.ivy.data.repository
 
 import com.ivy.base.model.TransactionType
 import com.ivy.base.threading.DispatchersProvider
+import com.ivy.data.DataObserver
+import com.ivy.data.DataWriteEvent
 import com.ivy.data.db.dao.read.TransactionDao
 import com.ivy.data.db.dao.write.WriteTransactionDao
 import com.ivy.data.db.entity.TransactionEntity
@@ -28,7 +30,8 @@ class TransactionRepository @Inject constructor(
     private val transactionDao: TransactionDao,
     private val writeTransactionDao: WriteTransactionDao,
     private val dispatchersProvider: DispatchersProvider,
-    private val tagRepository: TagRepository
+    private val tagRepository: TagRepository,
+    private val dataObserver: DataObserver = DataObserver()
 ) {
     suspend fun findAll(): List<Transaction> = withContext(dispatchersProvider.io) {
         val tagMap = async { findAllTagAssociations() }
@@ -263,6 +266,7 @@ class TransactionRepository @Inject constructor(
                 with(mapper) { value.toEntity() }
             )
         }
+        dataObserver.post(DataWriteEvent.TransactionsChanged)
     }
 
     suspend fun saveMany(value: List<Transaction>) {
@@ -271,30 +275,43 @@ class TransactionRepository @Inject constructor(
                 value.map { with(mapper) { it.toEntity() } }
             )
         }
+        dataObserver.post(DataWriteEvent.TransactionsChanged)
     }
 
     suspend fun deleteById(id: TransactionId) {
         withContext(dispatchersProvider.io) {
             writeTransactionDao.deleteById(id.value)
         }
+        dataObserver.post(DataWriteEvent.TransactionsChanged)
+    }
+
+    /** Deletes several transactions (batch delete) and notifies observers once. */
+    suspend fun deleteByIds(ids: Collection<TransactionId>) {
+        withContext(dispatchersProvider.io) {
+            ids.forEach { writeTransactionDao.deleteById(it.value) }
+        }
+        dataObserver.post(DataWriteEvent.TransactionsChanged)
     }
 
     suspend fun deleteAllByAccountId(accountId: AccountId) {
         withContext(dispatchersProvider.io) {
             writeTransactionDao.deleteAllByAccountId(accountId.value)
         }
+        dataObserver.post(DataWriteEvent.TransactionsChanged)
     }
 
     suspend fun deletedByRecurringRuleIdAndNoDateTime(recurringRuleId: UUID) {
         withContext(dispatchersProvider.io) {
             writeTransactionDao.deletedByRecurringRuleIdAndNoDateTime(recurringRuleId)
         }
+        dataObserver.post(DataWriteEvent.TransactionsChanged)
     }
 
     suspend fun deleteAll() {
         withContext(dispatchersProvider.io) {
             writeTransactionDao.deleteAll()
         }
+        dataObserver.post(DataWriteEvent.TransactionsChanged)
     }
 
     suspend fun countHappenedTransactions(): NonNegativeLong = withContext(dispatchersProvider.io) {

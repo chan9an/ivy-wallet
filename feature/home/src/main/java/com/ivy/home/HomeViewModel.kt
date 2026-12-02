@@ -14,6 +14,8 @@ import com.ivy.base.legacy.TransactionHistoryItem
 import com.ivy.base.model.TransactionType
 import com.ivy.base.time.TimeConverter
 import com.ivy.base.time.TimeProvider
+import com.ivy.data.DataObserver
+import com.ivy.data.DataWriteEvent
 import com.ivy.data.db.dao.read.LoanDao
 import com.ivy.data.db.dao.read.LoanRecordDao
 import com.ivy.data.model.primitive.AssetCode
@@ -76,6 +78,7 @@ import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import java.math.BigDecimal
 import java.math.RoundingMode
@@ -113,6 +116,7 @@ class HomeViewModel @Inject constructor(
     private val creditCardOverviewLoader: CreditCardOverviewLoader,
     private val loanDao: LoanDao,
     private val loanRecordDao: LoanRecordDao,
+    private val dataObserver: DataObserver,
 ) : ComposeViewModel<HomeState, HomeEvent>() {
     private var currentTheme by mutableStateOf(Theme.AUTO)
     private var name by mutableStateOf("")
@@ -154,6 +158,21 @@ class HomeViewModel @Inject constructor(
     private var expanded by mutableStateOf(true)
     private var creditCards by mutableStateOf<ImmutableList<HomeCreditCardUi>>(persistentListOf())
     private var people by mutableStateOf<HomePeopleUi?>(null)
+
+    private var started = false
+
+    init {
+        // Transactions, accounts and cards can change from anywhere (delete, import, Quick Log, card editor):
+        // reload so the lists, totals and summaries never go stale.
+        viewModelScope.launch {
+            dataObserver.writeEvents.collectLatest { event ->
+                val relevant = event is DataWriteEvent.TransactionChange ||
+                    event is DataWriteEvent.AccountChange ||
+                    event is DataWriteEvent.CreditCardChange
+                if (started && relevant) reload()
+            }
+        }
+    }
 
     @Composable
     override fun uiState(): HomeState {
@@ -305,6 +324,7 @@ class HomeViewModel @Inject constructor(
                 startDayOfMonth = startDay
             )
         } thenInvokeAfter ::reload
+        started = true
     }
 
     // -----------------------------------------------------------------------------------

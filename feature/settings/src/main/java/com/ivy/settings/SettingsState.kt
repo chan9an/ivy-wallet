@@ -15,5 +15,6 @@ data class SettingsState(
     val progressState: Boolean,
     val languageOptionVisible: Boolean,
     val hapticsEnabled: Boolean,
+    val soundsEnabled: Boolean = true,
     val privacyHideOnLaunch: Boolean,
 )

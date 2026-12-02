@@ -5,7 +5,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
 
-@Deprecated("Old design system. Use `:ivy-design` and Material3")
+@Deprecated("Old design system. Use the Neo design system (com.ivy.ui.neo)")
 @Composable
 fun SpacerVer(
     height: Dp
@@ -13,7 +13,7 @@ fun SpacerVer(
     Spacer(Modifier.height(height))
 }
 
-@Deprecated("Old design system. Use `:ivy-design` and Material3")
+@Deprecated("Old design system. Use the Neo design system (com.ivy.ui.neo)")
 @Composable
 fun SpacerHor(
     width: Dp
@@ -21,7 +21,7 @@ fun SpacerHor(
     Spacer(Modifier.width(width))
 }
 
-@Deprecated("Old design system. Use `:ivy-design` and Material3")
+@Deprecated("Old design system. Use the Neo design system (com.ivy.ui.neo)")
 @Composable
 fun RowScope.SpacerWeight(
     weight: Float

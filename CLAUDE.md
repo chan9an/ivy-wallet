@@ -1,7 +1,7 @@
 # CLAUDE.md
 
 ## Project overview
-Local fork of [Ivy Wallet](https://github.com/Ivy-Apps/ivy-wallet) (personal finance Android app; `origin` = `chan9an/ivy-wallet`).
+Personal finance Android app ("Neo Ledger"), derived from an open-source GPL v3 codebase (internal package names keep the old `com.ivy.*` namespace on purpose).
 Kotlin 2.0.20, Jetpack Compose, Room 2.6.1 (DB version 130), Hilt 2.52, MVI/UDF with Compose-runtime ViewModels, ArrowKt, Coroutines/Flow.
 Multi-module Gradle (Kotlin DSL, version catalog `gradle/libs.versions.toml`): `app`, `feature/*`, `shared/*`, `widget/*`, `temp/*` (legacy).
 minSdk 28, targetSdk/compileSdk 36. See `ARCHITECTURE.md` for modules, schema, and import/export details.

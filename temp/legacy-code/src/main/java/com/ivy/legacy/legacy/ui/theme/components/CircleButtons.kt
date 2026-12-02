@@ -22,7 +22,7 @@ import com.ivy.ui.haptics.HapticKind
 import com.ivy.ui.haptics.hapticOnClick
 import com.ivy.wallet.ui.theme.Gradient
 
-@Deprecated("Old design system. Use `:ivy-design` and Material3")
+@Deprecated("Old design system. Use the Neo design system (com.ivy.ui.neo)")
 @Composable
 fun CloseButton(
     modifier: Modifier = Modifier,
@@ -36,7 +36,7 @@ fun CloseButton(
     )
 }
 
-@Deprecated("Old design system. Use `:ivy-design` and Material3")
+@Deprecated("Old design system. Use the Neo design system (com.ivy.ui.neo)")
 @Composable
 fun CircleButton(
     modifier: Modifier = Modifier,
@@ -61,7 +61,7 @@ fun CircleButton(
     )
 }
 
-@Deprecated("Old design system. Use `:ivy-design` and Material3")
+@Deprecated("Old design system. Use the Neo design system (com.ivy.ui.neo)")
 @Composable
 fun CircleButtonFilled(
     modifier: Modifier = Modifier,
@@ -85,7 +85,7 @@ fun CircleButtonFilled(
     )
 }
 
-@Deprecated("Old design system. Use `:ivy-design` and Material3")
+@Deprecated("Old design system. Use the Neo design system (com.ivy.ui.neo)")
 @Composable
 fun CircleButtonFilledGradient(
     modifier: Modifier = Modifier,
@@ -109,7 +109,7 @@ fun CircleButtonFilledGradient(
     )
 }
 
-@Deprecated("Old design system. Use `:ivy-design` and Material3")
+@Deprecated("Old design system. Use the Neo design system (com.ivy.ui.neo)")
 @Composable
 fun BackButton(
     modifier: Modifier = Modifier,

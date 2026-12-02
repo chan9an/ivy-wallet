@@ -18,7 +18,7 @@ import com.ivy.ui.neo.components.NeoAttributeCard
 import com.ivy.ui.neo.components.NeoIconButton
 import com.ivy.wallet.domain.data.IvyCurrency
 
-@Deprecated("Old design system. Use `:ivy-design` and Material3")
+@Deprecated("Old design system. Use the Neo design system (com.ivy.ui.neo)")
 @Composable
 fun CustomExchangeRateCard(
     fromCurrencyCode: String,

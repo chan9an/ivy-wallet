@@ -70,6 +70,7 @@ class SettingsViewModel @Inject constructor(
     private val showNotifications = mutableStateOf(true)
     private val hideIncome = mutableStateOf(false)
     private val hapticsEnabled = mutableStateOf(true)
+    private val soundsEnabled = mutableStateOf(true)
     private val privacyHideOnLaunch = mutableStateOf(false)
     private val treatTransfersAsIncomeExpense = mutableStateOf(false)
     private val startDateOfMonth = mutableIntStateOf(1)
@@ -94,6 +95,7 @@ class SettingsViewModel @Inject constructor(
             hideIncome = getHideIncome(),
             languageOptionVisible = isLanguageOptionVisible(),
             hapticsEnabled = hapticsEnabled.value,
+            soundsEnabled = soundsEnabled.value,
             privacyHideOnLaunch = privacyHideOnLaunch.value,
         )
     }
@@ -148,6 +150,7 @@ class SettingsViewModel @Inject constructor(
 
     private fun initializeHaptics() {
         hapticsEnabled.value = sharedPrefs.getBoolean(SharedPrefs.HAPTICS_ENABLED, true)
+        soundsEnabled.value = sharedPrefs.getBoolean(SharedPrefs.SOUNDS_ENABLED, true)
     }
 
     private fun initializeTransfersAsIncomeExpense() {
@@ -226,6 +229,7 @@ class SettingsViewModel @Inject constructor(
             )
 
             is SettingsEvent.SetHapticsEnabled -> setHapticsEnabled(event.enabled)
+            is SettingsEvent.SetSoundsEnabled -> setSoundsEnabled(event.enabled)
             is SettingsEvent.SetPrivacyHideOnLaunch -> {
                 privacyHideOnLaunch.value = event.enabled
                 privacyMode.setHideOnLaunch(event.enabled)
@@ -276,7 +280,7 @@ class SettingsViewModel @Inject constructor(
 
     private fun exportToCSV(rootScreen: RootScreen) {
         ivyContext.createNewFile(
-            "IvyWalletExport_${
+            "NeoLedgerExport_${
                 timeNowUTC().getISOFormattedDateTime()
             }.csv"
         ) { fileUri ->
@@ -294,7 +298,7 @@ class SettingsViewModel @Inject constructor(
 
     private fun exportToZip(rootScreen: RootScreen) {
         ivyContext.createNewFile(
-            "IvyWalletBackup_${
+            "NeoLedgerBackup_${
                 timeNowUTC().getISOFormattedDateTime()
             }.zip"
         ) { fileUri ->
@@ -360,6 +364,12 @@ class SettingsViewModel @Inject constructor(
         // Written synchronously: the screen plays a sample haptic right after this event and the
         // haptic engine reads this very value.
         sharedPrefs.putBoolean(SharedPrefs.HAPTICS_ENABLED, enabled)
+    }
+
+    private fun setSoundsEnabled(enabled: Boolean) {
+        soundsEnabled.value = enabled
+        // Written synchronously: the screen plays a sample chime right after this event.
+        sharedPrefs.putBoolean(SharedPrefs.SOUNDS_ENABLED, enabled)
     }
 
     private fun setTransfersAsIncomeExpense(setTransfersAsIncomeExpense: Boolean) {

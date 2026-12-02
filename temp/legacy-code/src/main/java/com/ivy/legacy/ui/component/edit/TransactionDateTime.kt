@@ -18,7 +18,7 @@ import com.ivy.ui.neo.components.NeoAttributeRow
 import com.ivy.ui.time.TimeFormatter
 import java.time.Instant
 
-@Deprecated("Old design system. Use `:ivy-design` and Material3")
+@Deprecated("Old design system. Use the Neo design system (com.ivy.ui.neo)")
 @Suppress("MultipleEmitters")
 @Composable
 fun TransactionDateTime(

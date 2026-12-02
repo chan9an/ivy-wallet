@@ -20,7 +20,7 @@ import com.ivy.design.utils.thenWhen
 import com.ivy.legacy.IvyWalletComponentPreview
 import com.ivy.legacy.utils.toLowerCaseLocal
 
-@Deprecated("Old design system. Use `:ivy-design` and Material3")
+@Deprecated("Old design system. Use the Neo design system (com.ivy.ui.neo)")
 @Composable
 fun ItemIconL(
     modifier: Modifier = Modifier,
@@ -40,7 +40,7 @@ fun ItemIconL(
     )
 }
 
-@Deprecated("Old design system. Use `:ivy-design` and Material3")
+@Deprecated("Old design system. Use the Neo design system (com.ivy.ui.neo)")
 @Composable
 fun ItemIconMDefaultIcon(
     modifier: Modifier = Modifier,
@@ -63,7 +63,7 @@ fun ItemIconMDefaultIcon(
     )
 }
 
-@Deprecated("Old design system. Use `:ivy-design` and Material3")
+@Deprecated("Old design system. Use the Neo design system (com.ivy.ui.neo)")
 @Composable
 fun ItemIconM(
     modifier: Modifier = Modifier,
@@ -83,7 +83,7 @@ fun ItemIconM(
     )
 }
 
-@Deprecated("Old design system. Use `:ivy-design` and Material3")
+@Deprecated("Old design system. Use the Neo design system (com.ivy.ui.neo)")
 @Composable
 fun ItemIconSDefaultIcon(
     modifier: Modifier = Modifier,
@@ -106,7 +106,7 @@ fun ItemIconSDefaultIcon(
     )
 }
 
-@Deprecated("Old design system. Use `:ivy-design` and Material3")
+@Deprecated("Old design system. Use the Neo design system (com.ivy.ui.neo)")
 @Composable
 fun ItemIconS(
     modifier: Modifier = Modifier,
@@ -126,7 +126,7 @@ fun ItemIconS(
     )
 }
 
-@Deprecated("Old design system. Use `:ivy-design` and Material3")
+@Deprecated("Old design system. Use the Neo design system (com.ivy.ui.neo)")
 @Composable
 private fun ItemIcon(
     modifier: Modifier = Modifier,
@@ -181,7 +181,7 @@ private fun ItemIcon(
     }
 }
 
-@Deprecated("Old design system. Use `:ivy-design` and Material3")
+@Deprecated("Old design system. Use the Neo design system (com.ivy.ui.neo)")
 @DrawableRes
 @Composable
 fun getCustomIconIdS(
@@ -196,7 +196,7 @@ fun getCustomIconIdS(
     )?.iconId ?: defaultIcon
 }
 
-@Deprecated("Old design system. Use `:ivy-design` and Material3")
+@Deprecated("Old design system. Use the Neo design system (com.ivy.ui.neo)")
 fun getCustomIconId(
     context: Context,
     iconName: String?,
@@ -243,7 +243,7 @@ fun getCustomIconId(
     }
 }
 
-@Deprecated("Old design system. Use `:ivy-design` and Material3")
+@Deprecated("Old design system. Use the Neo design system (com.ivy.ui.neo)")
 data class IconInfo(
     @DrawableRes
     val iconId: Int,
@@ -251,12 +251,12 @@ data class IconInfo(
     val newFormat: Boolean
 )
 
-@Deprecated("Old design system. Use `:ivy-design` and Material3")
+@Deprecated("Old design system. Use the Neo design system (com.ivy.ui.neo)")
 enum class IconStyle {
     L, M, S, UNKNOWN
 }
 
-@Deprecated("Old design system. Use `:ivy-design` and Material3")
+@Deprecated("Old design system. Use the Neo design system (com.ivy.ui.neo)")
 fun fallbackToNewIconFormat(
     iconStyle: IconStyle,
     context: Context,

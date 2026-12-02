@@ -97,6 +97,23 @@ object NeoMath {
     }
     // endregion
 
+    // region Motion
+    /** The odometer value between [from] and [to] at [progress] (1 = exactly [to]; a spring may overshoot). */
+    fun rolled(from: BigDecimal, to: BigDecimal, progress: Float): BigDecimal =
+        if (progress >= 1f || from.compareTo(to) == 0) {
+            to
+        } else {
+            from + (to - from) * progress.coerceAtLeast(0f).toBigDecimal()
+        }
+
+    /** How long the dot-matrix cascade takes to light [lit] columns. */
+    fun cascadeMillis(lit: Int): Int = (lit * com.ivy.ui.neo.NeoMotion.CascadeMsPerColumn)
+        .coerceIn(0, com.ivy.ui.neo.NeoMotion.CascadeMaxMs)
+
+    /** Brightness (0..1) of [column] while the cascade front is at [front] columns: it fades in as the front passes. */
+    fun cascadeAlpha(column: Int, front: Float): Float = (front - column).coerceIn(0f, 1f)
+    // endregion
+
     // region Dot matrix
     /** Number of lit columns for [fraction] (0..1) of [columns]. */
     fun litColumns(fraction: Float, columns: Int): Int = (fraction.coerceIn(0f, 1f) * columns).roundToInt()

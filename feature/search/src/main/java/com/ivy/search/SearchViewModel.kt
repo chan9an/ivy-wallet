@@ -6,6 +6,8 @@ import androidx.compose.runtime.Stable
 import androidx.compose.runtime.mutableStateOf
 import androidx.lifecycle.viewModelScope
 import com.ivy.base.legacy.TransactionHistoryItem
+import com.ivy.data.DataObserver
+import com.ivy.data.DataWriteEvent
 import com.ivy.data.model.primitive.NotBlankTrimmedString
 import com.ivy.ui.ComposeViewModel
 import com.ivy.data.model.Category
@@ -22,6 +24,7 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
@@ -33,7 +36,8 @@ class SearchViewModel @Inject constructor(
     private val categoryRepository: CategoryRepository,
     private val baseCurrencyAct: BaseCurrencyAct,
     private val allTrnsAct: AllTrnsAct,
-    private val features: Features
+    private val features: Features,
+    private val dataObserver: DataObserver,
 ) : ComposeViewModel<SearchState, SearchEvent>() {
 
     private val transactions =
@@ -42,6 +46,16 @@ class SearchViewModel @Inject constructor(
     private val accounts = mutableStateOf<ImmutableList<Account>>(persistentListOf())
     private val categories = mutableStateOf<ImmutableList<Category>>(persistentListOf())
     private val searchQuery = mutableStateOf("")
+
+    init {
+        viewModelScope.launch {
+            dataObserver.writeEvents.collectLatest { event ->
+                val relevant = event is DataWriteEvent.TransactionChange ||
+                    event is DataWriteEvent.AccountChange
+                if (relevant) search(searchQuery.value)
+            }
+        }
+    }
 
     @Composable
     fun getShouldShowAccountSpecificColorInTransactions(): Boolean {

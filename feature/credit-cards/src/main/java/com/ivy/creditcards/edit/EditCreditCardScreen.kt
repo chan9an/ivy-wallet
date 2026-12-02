@@ -37,6 +37,7 @@ import com.ivy.creditcards.rememberNotificationPermission
 import com.ivy.domain.usecase.creditcard.CreditCardNetwork
 import com.ivy.navigation.EditCreditCardScreen
 import com.ivy.navigation.navigation
+import com.ivy.navigation.openDockTab
 import com.ivy.ui.R
 import com.ivy.ui.haptics.HapticKind
 import com.ivy.ui.haptics.hapticOnClick
@@ -47,6 +48,7 @@ import com.ivy.ui.neo.NeoSpace
 import com.ivy.ui.neo.NeoStroke
 import com.ivy.ui.neo.components.AnalogDialSelector
 import com.ivy.ui.neo.components.DialMode
+import com.ivy.ui.neo.components.DockTab
 import com.ivy.ui.neo.components.NeoButton
 import com.ivy.ui.neo.components.NeoCard
 import com.ivy.ui.neo.components.NeoLabel
@@ -70,7 +72,9 @@ fun EditCreditCardScreen(
     val state = viewModel.uiState()
     val nav = navigation()
     LaunchedEffect(state.done) {
-        if (state.done) nav.back()
+        // Back to wherever the editor was opened from; with nothing to go back to (deep link, process restore)
+        // land on the Cards tab instead of an empty screen.
+        if (state.done && !nav.back()) nav.openDockTab(DockTab.CARDS)
     }
     EditCreditCardUi(
         state = state,
